@@ -275,6 +275,13 @@ project context. Read it before writing user-facing text.
   the fixture with the old `"trimmed.mean"` reproduced both old baselines, so the new default
   is the whole of the change. **Check `packageVersion("randomForestRHF")` (2.1.0 here) before
   treating failing RHF baselines as your bug.**
+
+  `varPro` reaches RHF baselines too, because `randomForestRHF::varpro.cache.rhf()` builds
+  its rule cache with `varPro::varpro.strength()`. varPro 3.4.0 changed that function
+  (wider RNG, per-response importance standardisation) and moved `gg-rhf-importance-priority`
+  (`trig` enters; the scale runs to 1.5); no other baseline moved, and nothing else in the
+  suite changed. The baselines are now drawn with varPro 3.4.0. **Check
+  `packageVersion("varPro")` before treating a failing RHF importance baseline as your bug.**
 - CRAN rejects a package whose overall `R CMD check` exceeds about 10 minutes even at 0/0/0,
   and the rule bites at the **incoming pretest**, not per-flavor afterwards. The released
   3.5.0 sat at 673s on CRAN's own `r-devel-windows` marked OK, while 3.5.1 at 720s was
