@@ -343,6 +343,17 @@ context. Read it before writing user-facing text.
   `packageVersion("randomForestRHF")` (2.1.0 here) before treating
   failing RHF baselines as your bug.**
 
+  `varPro` reaches RHF baselines too, because
+  [`randomForestRHF::varpro.cache.rhf()`](https://www.randomforestsrc.org//reference/importance.rhf.html)
+  builds its rule cache with
+  [`varPro::varpro.strength()`](https://www.randomforestsrc.org/reference/varpro.strength.html).
+  varPro 3.4.0 changed that function (wider RNG, per-response importance
+  standardisation) and moved `gg-rhf-importance-priority` (`trig`
+  enters; the scale runs to 1.5); no other baseline moved, and nothing
+  else in the suite changed. The baselines are now drawn with varPro
+  3.4.0. **Check `packageVersion("varPro")` before treating a failing
+  RHF importance baseline as your bug.**
+
 - CRAN rejects a package whose overall `R CMD check` exceeds about 10
   minutes even at 0/0/0, and the rule bites at the **incoming pretest**,
   not per-flavor afterwards. The released 3.5.0 sat at 673s on CRAN’s
