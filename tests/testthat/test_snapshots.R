@@ -542,6 +542,9 @@ test_that("snapshot: gg_learning stability and error panels", {
 test_that("snapshot: gg_rhf_importance priority matrix", {
   skip_if_not_installed("vdiffr")
   skip_if_not_installed("randomForestRHF")
+  # The rule cache comes from varPro::varpro.strength(), which 3.4.0 changed;
+  # the baseline is drawn with 3.4.0, and older varPro draws the earlier image.
+  skip_if_not_installed("varPro", minimum_version = "3.4.0")
   skip_on_cran()
   if (!identical(Sys.getenv("VDIFFR_RUN_TESTS", "false"), "true")) {
     skip("vdiffr snapshots skipped (set VDIFFR_RUN_TESTS=true to run)")
