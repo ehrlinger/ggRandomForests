@@ -88,7 +88,17 @@ correlation, computed over the union of the two top-k sets with ranks
 taken from each replicate's full VIMP vector, so a variable that drops
 out of one top-k set counts against agreement. Both are restricted to
 the top k because the long tail of noise variables would otherwise
-dominate.
+dominate. The ranking uses the VIMP type the forest was grown with
+(`object$forest$importance`):
+[`subsample()`](https://www.randomforestsrc.org//reference/subsample.rfsrc.html)
+refits with that type and ignores an `importance` passed through
+[`learning_subsample()`](https://ehrlinger.github.io/ggRandomForests/reference/learning_subsample.md)'s
+`...` (the double bootstrap does not ignore it, so leave it out). Only a
+forest grown without importance takes it from `...`, and
+[`subsample()`](https://www.randomforestsrc.org//reference/subsample.rfsrc.html)
+then defaults it to `TRUE`. In `randomForestSRC`, `importance = TRUE`
+means anti-split VIMP, not permutation, so grow the forest with
+`importance = "permute"` to rank permutation VIMP.
 
 **Events.** The x axis counts events for survival (deaths, or whatever
 the status codes as 1), the size of the smallest class for
@@ -152,14 +162,14 @@ subsamples <- learning_subsample(fit, fractions = c(0.25, 0.5),
                                  replicates = 5)
 curve <- gg_learning(subsamples, top_k = 3, min_events = 10)
 summary(curve)
-#>   fraction  n events   counts B error_mean  error_sd jaccard      kendall
-#> 1     0.25  8      8    exact 5   35.78079 22.852897    0.56 -0.248005645
-#> 2     0.50 16     16    exact 5   13.80185  4.501053    0.40 -0.166666667
-#> 3     1.00 32     32 expected 5   10.88033  1.889053    0.49  0.006666667
-#>   low_events optimistic
-#> 1       TRUE      FALSE
-#> 2      FALSE      FALSE
-#> 3      FALSE      FALSE
+#>   fraction  n events   counts B error_mean  error_sd jaccard kendall low_events
+#> 1     0.25  8      8    exact 5   35.78079 22.852897    1.00      NA       TRUE
+#> 2     0.50 16     16    exact 5   13.80185  4.501053    0.40    0.14      FALSE
+#> 3     1.00 32     32 expected 5   10.88033  1.889053    0.49   -0.14      FALSE
+#>   optimistic
+#> 1      FALSE
+#> 2      FALSE
+#> 3      FALSE
 plot(curve)
 
 plot(curve, panel = "error")

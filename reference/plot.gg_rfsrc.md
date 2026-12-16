@@ -4,7 +4,8 @@ Visualizes the ensemble predictions extracted by
 [`gg_rfsrc`](https://ehrlinger.github.io/ggRandomForests/reference/gg_rfsrc.rfsrc.md).
 By default those are out-of-bag (OOB) predictions, the forest's built-in
 cross-validation estimate, which averages only over the trees that left
-a given observation out of their bootstrap sample.
+a given observation out of their in-bag sample (for an `rfsrc` fit, by
+default a 63.2\\ bootstrap sample).
 
 ## Usage
 

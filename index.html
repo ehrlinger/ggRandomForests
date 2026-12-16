@@ -54,7 +54,7 @@
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-news" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">News</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-news">
 <li><h6 class="dropdown-header" data-toc-skip>Releases</h6></li>
-    <li><a class="external-link dropdown-item" href="https://github.com/ehrlinger/ggRandomForests/blob/main/NEWS.md">Version 2.6</a></li>
+    <li><a class="external-link dropdown-item" href="https://github.com/ehrlinger/ggRandomForests/blob/main/NEWS.md">Version 4.1.0</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><a class="dropdown-item" href="news/index.html">Changelog</a></li>
   </ul>
@@ -489,7 +489,9 @@
 <p>See <a href="NEWS.html">NEWS.md</a> for the full changelog. Recent highlights:</p>
 <ul>
 <li>
-<strong>v4.0.0 (development)</strong> Random Hazard Forests: <code><a href="reference/gg_rhf.html">gg_rhf()</a></code> for case-specific event-risk curves, <code><a href="reference/gg_auct.html">gg_auct()</a></code> for time-varying discrimination, <code><a href="reference/gg_rhf_importance.html">gg_rhf_importance()</a></code> for variable priority across time windows, and <code><a href="reference/gg_tune_rhf.html">gg_tune_rhf()</a></code> for inspecting a saved tree-size tuning path.</li>
+<strong>v4.1.0</strong> <code>gg_partial_rfsrc(band = TRUE)</code> adds a pointwise, nominal 95% band from subsample refits; partial dependence grids now stop at the 5th and 95th percentiles (<code>trim = 0.05</code>; <code>trim = 0</code> restores the full range), and <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> draws a rug of the training values. New <code><a href="reference/gg_learning.html">gg_learning()</a></code> and <code><a href="reference/learning_subsample.html">learning_subsample()</a></code> draw learning curves for OOB error and VIMP-ranking stability against the number of events. <code><a href="reference/gg_vimp.html">gg_vimp()</a></code> records the VIMP method an <code>rfsrc</code> fit used, since <code>importance = TRUE</code> there means anti-split, not permutation, VIMP.</li>
+<li>
+<strong>v4.0.0</strong> Random Hazard Forests: <code><a href="reference/gg_rhf.html">gg_rhf()</a></code> for case-specific event-risk curves, <code><a href="reference/gg_auct.html">gg_auct()</a></code> for time-varying discrimination, <code><a href="reference/gg_rhf_importance.html">gg_rhf_importance()</a></code> for variable priority across time windows, and <code><a href="reference/gg_tune_rhf.html">gg_tune_rhf()</a></code> for inspecting a saved tree-size tuning path.</li>
 <li>
 <strong>v3.5.1</strong> <code><a href="reference/gg_roc.rfsrc.html">gg_roc()</a></code> on an <code>rfsrc</code> forest now honors the documented <code>which_outcome = 0</code>, which had been returning an unusable two-row object; <code><a href="reference/gg_partial_rfsrc.html">gg_partial_rfsrc()</a></code> rejects a non-forest with a real error instead of “argument is of length zero”. Also a test-only fix for the <code>gcc-UBSAN</code> report filed against 3.5.0.</li>
 <li>

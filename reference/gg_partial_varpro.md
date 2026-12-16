@@ -418,7 +418,10 @@ column means of `yhat.par`, `yhat.nonpar`, and `yhat.causal` stored as
 category level, carrying the same three columns unaveraged so the plot
 method can draw boxplots. Path C (`scale = "chf"`) takes a different
 route: we hand the underlying `rfsrc` forest to `gg_partial_rfsrc` so
-you get a cumulative-hazard curve on the usual rfsrc scale instead.
+you get a cumulative-hazard curve on the usual rfsrc scale instead. That
+route takes `gg_partial_rfsrc`'s defaults: the grid of each continuous
+predictor spans its 5th to 95th percentile (`trim = 0.05`), and the plot
+draws a rug of the training values within each curve's range.
 `scale = "surv"` stays on the `partialpro` path, through an \\S(\tau)\\
 learner (see **Details**).
 

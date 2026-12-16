@@ -226,7 +226,21 @@ entirely and build the figure from the tidy data yourself.
 See [NEWS.md](https://ehrlinger.github.io/ggRandomForests/NEWS.md) for
 the full changelog. Recent highlights:
 
-- **v4.0.0 (development)** Random Hazard Forests:
+- **v4.1.0** `gg_partial_rfsrc(band = TRUE)` adds a pointwise, nominal
+  95% band from subsample refits; partial dependence grids now stop at
+  the 5th and 95th percentiles (`trim = 0.05`; `trim = 0` restores the
+  full range), and
+  [`plot()`](https://rdrr.io/r/graphics/plot.default.html) draws a rug
+  of the training values. New
+  [`gg_learning()`](https://ehrlinger.github.io/ggRandomForests/reference/gg_learning.md)
+  and
+  [`learning_subsample()`](https://ehrlinger.github.io/ggRandomForests/reference/learning_subsample.md)
+  draw learning curves for OOB error and VIMP-ranking stability against
+  the number of events.
+  [`gg_vimp()`](https://ehrlinger.github.io/ggRandomForests/reference/gg_vimp.md)
+  records the VIMP method an `rfsrc` fit used, since `importance = TRUE`
+  there means anti-split, not permutation, VIMP.
+- **v4.0.0** Random Hazard Forests:
   [`gg_rhf()`](https://ehrlinger.github.io/ggRandomForests/reference/gg_rhf.md)
   for case-specific event-risk curves,
   [`gg_auct()`](https://ehrlinger.github.io/ggRandomForests/reference/gg_auct.md)

@@ -47,7 +47,7 @@ gg_partial_varpro() directly."></head><body>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-news" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">News</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-news"><li><h6 class="dropdown-header" data-toc-skip>Releases</h6></li>
-    <li><a class="external-link dropdown-item" href="https://github.com/ehrlinger/ggRandomForests/blob/main/NEWS.md">Version 2.6</a></li>
+    <li><a class="external-link dropdown-item" href="https://github.com/ehrlinger/ggRandomForests/blob/main/NEWS.md">Version 4.1.0</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><a class="dropdown-item" href="../news/index.html">Changelog</a></li>
   </ul></li>
@@ -473,7 +473,10 @@ one row per observation per category level, carrying the same three
 columns unaveraged so the plot method can draw boxplots. Path C
 (<code>scale = "chf"</code>) takes a different route: we hand the
 underlying <code>rfsrc</code> forest to <code>gg_partial_rfsrc</code> so you get a
-cumulative-hazard curve on the usual rfsrc scale instead.
+cumulative-hazard curve on the usual rfsrc scale instead. That route
+takes <code>gg_partial_rfsrc</code>'s defaults: the grid of each continuous
+predictor spans its 5th to 95th percentile (<code>trim = 0.05</code>), and the
+plot draws a rug of the training values within each curve's range.
 <code>scale = "surv"</code> stays on the <code>partialpro</code> path, through an
 \(S(\tau)\) learner (see <strong>Details</strong>).</p>
     </div>

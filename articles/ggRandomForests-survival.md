@@ -536,8 +536,11 @@ response ([Friedman 2001](#ref-Friedman:2000)). We use
 which calls
 [`randomForestSRC::partial.rfsrc()`](https://www.randomforestsrc.org//reference/partial.rfsrc.html)
 directly and returns a `gg_partial_rfsrc` object. For survival forests,
-the result includes a `time` column so `plot(pd)` produces one curve per
-predictor value over time, faceted by variable name.
+the result includes a `time` column, and `plot(pd)` draws one curve per
+time horizon across the predictor’s values, faceted by variable name.
+Each curve stops at the 5th and 95th percentiles of its variable (the
+`trim` argument), and the rug under it marks the patients, so you can
+see where a curve rests on few of them.
 
 ``` r
 

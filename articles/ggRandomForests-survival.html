@@ -54,7 +54,7 @@
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-news" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">News</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-news">
 <li><h6 class="dropdown-header" data-toc-skip>Releases</h6></li>
-    <li><a class="external-link dropdown-item" href="https://github.com/ehrlinger/ggRandomForests/blob/main/NEWS.md">Version 2.6</a></li>
+    <li><a class="external-link dropdown-item" href="https://github.com/ehrlinger/ggRandomForests/blob/main/NEWS.md">Version 4.1.0</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><a class="dropdown-item" href="../news/index.html">Changelog</a></li>
   </ul>
@@ -496,7 +496,7 @@
 <p>Patients with edema = 1 (edema despite diuretics) have markedly lower predicted survival.</p>
 </section><section class="level2"><h3 id="partial-dependence">Partial dependence<a class="anchor" aria-label="anchor" href="#partial-dependence"></a>
 </h3>
-<p>Partial dependence integrates out the effects of other covariates, giving a risk-adjusted view of how each predictor influences the response <span class="citation" data-cites="Friedman:2000">(<a href="#ref-Friedman:2000" role="doc-biblioref">Friedman 2001</a>)</span>. We use <code><a href="../reference/gg_partial_rfsrc.html">gg_partial_rfsrc()</a></code> which calls <code><a href="https://www.randomforestsrc.org//reference/partial.rfsrc.html" class="external-link">randomForestSRC::partial.rfsrc()</a></code> directly and returns a <code>gg_partial_rfsrc</code> object. For survival forests, the result includes a <code>time</code> column so <code>plot(pd)</code> produces one curve per predictor value over time, faceted by variable name.</p>
+<p>Partial dependence integrates out the effects of other covariates, giving a risk-adjusted view of how each predictor influences the response <span class="citation" data-cites="Friedman:2000">(<a href="#ref-Friedman:2000" role="doc-biblioref">Friedman 2001</a>)</span>. We use <code><a href="../reference/gg_partial_rfsrc.html">gg_partial_rfsrc()</a></code> which calls <code><a href="https://www.randomforestsrc.org//reference/partial.rfsrc.html" class="external-link">randomForestSRC::partial.rfsrc()</a></code> directly and returns a <code>gg_partial_rfsrc</code> object. For survival forests, the result includes a <code>time</code> column, and <code>plot(pd)</code> draws one curve per time horizon across the predictor’s values, faceted by variable name. Each curve stops at the 5th and 95th percentiles of its variable (the <code>trim</code> argument), and the rug under it marks the patients, so you can see where a curve rests on few of them.</p>
 <div class="cell" data-layout-align="center">
 <div class="sourceCode cell-code" id="cb21"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># partial.rfsrc() requires times that match the model's time.interest grid;</span></span>
