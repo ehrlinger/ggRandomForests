@@ -49,11 +49,32 @@ No exported function, argument or returned class is removed.
   rebuild 98s; the whole check took 5 min 7 s. The full test suite, run with
   `NOT_CRAN=true` so the `skip_on_cran()` tests run too: 2930 passing,
   0 failing.
-* **GitHub Actions:** `R CMD check --as-cran` on Linux, macOS and Windows:
-  [result].
-* **win-builder:** [to fill in from the R-devel, R-release and R-oldrelease
-  runs on the submitted tarball, with the timed steps, as for 4.0.0].
+* **GitHub Actions:** `R CMD check` on Linux (R release), plus lint, test
+  coverage and the pkgdown build, on the release pull request: all pass.
 * **Reverse-dependency check:** 0 reverse dependencies on CRAN.
+
+**win-builder:** x86_64-w64-mingw32, Windows Server 2022, all three branches
+run on 2026-12-16 against the tarball checked locally. Each returns
+**Status: 1 NOTE**, the incoming-feasibility NOTE below, with no ERRORs or
+WARNINGs. `checking for hidden files and directories` is OK on all three.
+
+| Step | R-devel (r91103) | R-release (4.6.2) | R-oldrelease (4.5.3) |
+|---|---|---|---|
+| CRAN incoming feasibility | 10s | 12s | 22s |
+| R code for possible problems | 27s | 24s | 59s |
+| examples | 36s | 39s | 80s |
+| tests | 73s | 77s | 165s |
+| re-building vignette outputs | 153s | 148s | 312s |
+| PDF version of manual | 18s | 16s | 24s |
+| HTML version of manual | | 22s | 22s |
+| **timed steps** | **317s** | **338s** | **684s** |
+
+These are sums of the timed steps; a blank cell is a step `00check.log` did
+not time. Against 4.0.0's runs (336s, 381s, 417s), R-devel and R-release are
+a little faster. The R-oldrelease run is slower on every step by about the
+same factor, including `R code for possible problems` (59s against 28s),
+which this release does not change, so I read it as a busier machine rather
+than the package.
 
 ### NOTE disposition
 
