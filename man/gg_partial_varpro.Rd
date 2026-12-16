@@ -404,7 +404,7 @@ underlying \code{rfsrc} forest to \code{gg_partial_rfsrc} so you get a
 cumulative-hazard curve on the usual rfsrc scale instead. That route
 takes \code{gg_partial_rfsrc}'s defaults: the grid of each continuous
 predictor spans its 5th to 95th percentile (\code{trim = 0.05}), and the
-plot draws a rug of the training values under each curve.
+plot draws a rug of the training values within each curve's range.
 \code{scale = "surv"} stays on the \code{partialpro} path, through an
 \eqn{S(\tau)} learner (see \strong{Details}).
 }
