@@ -17,8 +17,10 @@
 #'
 #' Draws a horizontal bar chart of the VIMP scores extracted by
 #' \code{\link{gg_vimp}}.  Each bar represents one predictor; bar length is
-#' proportional to its permutation VIMP, the average rise in OOB prediction
-#' error when that predictor's OOB values are randomly shuffled.  Predictors
+#' proportional to its VIMP: for permutation VIMP, the average rise in OOB
+#' prediction error when that predictor's OOB values are randomly shuffled
+#' (an \code{rfsrc} fit grown with \code{importance = TRUE} stores anti-split
+#' VIMP instead; see \code{\link{gg_vimp}}).  Predictors
 #' are sorted in descending order of importance so the most influential
 #' variables appear at the top.
 #'

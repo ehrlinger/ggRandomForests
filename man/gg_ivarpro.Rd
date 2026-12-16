@@ -83,7 +83,8 @@ one number per (obs, variable) pair gives the \code{local_imp} cell.
 No permutation, no synthetic data: the contrast is always between real
 subsets of the observed data, defined by the forest's own rules. This
 is the same no-synthetic-features property that distinguishes
-\code{\link[=gg_varpro]{gg_varpro()}} from \code{\link[=gg_vimp]{gg_vimp()}}'s Breiman-Cutler permutation importance.
+\code{\link[=gg_varpro]{gg_varpro()}} from the permutation (or anti-split) importance that
+\code{\link[=gg_vimp]{gg_vimp()}} reports.
 }
 
 \section{What \code{local_imp} actually is (pedantic)}{

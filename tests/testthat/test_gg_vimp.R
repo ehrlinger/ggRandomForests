@@ -612,3 +612,53 @@ test_that("gg_vimp: rfsrc without stored importance falls back to permutation VI
   expect_equal(setNames(gg_dta$vimp, as.character(gg_dta$vars)),
                ref[as.character(gg_dta$vars)])
 })
+
+test_that("gg_vimp: classification fallback keeps variable names and classes", {
+  skip_on_cran()
+  set.seed(20261216L)
+  rf <- randomForestSRC::rfsrc(Species ~ ., data = iris, ntree = 50,
+                               importance = "none")
+  expect_null(rf$importance)
+
+  set.seed(2L)
+  expect_warning(gg_dta <- gg_vimp(rf), "does not contain VIMP")
+  set.seed(2L)
+  ref <- randomForestSRC::vimp(rf, importance = "permute")$importance
+
+  expect_setequal(as.character(unique(gg_dta$vars)), rownames(ref))
+  expect_setequal(unique(gg_dta$set), colnames(ref))
+  for (cl in colnames(ref)) {
+    rows <- gg_dta[gg_dta$set == cl, ]
+    expect_equal(rows$vimp, unname(ref[as.character(rows$vars), cl]))
+  }
+  expect_identical(attr(gg_dta, "vimp_type"), "permute")
+})
+
+test_that("gg_vimp: survival fallback computes permutation VIMP", {
+  skip_on_cran()
+  set.seed(20261216L)
+  data(veteran, package = "randomForestSRC")
+  rf <- randomForestSRC::rfsrc(Surv(time, status) ~ ., data = veteran,
+                               ntree = 50, importance = "none")
+  expect_null(rf$importance)
+
+  set.seed(3L)
+  expect_warning(gg_dta <- gg_vimp(rf), "does not contain VIMP")
+  set.seed(3L)
+  ref <- randomForestSRC::vimp(rf, importance = "permute")$importance
+
+  expect_equal(setNames(gg_dta$vimp, as.character(gg_dta$vars)),
+               ref[as.character(gg_dta$vars)])
+})
+
+test_that("gg_vimp: vimp_type records the method an rfsrc fit stored", {
+  skip_on_cran()
+  set.seed(20261216L)
+  rf_anti <- randomForestSRC::rfsrc(mpg ~ ., data = mtcars, ntree = 20,
+                                    importance = TRUE)
+  set.seed(20261216L)
+  rf_perm <- randomForestSRC::rfsrc(mpg ~ ., data = mtcars, ntree = 20,
+                                    importance = "permute")
+  expect_match(attr(gg_vimp(rf_anti), "vimp_type"), "^anti")
+  expect_match(attr(gg_vimp(rf_perm), "vimp_type"), "^permute")
+})
