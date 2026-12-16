@@ -103,9 +103,9 @@ No permutation, no synthetic data: the contrast is always between real
 subsets of the observed data, defined by the forest's own rules. This is
 the same no-synthetic-features property that distinguishes
 [`gg_varpro()`](https://ehrlinger.github.io/ggRandomForests/reference/gg_varpro.md)
-from
-[`gg_vimp()`](https://ehrlinger.github.io/ggRandomForests/reference/gg_vimp.md)'s
-Breiman-Cutler permutation importance.
+from the permutation (or anti-split) importance that
+[`gg_vimp()`](https://ehrlinger.github.io/ggRandomForests/reference/gg_vimp.md)
+reports.
 
 ## What `local_imp` actually is (pedantic)
 

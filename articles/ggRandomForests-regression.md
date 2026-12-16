@@ -10,12 +10,14 @@
 Random forests ([Breiman 2001](#ref-Breiman:2001)) are a non-parametric
 ensemble method that requires no distributional or functional
 assumptions on how covariates relate to the response. The method builds
-a large collection of de-correlated decision trees via bootstrap
-aggregation (bagging) and random feature selection, then averages their
-predictions to smooth out the noise any single tree carries. The
-**randomForestSRC** package ([Ishwaran and Kogalur
-2026](#ref-Ishwaran:RFSRC:software:2026)) provides a unified
-implementation for survival, regression, and classification forests.
+a large collection of de-correlated decision trees, each grown on a
+random subsample of the cases (by default randomForestSRC draws 63.2% of
+them without replacement) and choosing from a random subset of candidate
+variables at each split, then averages their predictions to smooth out
+the noise any single tree carries. The **randomForestSRC** package
+([Ishwaran and Kogalur 2026](#ref-Ishwaran:RFSRC:software:2026))
+provides a unified implementation for survival, regression, and
+classification forests.
 
 **ggRandomForests** extracts tidy data objects from `rfsrc` fits and
 renders them with **ggplot2** ([Wickham 2016](#ref-Wickham:2009)),

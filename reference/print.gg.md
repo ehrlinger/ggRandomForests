@@ -125,6 +125,6 @@ rf <- randomForestSRC::rfsrc(Ozone ~ ., data = airq, ntree = 50)
 print(gg_error(rf))
 #> <gg_error>  from randomForestSRC  |  family: regr  |  ntree: 50  |  n: 111
 print(gg_vimp(rf))
-#> Warning: rfsrc object does not contain VIMP information. Calculating...
+#> Warning: rfsrc object does not contain VIMP information. Computing permutation VIMP with vimp(importance = "permute")...
 #> <gg_vimp>  from randomForestSRC  |  family: regr  |  ntree: 50  |  n: 111  |  variables: 5
 ```

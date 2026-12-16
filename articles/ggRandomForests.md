@@ -64,14 +64,15 @@ plot(err_df)
 
 set.seed(99)
 boston <- MASS::Boston
-rf_boston <- randomForest(medv ~ ., data = boston, ntree = 100)
+rf_boston <- randomForest(medv ~ ., data = boston, ntree = 100,
+                          importance = TRUE)
 var_df <- ggRandomForests::gg_variable(rf_boston)
 str(var_df[, c("lstat", "yhat")])
 ```
 
     Classes 'gg_variable', 'regression' and 'data.frame':   506 obs. of  2 variables:
      $ lstat: num  4.98 9.14 4.03 2.94 5.33 ...
-     $ yhat : num  28.8 22.7 34.5 36.9 33.7 ...
+     $ yhat : num  28.6 21.9 35.8 34.8 32.9 ...
 
 [`gg_variable()`](https://ehrlinger.github.io/ggRandomForests/reference/gg_variable.md)
 recovers the training data straight from the model call, so it still

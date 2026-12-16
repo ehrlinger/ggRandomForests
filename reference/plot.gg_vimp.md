@@ -3,10 +3,12 @@
 Draws a horizontal bar chart of the VIMP scores extracted by
 [`gg_vimp`](https://ehrlinger.github.io/ggRandomForests/reference/gg_vimp.md).
 Each bar represents one predictor; bar length is proportional to its
-permutation VIMP, the average rise in OOB prediction error when that
-predictor's OOB values are randomly shuffled. Predictors are sorted in
-descending order of importance so the most influential variables appear
-at the top.
+VIMP: for permutation VIMP, the average rise in OOB prediction error
+when that predictor's OOB values are randomly shuffled (an `rfsrc` fit
+grown with `importance = TRUE` stores anti-split VIMP instead; see
+[`gg_vimp`](https://ehrlinger.github.io/ggRandomForests/reference/gg_vimp.md)).
+Predictors are sorted in descending order of importance so the most
+influential variables appear at the top.
 
 ## Usage
 
@@ -85,7 +87,7 @@ Regression, and Classification (RF-SRC). R package version 3.6.2.
 ## -------- iris data
 rfsrc_iris <- randomForestSRC::rfsrc(Species ~ ., data = iris, ntree = 50)
 gg_dta <- gg_vimp(rfsrc_iris)
-#> Warning: rfsrc object does not contain VIMP information. Calculating...
+#> Warning: rfsrc object does not contain VIMP information. Computing permutation VIMP with vimp(importance = "permute")...
 plot(gg_dta)
 
 
@@ -95,7 +97,7 @@ plot(gg_dta)
 ## -------- air quality data
 rfsrc_airq <- randomForestSRC::rfsrc(Ozone ~ ., airquality, ntree = 50)
 gg_dta <- gg_vimp(rfsrc_airq)
-#> Warning: rfsrc object does not contain VIMP information. Calculating...
+#> Warning: rfsrc object does not contain VIMP information. Computing permutation VIMP with vimp(importance = "permute")...
 plot(gg_dta)
 
 

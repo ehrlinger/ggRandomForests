@@ -127,9 +127,9 @@ summary(gg_error(rf))
 #>   final OOB error: error=348.3
 #>   min OOB error:   error=348.3
 summary(gg_vimp(rf))
-#> Warning: rfsrc object does not contain VIMP information. Calculating...
+#> Warning: rfsrc object does not contain VIMP information. Computing permutation VIMP with vimp(importance = "permute")...
 #> <gg_vimp>  from randomForestSRC  |  family: regr  |  ntree: 50  |  n: 111
 #>   variables: 5
 #>   positive VIMP: 5 / negative: 0
-#>   top 5: Wind (2076), Temp (1299), Solar.R (290.3), Day (135.7), Month (79.76)
+#>   top 5: Temp (374.6), Wind (240), Solar.R (49.94), Month (41.04), Day (25.93)
 ```
