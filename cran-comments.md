@@ -1,3 +1,51 @@
+## v4.1.0: minor release (partial dependence bands and trimming, learning curves)
+
+### What changed since 4.0.0
+
+4.0.0 is the version on CRAN. 4.0.1 was never submitted, so its changes ship
+here too.
+
+**New**
+
+* `gg_learning()` and `learning_subsample()` draw learning curves from
+  `randomForestSRC::subsample()` refits: prediction error, and the stability
+  of the variable importance ranking, against the number of events.
+* `gg_partial_rfsrc(band = TRUE)` adds a pointwise confidence band to each
+  continuous partial dependence curve, from forests refitted on subsamples,
+  with the delete-d jackknife standard error that `subsample()` reports for
+  importance. It is off by default.
+
+**Changed results for existing calls**
+
+* `gg_partial_rfsrc()` now spreads its grid over the 5th to 95th percentile
+  of each continuous predictor (`trim = 0.05`) instead of its full range,
+  where each end point rested on one observation. `trim = 0` restores the old
+  grid. `plot.gg_partial_rfsrc()` also draws a rug of the observed values.
+* The vignettes ask for permutation importance (`importance = "permute"`)
+  where the text describes it, and the survival vignette's bilirubin-albumin
+  surface now varies albumin, as it was meant to.
+
+No exported function, argument or returned class is removed.
+
+### Test environments
+
+* **Local:** macOS (aarch64-apple-darwin), R [version], `randomForestSRC`
+  3.10.0, `R CMD check --as-cran --run-donttest` with the manual, built from
+  a clean `git archive` export: [result]. Timed steps: [examples, tests,
+  vignette rebuild]. The full test suite with `NOT_CRAN=true`: [counts].
+* **GitHub Actions:** `R CMD check --as-cran` on Linux, macOS and Windows:
+  [result].
+* **win-builder:** [to fill in from the R-devel, R-release and R-oldrelease
+  runs on the submitted tarball, with the timed steps, as for 4.0.0].
+* **Reverse-dependency check:** 0 reverse dependencies on CRAN.
+
+### NOTE disposition
+
+* `Number of updates in past 6 months`: [count]. This is the first release
+  since 4.0.0 on 2026-11-03.
+
+---
+
 ## v4.0.0: major release (Random Hazard Forests, accumulated local effects, varPro coverage)
 
 ### Why this follows 3.5.5 so closely
