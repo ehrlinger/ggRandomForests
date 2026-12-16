@@ -18,8 +18,8 @@ and at `0363491` (`ggRandomForests-2016.bib`).
 ## Checked against arXiv
 
 Each file was compared with the source bundle arXiv holds ("Download source" on the abstract
-page). The `.tex` and `.bbl` from both bundles are kept under `arxiv/`; the figure PDFs are
-left out.
+page). The `.tex` from both bundles is kept under `arxiv/`; the `.bbl` files (which
+`.gitignore` excludes) and the figure PDFs are left out.
 
 - **Regression (1501.07196v2): confirmed.** The arXiv `.tex` is the Sweave output of
   `source/regression-2015-02-13.Rnw`: the abstract and every section heading match, and the
