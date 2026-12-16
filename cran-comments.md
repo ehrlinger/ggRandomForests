@@ -1,5 +1,14 @@
 ## v4.1.0: minor release (partial dependence bands and trimming, learning curves)
 
+### Why this follows 4.0.0 so closely
+
+4.0.0 was submitted on 2026-11-03. This release goes out alongside updated
+versions of the two arXiv tutorials for the package (arXiv:1501.07196 and
+arXiv:1612.08974), which use the new partial dependence bands, so I would like
+the CRAN version to match what they describe. I know the incoming check will
+again report many updates in the past six months. If you would rather this
+waited, say so and I will hold it.
+
 ### What changed since 4.0.0
 
 4.0.0 is the version on CRAN. 4.0.1 was never submitted, so its changes ship
@@ -21,6 +30,9 @@ here too.
   of each continuous predictor (`trim = 0.05`) instead of its full range,
   where each end point rested on one observation. `trim = 0` restores the old
   grid. `plot.gg_partial_rfsrc()` also draws a rug of the observed values.
+* `gg_vimp()` on a 'randomForestSRC' fit that stores no importance now
+  computes permutation importance, which the help describes, instead of
+  `vimp()`'s default anti-split importance.
 * The vignettes ask for permutation importance (`importance = "permute"`)
   where the text describes it, and the survival vignette's bilirubin-albumin
   surface now varies albumin, as it was meant to.
@@ -41,8 +53,8 @@ No exported function, argument or returned class is removed.
 
 ### NOTE disposition
 
-* `Number of updates in past 6 months`: [count]. This is the first release
-  since 4.0.0 on 2026-11-03.
+* `Number of updates in past 6 months`: [count]. The first section of this
+  note explains why this release follows 4.0.0, submitted on 2026-11-03.
 
 ---
 
