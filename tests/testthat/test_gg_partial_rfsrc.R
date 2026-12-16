@@ -79,7 +79,8 @@ test_that("gg_partial_rfsrc averages over the training data, not newx", {
   d$y <- 5 * d$x1 + 10 * (d$x2 > 0.5) + rnorm(n, sd = 0.1)
   rf <- randomForestSRC::rfsrc(y ~ ., data = d, ntree = 50)
 
-  base <- gg_partial_rfsrc(rf, xvar.names = "x1", n_eval = 5)
+  # trim = 0: a newx grid is not trimmed, so the default grid must not be.
+  base <- gg_partial_rfsrc(rf, xvar.names = "x1", n_eval = 5, trim = 0)
 
   newx <- rf$xvar
   newx$x2 <- 0.9

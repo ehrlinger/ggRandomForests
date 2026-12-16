@@ -49,6 +49,44 @@ partial_rfsrc_facet <- function(dta, strip_labeller) {
   }
 }
 
+# The ribbon for a continuous panel of plot.gg_partial_rfsrc(), or NULL when
+# the data carry no band. A survival forest's ribbons take each horizon's
+# color; they stay out of the legend, which the curves already give.
+partial_band_layer <- function(dta, by_time) {
+  if (is.null(dta$lower) || is.null(dta$upper)) return(NULL)
+  if (by_time) {
+    ggplot2::geom_ribbon(
+      ggplot2::aes(ymin = .data$lower, ymax = .data$upper,
+                   fill = .data$.time_factor),
+      alpha = .gg_ribbon_alpha, color = NA, show.legend = FALSE
+    )
+  } else {
+    ggplot2::geom_ribbon(
+      ggplot2::aes(ymin = .data$lower, ymax = .data$upper),
+      fill = .gg_ribbon_fill, alpha = .gg_ribbon_alpha, color = NA
+    )
+  }
+}
+
+# A rug of the training values under each continuous panel, or NULL when the
+# object has none. It takes no aesthetic from the curve, so a survival panel's
+# horizons do not split it. Only the values inside each curve's range are
+# drawn: with the grid trimmed, the tails would otherwise stretch the free x
+# axis and squeeze the curve into part of its panel.
+partial_rug_layer <- function(observed, cont) {
+  if (!is.data.frame(observed) || nrow(observed) == 0L) return(NULL)
+  lo <- tapply(cont$x, cont$name, min)
+  hi <- tapply(cont$x, cont$name, max)
+  keep <- observed$name %in% names(lo)
+  keep[keep] <- observed$x[keep] >= lo[observed$name[keep]] &
+    observed$x[keep] <= hi[observed$name[keep]]
+  observed <- observed[keep, , drop = FALSE]
+  if (nrow(observed) == 0L) return(NULL)
+  ggplot2::geom_rug(data = observed, ggplot2::aes(x = .data$x),
+                    inherit.aes = FALSE, sides = "b", alpha = 0.3,
+                    length = ggplot2::unit(0.02, "npc"))
+}
+
 #' Plot a \code{\link{gg_partial}} object
 #'
 #' Turns a \code{\link{gg_partial}} object into a ggplot2 figure.  Each curve
@@ -193,7 +231,17 @@ plot.gg_partial <- function(x, labels = NULL, ...) {
 #' forest the color is already the time horizon, so each level of the secondary
 #' variable gets its own panel instead, as in the categorical panel.
 #'
+#' When the object carries a confidence band (\code{band = TRUE} in
+#' \code{\link{gg_partial_rfsrc}}), each continuous curve is drawn over a
+#' shaded ribbon, in the curve's own color for a survival forest. The band is
+#' pointwise, not simultaneous. A rug along the bottom of each continuous
+#' panel marks the training values of the variable inside the curve's range,
+#' so you can see where the curve rests on many observations and where on few.
+#'
 #' @param x A \code{\link{gg_partial_rfsrc}} object.
+#' @param rug Logical; draw a rug of the training values under each continuous
+#'   curve. Defaults to \code{TRUE}. Has no effect on an object without the
+#'   \code{"observed"} attribute that \code{gg_partial_rfsrc()} sets.
 #' @param labels Optional variable labels for the facet strips.  One of: a named
 #'   character vector (\code{c(bpd_last = "BP Diastole")}); a labelled data frame,
 #'   whose \code{attr(col, "label")} values are read; or a two-column
@@ -218,6 +266,9 @@ plot.gg_partial <- function(x, labels = NULL, ...) {
 #' pd <- gg_partial_rfsrc(rfsrc_airq, xvar.names = c("Wind", "Temp"),
 #'                        n_eval = 10)
 #' plot(pd)
+#'
+#' # The curve without the rug of observed values
+#' plot(pd, rug = FALSE)
 #'
 #' \donttest{
 #' ## ------------------------------------------------------------
@@ -250,7 +301,7 @@ plot.gg_partial <- function(x, labels = NULL, ...) {
 #' @importFrom ggplot2 .data
 #' @importFrom patchwork wrap_plots
 #' @export
-plot.gg_partial_rfsrc <- function(x, labels = NULL, ...) {
+plot.gg_partial_rfsrc <- function(x, labels = NULL, rug = TRUE, ...) {
   gg_dta <- x
 
   ## Labels are a presentation concern: resolved here and applied to the facet
@@ -280,6 +331,7 @@ plot.gg_partial_rfsrc <- function(x, labels = NULL, ...) {
           group = .data$.time_factor
         )
       ) +
+        partial_band_layer(cont, by_time = TRUE) +
         ggplot2::geom_line() +
         ## With xvar2.name the lines of each of its levels go in their own
         ## panel; in one panel they would join into a single zigzag per time.
@@ -306,10 +358,15 @@ plot.gg_partial_rfsrc <- function(x, labels = NULL, ...) {
       ## Standard: one curve per variable
       gg_cont <- ggplot2::ggplot(cont,
                                  ggplot2::aes(x = .data$x, y = .data$yhat)) +
+        partial_band_layer(cont, by_time = FALSE) +
         ggplot2::geom_line() +
         ggplot2::facet_wrap(~name, scales = "free_x", labeller = strip_labeller) +
         ggplot2::labs(x = NULL, y = y_lab)
     }
+  }
+
+  if (!is.null(gg_cont) && isTRUE(rug)) {
+    gg_cont <- gg_cont + partial_rug_layer(attr(gg_dta, "observed"), cont)
   }
 
   gg_cat <- NULL

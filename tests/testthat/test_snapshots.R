@@ -725,6 +725,41 @@ local({
   })
 })
 
+# A continuous partial dependence curve with its confidence band and the rug
+# of observed values, written out by hand as above.
+test_that("snapshot: gg_partial_rfsrc continuous band and rug", {
+  x    <- seq(60, 90, length.out = 7)
+  yhat <- 20 + (x - 60)^2 / 15
+  se   <- c(6, 4, 3, 2.5, 3, 4, 6)
+  cont <- data.frame(x = x, yhat = yhat, name = "Temp", se = se,
+                     lower = yhat - 1.96 * se, upper = yhat + 1.96 * se)
+  obs  <- data.frame(name = "Temp",
+                     x = c(57, 61, 64, 66, 68, 72, 74, 75, 76, 78, 79, 81,
+                           81, 82, 84, 85, 86, 88, 90, 93))
+  gg_dta <- structure(list(continuous = cont, categorical = NULL),
+                      class = "gg_partial_rfsrc", observed = obs)
+  vdiffr::expect_doppelganger("gg_partial_rfsrc continuous band and rug",
+                              plot(gg_dta))
+})
+
+# The same for a survival forest: one band per horizon, in its curve's color.
+test_that("snapshot: gg_partial_rfsrc survival bands by horizon", {
+  grid <- expand.grid(x = seq(40, 80, by = 5), time = c(30, 90))
+  grid$yhat  <- 0.95 - grid$time / 400 - (grid$x - 40) / 300
+  grid$se    <- 0.02 + abs(grid$x - 60) / 1000
+  grid$lower <- grid$yhat - 1.96 * grid$se
+  grid$upper <- grid$yhat + 1.96 * grid$se
+  grid$name  <- "age"
+  obs <- data.frame(name = "age",
+                    x = c(35, 41, 44, 47, 50, 52, 55, 58, 60, 61, 63, 64,
+                          66, 68, 70, 73, 77, 82))
+  gg_dta <- structure(list(continuous = grid, categorical = NULL),
+                      class = "gg_partial_rfsrc", partial.type = "surv",
+                      observed = obs)
+  vdiffr::expect_doppelganger("gg_partial_rfsrc survival bands by horizon",
+                              plot(gg_dta))
+})
+
 } else {
 
 ## ---- Preserve baselines when the vdiffr comparison is opted out ------------
