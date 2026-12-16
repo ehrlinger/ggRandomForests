@@ -22,7 +22,9 @@ ggRandomForests 4.1.0
   end point rested on a single observation. `trim = 0` restores the old grid.
   A grid passed through `newx` is used as given, and a variable that would
   trim to a single value keeps its full range. The `scale = "chf"` path of
-  `gg_partial_varpro()`, which calls `gg_partial_rfsrc()`, trims the same way.
+  `gg_partial_varpro()`, which calls `gg_partial_rfsrc()`, trims the same way;
+  it has no `trim` argument of its own yet, so that grid cannot be widened
+  there. `gg_partial()`, which wraps `plot.variable()`, is not trimmed.
 * `plot.gg_partial_rfsrc()` draws the band as a ribbon, and a rug of the
   training values inside each continuous curve's range (`rug = TRUE`, the
   default), so the reader can see where the curve rests on many observations
@@ -35,17 +37,13 @@ ggRandomForests 4.1.0
   changed, so the plot moves with it. Tests only; no user-visible change.
 
 * The regression, classification and survival vignettes now ask for
-  `importance = "permute"`. Since randomForestSRC 3.0.0, `importance = TRUE`
+  `importance = "permute"`. Since randomForestSRC 2.14.0, `importance = TRUE`
   gives anti-split VIMP, while the prose describes Breiman-Cutler permutation
   VIMP.
 * The survival vignette's bilirubin-albumin partial dependence surface now
   passes `xvar2.name = "albumin"`. It previously overwrote `albumin` in
   `newx`, which sets only the evaluation grid, so every row of the surface
   was the same bilirubin curve.
-
-
-ggRandomForests 4.0.1
-=====================
 
 * New `gg_learning()` and `plot.gg_learning()` draw learning curves from saved
   `randomForestSRC::subsample()` results: OOB error, and the stability of the
