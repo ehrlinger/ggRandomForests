@@ -32,7 +32,11 @@ a forest. The subsamples are unaffected.}
 \item{stratify}{Logical; passed to \code{subsample()}, which samples within each
 class (or survival status) when \code{TRUE}, its default.}
 
-\item{...}{Further arguments to \code{subsample()}, such as \code{importance}.}
+\item{...}{Further arguments to \code{subsample()}. Leave out \code{importance}:
+when \code{object} stores VIMP, the subsamples refit with its type and
+ignore it, but the double bootstrap takes it, so the whole-cohort point
+would rank a different VIMP from the rest of the curve. Grow \code{object}
+with the \code{importance} you want instead.}
 }
 \value{
 A list of \code{subsample()} results, one per fraction in increasing

@@ -17,7 +17,9 @@
 #' Visualizes the ensemble predictions extracted by \code{\link{gg_rfsrc}}.
 #' By default those are out-of-bag (OOB) predictions, the forest's built-in
 #' cross-validation estimate, which averages only over the trees that left a given
-#' observation out of their bootstrap sample.
+#' observation out of their in-bag sample (for an \code{rfsrc} fit, by default
+#' a 63.2\% subsample drawn without replacement; \code{randomForest} draws a
+#' bootstrap sample).
 #'
 #' The geometry adapts to the forest family.  For regression or
 #' classification, you get a jitter-and-boxplot: every observation is a dot

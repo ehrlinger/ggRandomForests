@@ -254,6 +254,7 @@ plot(prt_band)
 Ishwaran H. and Lu M. (2019). Standard errors and confidence intervals for
 variable importance in random forest regression, classification, and
 survival. \emph{Statistics in Medicine}, 38(4), 558--582.
+\doi{10.1002/sim.7803}.
 }
 \seealso{
 \code{\link{gg_partial}}, \code{\link[randomForestSRC]{partial.rfsrc}},

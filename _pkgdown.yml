@@ -192,7 +192,7 @@ articles:
 
 news:
   releases:
-  - text: "Version 2.6"
+  - text: "Version 4.1.0"
     href: https://github.com/ehrlinger/ggRandomForests/blob/main/NEWS.md
 
 footer:
