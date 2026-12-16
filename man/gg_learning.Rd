@@ -68,7 +68,10 @@ the two top-k sets. \code{kendall} is the mean pairwise Kendall rank
 correlation, computed over the union of the two top-k sets with ranks taken
 from each replicate's full VIMP vector, so a variable that drops out of one
 top-k set counts against agreement. Both are restricted to the top k
-because the long tail of noise variables would otherwise dominate.
+because the long tail of noise variables would otherwise dominate. The
+ranking is of the VIMP that \code{subsample()} computes, chosen by its
+\code{importance} argument, which \code{\link[=learning_subsample]{learning_subsample()}} passes through \code{...}.
+Check that it is the VIMP you mean: in \code{randomForestSRC}, \code{importance = TRUE} means anti-split VIMP, not permutation.
 
 \strong{Events.} The x axis counts events for survival (deaths, or whatever the
 status codes as 1), the size of the smallest class for classification, and
