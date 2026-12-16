@@ -156,6 +156,8 @@
 <strong>Tests are deterministic, and every <code>test_that()</code> block that touches the RNG calls <code><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed()</a></code> inside that block.</strong> A file-level seed does not count: testthat promises no execution order, and every earlier block advances the stream. <code>test_determinism.R</code> pins this by parsing the suite, so a new unseeded block fails a test rather than passing review.</li>
 <li>Anything slow gets <code>skip_on_cran()</code>.</li>
 <li>No <code><a href="https://rdrr.io/r/base/browser.html" class="external-link">browser()</a></code>, no bare <code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code>, no <code><a href="https://rdrr.io/r/base/library.html" class="external-link">library()</a></code> inside <code>R/</code>.</li>
+<li>
+<strong>A file this package copies into a study for the analyst to edit carries a stamp:</strong> a comment, in the file’s own syntax, naming this package, its version and the sha256 of the text copied, as hvtiRtemplates’ jobs carry <code>&lt;!-- hvtiRtemplates: &lt;template&gt; &lt;version&gt; sha256:&lt;hash&gt; --&gt;</code> (in an R file, <code># ggRandomForests: &lt;file&gt; &lt;version&gt; sha256:&lt;hash&gt;</code>). Keep every text the package has shipped, as hvtiRtemplates’ <code>inst/extdata/template-history.rds</code> does (rebuilt by <code>dev/template-history/build.R</code> at every bump), so an upgrade can find the base the analyst started from. Output the package generates, rather than text it copies, needs none. Code called at render time needs no stamp: <code>renv.lock</code> keeps the installed commit (or the CRAN version), and the run record keeps the package versions and the lockfile’s hash.</li>
 </ul><div class="section level3">
 <h3 id="where-the-suites-time-actually-goes">Where the suite’s time actually goes<a class="anchor" aria-label="anchor" href="#where-the-suites-time-actually-goes"></a></h3>
 <p>Roughly 110 seconds, and it is <strong>not</strong> the forest fits. Measured 2026-08-17:</p>
@@ -183,7 +185,6 @@
 <li>
 <strong>The suite is near its floor.</strong> Anything that needs a fast local gate should run lint plus the tests for the changed files, not the whole suite.</li>
 </ul><p>Still, prefer reusing an existing fixture or memoised helper over adding another inline fit, and keep any new fit small (few trees, few rows). It exists to exercise a code path, not to be statistically realistic.</p>
-<p><strong>A file this package copies into a study for the analyst to edit carries a stamp:</strong> the package, its version and the sha256 of the text copied, as <code>hvtiRtemplates</code>’ jobs do (<code>&lt;!-- hvtiRtemplates: &lt;template&gt; &lt;version&gt; sha256:&lt;hash&gt; --&gt;</code>). Keep every text the package has shipped, so an upgrade can find the base an analyst started from. Code called at render time needs no stamp: <code>renv.lock</code> and the run record keep the installed commit.</p>
 </div>
 </div>
 <div class="section level2">
