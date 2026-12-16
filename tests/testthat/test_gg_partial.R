@@ -693,7 +693,9 @@ test_that("gg_partial_rfsrc labels factor levels by the model's coding, not newx
   expect_gt(by_level(as_fit, "categorical", "x")[["hi"]],
             by_level(as_fit, "categorical", "x")[["lo"]])
 
-  grp_fit <- gg_partial_rfsrc(rf, xvar.names = "x", xvar2.name = "g", n_eval = 4)
+  # trim = 0: a newx grid is not trimmed, so the default grid must not be.
+  grp_fit <- gg_partial_rfsrc(rf, xvar.names = "x", xvar2.name = "g", n_eval = 4,
+                              trim = 0)
   grp_new <- gg_partial_rfsrc(rf, xvar.names = "x", xvar2.name = "g",
                               newx = swapped, n_eval = 4)
   expect_equal(by_level(grp_new, "continuous", "grp"),

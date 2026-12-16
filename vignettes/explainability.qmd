@@ -140,9 +140,13 @@ one variable, with the others integrated out.
 ```{r partial-dependence}
 pd <- gg_partial_rfsrc(rfsrc_boston,
                        xvar.names = c("crim", "lstat", "ptratio"),
-                       n_eval = 25)
+                       n_eval = 25, trim = 0)
 plot(pd)
 ```
+
+By default `gg_partial_rfsrc()` stops each curve at the 5th and 95th
+percentiles, where the data thin out. Here we pass `trim = 0` so the curve
+runs over the full range, because the extremes are what this section is about.
 
 This is the workhorse, and for a lot of problems it is exactly right. But
 notice what the recipe requires. To evaluate `crim` at its 95th percentile,

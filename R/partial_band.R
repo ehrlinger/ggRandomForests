@@ -10,10 +10,19 @@
 ####**********************************************************************
 
 ## Bands are drawn for single-event regression, classification and survival
-## forests, and not for a two-variable surface.
-check_band_model <- function(rf_model, xvar2.name) {
+## forests, and not for a two-variable surface. Mortality sums the cumulative
+## hazard over the event times, so it scales with the number of events; a
+## subsample forest holds about subratio of them, and the gap between its
+## curve and the full forest's would be read as sampling error.
+check_band_model <- function(rf_model, xvar2.name, partial.type = NULL) {
   if (!is.null(xvar2.name)) {
     stop("'band = TRUE' is not available with 'xvar2.name'.", call. = FALSE)
+  }
+  if (identical(partial.type, "mort")) {
+    stop("'band = TRUE' is not available with partial.type = \"mort\": ",
+         "mortality scales with the number of events, which a subsample ",
+         "forest holds only a fraction of. Use \"surv\" or \"chf\".",
+         call. = FALSE)
   }
   if (!rf_model$family %in% c("regr", "class", "surv")) {
     stop("'band = TRUE' supports regression, classification and survival ",
@@ -32,8 +41,8 @@ band_subratio <- function(n, subratio) {
     subratio > 0 && subratio <= 0.5
   if (!ok) {
     stop("'subratio' must be NULL or one number above 0 and at most 0.5. ",
-         "Above that every subsample forest is nearly the full forest, and ",
-         "the band shrinks to its tree-to-tree noise.", call. = FALSE)
+         "The larger the subsamples, the more they overlap and the less the ",
+         "jackknife standard error has to go on.", call. = FALSE)
   }
   subratio
 }
@@ -115,7 +124,10 @@ band_rows <- function(rf_model, B, subratio) { # nolint: object_name_linter.
 ## fitted object rather than its call, whose variables may not exist here.
 ## Tree settings, sampling, weights and missing-data handling are carried;
 ## settings that matter only for importance or performance are not. sampsize
-## is rescaled to the same share of the subsample as the full forest took.
+## is rescaled to the same share of the subsample as the full forest took. A
+## survival forest is grown with ntime set to the full forest's time.interest,
+## so its event times are those of the full forest's that fall in the
+## subsample; refit_horizons() decides where each horizon is read.
 band_refit <- function(rf_model, rows, seed) {
   y <- rf_model$yvar.names
   d <- rf_model$xvar
@@ -137,6 +149,7 @@ band_refit <- function(rf_model, rows, seed) {
                 splitrule = rf_model$splitrule, importance = "none",
                 seed = -abs(seed))
   if (isTRUE(rf_model$nodedepth >= 0)) args$nodedepth <- rf_model$nodedepth
+  if (identical(rf_model$family, "surv")) args$ntime <- rf_model$time.interest
   uneven <- function(w) length(unique(w)) > 1L
   if (uneven(rf_model$xvar.wt)) args$xvar.wt <- rf_model$xvar.wt
   if (uneven(rf_model$split.wt)) args$split.wt <- rf_model$split.wt
@@ -155,6 +168,10 @@ band_refit <- function(rf_model, rows, seed) {
     } else {
       grown$sampsize
     }
+    if (length(full) != 1L) {
+      stop("The forest was grown with a sampsize per class, which a ",
+           "subsample cannot be rescaled to.", call. = FALSE)
+    }
     args$sampsize <- max(1, min(length(rows),
                                 round(full * length(rows) / rf_model$n)))
   }
@@ -167,11 +184,50 @@ band_refit <- function(rf_model, rows, seed) {
   do.call(randomForestSRC::rfsrc, args)
 }
 
-## Snap each time to the nearest of `ti`, keeping one value per time so a
-## subsample forest's curves line up with the full forest's columns.
-snap_times_to <- function(ti, times) {
-  vapply(times, function(t) ti[which.min(abs(ti - t))], numeric(1),
-         USE.NAMES = FALSE)
+## The delete-d jackknife standard error at each grid point: the mean squared
+## deviation of the subsample curves (columns of `star`) about the full
+## forest's (`hat`), scaled by the subsample fraction, as subsample() computes
+## se.jk.Z. A subsample with no value at a point is left out of its mean.
+band_se <- function(hat, star, subratio) {
+  se <- sqrt(subratio * rowMeans((star - hat)^2, na.rm = TRUE))
+  se[is.nan(se)] <- NA_real_
+  se
+}
+
+## Where a subsample forest is read for each requested horizon. Survival
+## and the CHF are right-continuous steps, so a horizon is read at the last
+## event time at or before it, never at a later one. A horizon before the
+## forest's first event is flagged `early`: there survival is 1 and the CHF 0
+## for every observation, whatever the forest.
+refit_horizons <- function(ti, times) {
+  idx <- findInterval(times, ti)
+  list(time = ti[pmax(idx, 1L)], early = idx == 0L)
+}
+
+## One subsample forest's partial values for variable v, laid out as the
+## full forest's: grid points within horizons. NULL when the call fails.
+refit_partial <- function(fit, v, newx, cat_limit, n_eval, trim, is_surv,
+                          partial.time, partial.type, nrow_out) {
+  read <- function(times) {
+    tryCatch(
+      partial_one_var(v, newx, fit, cat_limit, n_eval, trim, is_surv,
+                      times, partial.type)$yhat,
+      error = function(e) NULL
+    )
+  }
+  if (!is_surv || is.null(partial.time)) return(read(partial.time))
+  h  <- refit_horizons(fit$time.interest, partial.time)
+  nx <- nrow_out / length(partial.time)
+  out <- matrix(if (identical(partial.type, "chf")) 0 else 1,
+                nrow = nx, ncol = length(partial.time))
+  read_at <- unique(h$time[!h$early])
+  if (length(read_at) > 0L) {
+    val <- read(read_at)
+    if (length(val) != nx * length(read_at)) return(NULL)
+    val <- matrix(val, nrow = nx)
+    out[, !h$early] <- val[, match(h$time[!h$early], read_at)]
+  }
+  as.numeric(out)
 }
 
 ## Add se, lower and upper to the continuous frame of gg_partial_rfsrc().
@@ -193,15 +249,11 @@ partial_band <- function(rf_model, continuous, newx, cat_limit, n_eval, trim,
                       NULL
                     })
     if (is.null(fit)) next
-    ptime <- if (is_surv) snap_times_to(fit$time.interest, partial.time)
     for (v in vars) {
       # Each subsample forest is read on the full forest's grid: the grid
       # comes from newx, which is the same for every refit.
-      val <- tryCatch(
-        partial_one_var(v, newx, fit, cat_limit, n_eval, trim, is_surv,
-                        ptime, partial.type)$yhat,
-        error = function(e) NULL
-      )
+      val <- refit_partial(fit, v, newx, cat_limit, n_eval, trim, is_surv,
+                           partial.time, partial.type, nrow(star[[v]]))
       if (length(val) == nrow(star[[v]])) star[[v]][, b] <- val
     }
     rm(fit)
@@ -223,9 +275,10 @@ partial_band <- function(rf_model, continuous, newx, cat_limit, n_eval, trim,
               "value; its band rests on the other ", B - lost, ".", why,
               call. = FALSE)
     }
-    se <- sqrt(subratio * rowMeans((star[[v]] - hat[[v]])^2, na.rm = TRUE))
-    se[is.nan(se)] <- NA_real_
-    continuous$se[continuous$name == v] <- se
+    # Give the refit failure's reason once, not under every variable.
+    if (lost > 0L) why <- NULL
+    continuous$se[continuous$name == v] <- band_se(hat[[v]], star[[v]],
+                                                   subratio)
   }
   continuous$lower <- continuous$yhat - z * continuous$se
   continuous$upper <- continuous$yhat + z * continuous$se

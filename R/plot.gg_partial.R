@@ -70,10 +70,17 @@ partial_band_layer <- function(dta, by_time) {
 
 # A rug of the training values under each continuous panel, or NULL when the
 # object has none. It takes no aesthetic from the curve, so a survival panel's
-# horizons do not split it.
+# horizons do not split it. Only the values inside each curve's range are
+# drawn: with the grid trimmed, the tails would otherwise stretch the free x
+# axis and squeeze the curve into part of its panel.
 partial_rug_layer <- function(observed, cont) {
   if (!is.data.frame(observed) || nrow(observed) == 0L) return(NULL)
-  observed <- observed[observed$name %in% cont$name, , drop = FALSE]
+  lo <- tapply(cont$x, cont$name, min)
+  hi <- tapply(cont$x, cont$name, max)
+  keep <- observed$name %in% names(lo)
+  keep[keep] <- observed$x[keep] >= lo[observed$name[keep]] &
+    observed$x[keep] <= hi[observed$name[keep]]
+  observed <- observed[keep, , drop = FALSE]
   if (nrow(observed) == 0L) return(NULL)
   ggplot2::geom_rug(data = observed, ggplot2::aes(x = .data$x),
                     inherit.aes = FALSE, sides = "b", alpha = 0.3,
@@ -228,8 +235,8 @@ plot.gg_partial <- function(x, labels = NULL, ...) {
 #' \code{\link{gg_partial_rfsrc}}), each continuous curve is drawn over a
 #' shaded ribbon, in the curve's own color for a survival forest. The band is
 #' pointwise, not simultaneous. A rug along the bottom of each continuous
-#' panel marks the training values of the variable, so you can see where the
-#' curve rests on many observations and where on few.
+#' panel marks the training values of the variable inside the curve's range,
+#' so you can see where the curve rests on many observations and where on few.
 #'
 #' @param x A \code{\link{gg_partial_rfsrc}} object.
 #' @param rug Logical; draw a rug of the training values under each continuous

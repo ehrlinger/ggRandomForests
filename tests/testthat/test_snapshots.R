@@ -742,6 +742,24 @@ test_that("snapshot: gg_partial_rfsrc continuous band and rug", {
                               plot(gg_dta))
 })
 
+# The same for a survival forest: one band per horizon, in its curve's color.
+test_that("snapshot: gg_partial_rfsrc survival bands by horizon", {
+  grid <- expand.grid(x = seq(40, 80, by = 5), time = c(30, 90))
+  grid$yhat  <- 0.95 - grid$time / 400 - (grid$x - 40) / 300
+  grid$se    <- 0.02 + abs(grid$x - 60) / 1000
+  grid$lower <- grid$yhat - 1.96 * grid$se
+  grid$upper <- grid$yhat + 1.96 * grid$se
+  grid$name  <- "age"
+  obs <- data.frame(name = "age",
+                    x = c(35, 41, 44, 47, 50, 52, 55, 58, 60, 61, 63, 64,
+                          66, 68, 70, 73, 77, 82))
+  gg_dta <- structure(list(continuous = grid, categorical = NULL),
+                      class = "gg_partial_rfsrc", partial.type = "surv",
+                      observed = obs)
+  vdiffr::expect_doppelganger("gg_partial_rfsrc survival bands by horizon",
+                              plot(gg_dta))
+})
+
 } else {
 
 ## ---- Preserve baselines when the vdiffr comparison is opted out ------------

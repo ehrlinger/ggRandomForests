@@ -62,8 +62,8 @@ When the object carries a confidence band (\code{band = TRUE} in
 \code{\link{gg_partial_rfsrc}}), each continuous curve is drawn over a
 shaded ribbon, in the curve's own color for a survival forest. The band is
 pointwise, not simultaneous. A rug along the bottom of each continuous
-panel marks the training values of the variable, so you can see where the
-curve rests on many observations and where on few.
+panel marks the training values of the variable inside the curve's range,
+so you can see where the curve rests on many observations and where on few.
 }
 \examples{
 ## ------------------------------------------------------------

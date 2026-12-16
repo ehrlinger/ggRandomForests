@@ -101,11 +101,14 @@
 #'   Defaults to 25.
 #' @param trim Fraction of each tail of a continuous predictor to leave out of
 #'   its evaluation grid. The grid runs from the \code{trim} to the
-#'   \code{1 - trim} quantile of the variable in \code{newx}, rather than from
-#'   its minimum to its maximum, where each end point rests on a single
+#'   \code{1 - trim} quantile of the training data, rather than from its
+#'   minimum to its maximum, where each end point rests on a single
 #'   observation. The default, 0.05, spans the 5th to 95th percentile;
-#'   \code{trim = 0} restores the full observed range. Categorical predictors
-#'   are not trimmed. Must be at least 0 and below 0.5.
+#'   \code{trim = 0} restores the full observed range. Must be at least 0 and
+#'   below 0.5. Categorical predictors are not trimmed, and neither is a grid
+#'   you supply through \code{newx}: its values are used as given. A variable
+#'   so concentrated that trimming would leave fewer than two distinct values
+#'   keeps its full range.
 #' @param band Logical; when \code{TRUE}, add a pointwise 95\% confidence band
 #'   to each continuous curve. See the \strong{Confidence bands} section.
 #'   Defaults to \code{FALSE}.
@@ -134,17 +137,27 @@
 #' and \eqn{\hat{f}_b} the \eqn{b}th subsample forest's. The band is
 #' \eqn{\hat{f}(x) \pm 1.96\,SE}{f(x) +/- 1.96 SE}.
 #'
-#' The band is pointwise, not simultaneous: each grid point has about 95\%
-#' coverage on its own, and the whole curve lies inside the band less often
-#' than that. Read it as the uncertainty at a value of the variable, not as a
-#' region that holds the curve.
+#' The band is a nominal 95\% interval, and it is pointwise, not simultaneous:
+#' it describes the uncertainty at each value of the variable on its own, and
+#' the whole curve lies inside it less often than that. It describes the
+#' forest's partial dependence estimate, not the true effect of the variable.
+#' Because the standard error is centered on the full forest, the band also
+#' carries any systematic difference between the smaller subsample forests and
+#' the full one, so it errs wide rather than narrow; no coverage guarantee has
+#' been established for partial dependence.
 #'
 #' The cost is about \code{B * subratio} fits of the full forest, plus one
 #' \code{partial.rfsrc()} call per variable per subsample. Bands are drawn for
 #' continuous predictors only, and only for regression, classification and
-#' (single event) survival forests, without \code{xvar2.name}. A subsample
-#' whose refit fails is dropped, with a warning, and the band rests on the
-#' rest.
+#' (single event) survival forests, without \code{xvar2.name}. For a survival
+#' forest, a subsample forest holds only the event times in its subsample, so
+#' each horizon is read at its last event time at or before that horizon,
+#' never a later one; before its first event, survival is 1 and the CHF 0.
+#' Mortality (\code{partial.type = "mort"}) has no band: it sums the
+#' cumulative hazard over the event times, so it scales with the number of
+#' events, and a subsample forest, holding about \code{subratio} of them,
+#' reports a curve on a different scale. A subsample whose refit fails is
+#' dropped, with a warning, and the band rests on the rest.
 #'
 #' @references
 #' Ishwaran H. and Lu M. (2019). Standard errors and confidence intervals for
@@ -227,7 +240,10 @@ gg_partial_rfsrc <- function(rf_model,
          call. = FALSE)
   }
 
-  if (is.null(newx)) {
+  # Trim only the grid taken from the training data. A grid the caller built
+  # through newx is used as given.
+  default_grid <- is.null(newx)
+  if (default_grid) {
     newx <- rf_model$xvar
   }
 
@@ -248,11 +264,7 @@ gg_partial_rfsrc <- function(rf_model,
   if (!(isTRUE(band) || isFALSE(band))) {
     stop("'band' must be TRUE or FALSE.", call. = FALSE)
   }
-  if (band) {
-    check_band_model(rf_model, xvar2.name)
-    B        <- validate_scalar_int(B, "B", 2L) # nolint: object_name_linter.
-    subratio <- band_subratio(rf_model$n, subratio)
-  }
+  trim_grid <- if (default_grid) trim else 0
 
   is_surv <- !is.null(rf_model$family) && grepl("surv", rf_model$family)
   if (is_surv) {
@@ -264,20 +276,26 @@ gg_partial_rfsrc <- function(rf_model,
     partial.type <- NULL
   }
 
+  if (band) {
+    check_band_model(rf_model, xvar2.name, partial.type)
+    B        <- validate_scalar_int(B, "B", 2L) # nolint: object_name_linter.
+    subratio <- band_subratio(rf_model$n, subratio)
+  }
+
   if (is.null(xvar2.name)) {
     pdta <- partial_no_group(xvar.names, newx, rf_model,
-                             cat_limit, n_eval, trim, is_surv, partial.time,
+                             cat_limit, n_eval, trim_grid, is_surv, partial.time,
                              partial.type)
   } else {
     pdta <- partial_with_group(xvar.names, xvar2.name, newx, rf_model,
-                               cat_limit, n_eval, trim, is_surv, partial.time,
+                               cat_limit, n_eval, trim_grid, is_surv, partial.time,
                                partial.type)
   }
 
   result <- split_partial_result(do.call("rbind", pdta))
   if (band && nrow(result$continuous) > 0L) {
     result$continuous <- partial_band(rf_model, result$continuous, newx,
-                                      cat_limit, n_eval, trim, is_surv,
+                                      cat_limit, n_eval, trim_grid, is_surv,
                                       partial.time, partial.type, B, subratio)
     attr(result, "band") <- list(B = B, subratio = subratio)
   }
@@ -293,7 +311,7 @@ gg_partial_rfsrc <- function(rf_model,
 
 ## Check that x is a single non-NA numeric >= min_val; return as integer.
 validate_scalar_int <- function(x, name, min_val = 2L) {
-  ok <- is.numeric(x) && length(x) == 1L && !is.na(x) && x >= min_val
+  ok <- is.numeric(x) && length(x) == 1L && is.finite(x) && x >= min_val
   if (!ok) {
     stop(sprintf("'%s' must be a single integer >= %d.", name, min_val),
          call. = FALSE)
@@ -325,8 +343,12 @@ validate_trim <- function(trim) {
 ## observed values.
 trim_support <- function(x, trim) {
   if (trim <= 0) return(x)
-  lim <- stats::quantile(x, probs = c(trim, 1 - trim), type = 2, names = FALSE)
-  x[x >= lim[1L] & x <= lim[2L]]
+  lim  <- stats::quantile(x, probs = c(trim, 1 - trim), type = 2, names = FALSE)
+  kept <- x[x >= lim[1L] & x <= lim[2L]]
+  # A variable with most of its mass on one value (a zero-inflated lab value,
+  # say) would trim to a single point and draw no curve; keep its full range.
+  if (length(unique(kept)) < 2L) return(x)
+  kept
 }
 
 ## The training values of each continuous predictor in `continuous`, for the

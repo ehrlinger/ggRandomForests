@@ -362,7 +362,9 @@ ggplot(pd$continuous, aes(x = x, y = yhat)) +
 ```
 
 `lstat` falls steeply up to about 10 percent and then levels off, while `rm`
-stays flat up to about 6.5 rooms and then climbs sharply to about 7.8. Shapes like these are awkward to
+stays flat up to about 6.5 rooms and then climbs sharply. Each curve stops at
+the 5th and 95th percentiles of its variable, where the data still support it
+(the `trim` argument), and the rug under it marks the tracts. Shapes like these are awkward to
 capture with a simple parametric transform, since you would have to guess
 the form in advance, but the random forest picks them up on its own.
 

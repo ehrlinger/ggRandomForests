@@ -72,11 +72,14 @@ Defaults to 25.}
 
 \item{trim}{Fraction of each tail of a continuous predictor to leave out of
 its evaluation grid. The grid runs from the \code{trim} to the
-\code{1 - trim} quantile of the variable in \code{newx}, rather than from
-its minimum to its maximum, where each end point rests on a single
+\code{1 - trim} quantile of the training data, rather than from its
+minimum to its maximum, where each end point rests on a single
 observation. The default, 0.05, spans the 5th to 95th percentile;
-\code{trim = 0} restores the full observed range. Categorical predictors
-are not trimmed. Must be at least 0 and below 0.5.}
+\code{trim = 0} restores the full observed range. Must be at least 0 and
+below 0.5. Categorical predictors are not trimmed, and neither is a grid
+you supply through \code{newx}: its values are used as given. A variable
+so concentrated that trimming would leave fewer than two distinct values
+keeps its full range.}
 
 \item{band}{Logical; when \code{TRUE}, add a pointwise 95\\% confidence band
 to each continuous curve. See the \strong{Confidence bands} section.
@@ -202,17 +205,27 @@ where \eqn{r} is \code{subratio}, \eqn{\hat{f}} the full forest's curve
 and \eqn{\hat{f}_b} the \eqn{b}th subsample forest's. The band is
 \eqn{\hat{f}(x) \pm 1.96\,SE}{f(x) +/- 1.96 SE}.
 
-The band is pointwise, not simultaneous: each grid point has about 95\\%
-coverage on its own, and the whole curve lies inside the band less often
-than that. Read it as the uncertainty at a value of the variable, not as a
-region that holds the curve.
+The band is a nominal 95\\% interval, and it is pointwise, not simultaneous:
+it describes the uncertainty at each value of the variable on its own, and
+the whole curve lies inside it less often than that. It describes the
+forest's partial dependence estimate, not the true effect of the variable.
+Because the standard error is centered on the full forest, the band also
+carries any systematic difference between the smaller subsample forests and
+the full one, so it errs wide rather than narrow; no coverage guarantee has
+been established for partial dependence.
 
 The cost is about \code{B * subratio} fits of the full forest, plus one
 \code{partial.rfsrc()} call per variable per subsample. Bands are drawn for
 continuous predictors only, and only for regression, classification and
-(single event) survival forests, without \code{xvar2.name}. A subsample
-whose refit fails is dropped, with a warning, and the band rests on the
-rest.
+(single event) survival forests, without \code{xvar2.name}. For a survival
+forest, a subsample forest holds only the event times in its subsample, so
+each horizon is read at its last event time at or before that horizon,
+never a later one; before its first event, survival is 1 and the CHF 0.
+Mortality (\code{partial.type = "mort"}) has no band: it sums the
+cumulative hazard over the event times, so it scales with the number of
+events, and a subsample forest, holding about \code{subratio} of them,
+reports a curve on a different scale. A subsample whose refit fails is
+dropped, with a warning, and the band rests on the rest.
 }
 
 \examples{
