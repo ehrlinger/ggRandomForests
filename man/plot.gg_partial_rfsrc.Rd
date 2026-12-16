@@ -4,7 +4,7 @@
 \alias{plot.gg_partial_rfsrc}
 \title{Plot a \code{\link{gg_partial_rfsrc}} object}
 \usage{
-\method{plot}{gg_partial_rfsrc}(x, labels = NULL, ...)
+\method{plot}{gg_partial_rfsrc}(x, labels = NULL, rug = TRUE, ...)
 }
 \arguments{
 \item{x}{A \code{\link{gg_partial_rfsrc}} object.}
@@ -14,6 +14,10 @@ character vector (\code{c(bpd_last = "BP Diastole")}); a labelled data frame,
 whose \code{attr(col, "label")} values are read; or a two-column
 \code{key}/\code{label} data frame.  Variables with no label keep their raw
 name.  Defaults to \code{NULL} (raw names).}
+
+\item{rug}{Logical; draw a rug of the training values under each continuous
+curve. Defaults to \code{TRUE}. Has no effect on an object without the
+\code{"observed"} attribute that \code{gg_partial_rfsrc()} sets.}
 
 \item{...}{Not currently used.}
 }
@@ -53,6 +57,13 @@ to \code{gg_partial_rfsrc}), the secondary variable's levels become
 separate colored lines, faceted by the primary predictor.  On a survival
 forest the color is already the time horizon, so each level of the secondary
 variable gets its own panel instead, as in the categorical panel.
+
+When the object carries a confidence band (\code{band = TRUE} in
+\code{\link{gg_partial_rfsrc}}), each continuous curve is drawn over a
+shaded ribbon, in the curve's own color for a survival forest. The band is
+pointwise, not simultaneous. A rug along the bottom of each continuous
+panel marks the training values of the variable inside the curve's range,
+so you can see where the curve rests on many observations and where on few.
 }
 \examples{
 ## ------------------------------------------------------------
@@ -65,6 +76,9 @@ rfsrc_airq <- randomForestSRC::rfsrc(Ozone ~ ., data = airq, ntree = 50)
 pd <- gg_partial_rfsrc(rfsrc_airq, xvar.names = c("Wind", "Temp"),
                        n_eval = 10)
 plot(pd)
+
+# The curve without the rug of observed values
+plot(pd, rug = FALSE)
 
 \donttest{
 ## ------------------------------------------------------------

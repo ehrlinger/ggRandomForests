@@ -12,7 +12,11 @@ gg_partial_rfsrc(
   partial.time = NULL,
   partial.type = c("surv", "chf", "mort"),
   cat_limit = 10,
-  n_eval = 25
+  n_eval = 25,
+  trim = 0.05,
+  band = FALSE,
+  B = 100,
+  subratio = NULL
 )
 }
 \arguments{
@@ -65,6 +69,30 @@ of passing all observed values (which can be slow, especially for survival
 forests), continuous predictors are evaluated on a quantile grid of this
 many points. Categorical variables always use all unique levels.
 Defaults to 25.}
+
+\item{trim}{Fraction of each tail of a continuous predictor to leave out of
+its evaluation grid. The grid runs from the \code{trim} to the
+\code{1 - trim} quantile of the training data, rather than from its
+minimum to its maximum, where each end point rests on a single
+observation. The default, 0.05, spans the 5th to 95th percentile;
+\code{trim = 0} restores the full observed range. Must be at least 0 and
+below 0.5. Categorical predictors are not trimmed, and neither is a grid
+you supply through \code{newx}: its values are used as given. A variable
+so concentrated that trimming would leave fewer than two distinct values
+keeps its full range.}
+
+\item{band}{Logical; when \code{TRUE}, add a pointwise 95\\% confidence band
+to each continuous curve. See the \strong{Confidence bands} section.
+Defaults to \code{FALSE}.}
+
+\item{B}{Number of subsample forests grown for the band. 100, the
+\code{\link[randomForestSRC]{subsample}} default, is enough for a
+report; 25 to 50 shows the band's shape for a first look.}
+
+\item{subratio}{Fraction of the training observations in each subsample.
+\code{NULL} (default) uses the \code{subsample()} rule: \eqn{e^{-1}}
+(about 0.37) up to 1000 observations, and \eqn{e^{-1}\sqrt{1000/n}}
+above. Must lie above 0 and at most 0.5.}
 }
 \value{
 A named list with two elements:
@@ -73,7 +101,8 @@ A named list with two elements:
 \code{yhat}, \code{name} (variable name), and optionally \code{grp}
 (the level of \code{xvar2.name}) and \code{time} (survival forests
 with \code{partial.type} \code{"surv"} or \code{"chf"}) for all
-continuous predictors.}
+continuous predictors. With \code{band = TRUE} it also carries
+\code{se}, \code{lower} and \code{upper}.}
 \item{categorical}{A \code{data.frame} with the same columns but
 \code{x} kept as a \code{factor} (levels in the model's level order,
 not alphabetical), for low-cardinality predictors. Unlike
@@ -82,6 +111,9 @@ observation per level (and per time point), so
 \code{\link{plot.gg_partial_rfsrc}} draws it as box plots. Average
 \code{yhat} within \code{x} for the partial dependence value.}
 }
+The training values of each continuous predictor are kept in the
+\code{"observed"} attribute (columns \code{name} and \code{x}), for the
+rug \code{\link{plot.gg_partial_rfsrc}} draws.
 }
 \description{
 A partial dependence curve marginalizes the forest's prediction over all
@@ -155,6 +187,47 @@ columns, convert them to \code{\link{factor}} rather than \code{logical}
 before fitting the model.
 }
 
+\section{Confidence bands}{
+
+With \code{band = TRUE} the forest is grown again on \code{B} subsamples of
+the training data, each drawn without replacement and holding a fraction
+\code{subratio} of the observations, as
+\code{\link[randomForestSRC]{subsample}} draws them: within event status
+for a survival forest and within class for a classification forest. Every
+subsample forest keeps the full forest's settings, and its partial
+dependence is evaluated on the full forest's grid, at the same time
+horizons. The standard error at each grid point is the delete-d jackknife
+estimate of Ishwaran and Lu (2019), the one \code{subsample()} reports for
+variable importance,
+\deqn{SE = \sqrt{\frac{r}{B} \sum_b (\hat{f}_b(x) - \hat{f}(x))^2},}{SE
+  = sqrt(r / B * sum_b (f_b(x) - f(x))^2),}
+where \eqn{r} is \code{subratio}, \eqn{\hat{f}} the full forest's curve
+and \eqn{\hat{f}_b} the \eqn{b}th subsample forest's. The band is
+\eqn{\hat{f}(x) \pm 1.96\,SE}{f(x) +/- 1.96 SE}.
+
+The band is a nominal 95\\% interval, and it is pointwise, not simultaneous:
+it describes the uncertainty at each value of the variable on its own, and
+the whole curve lies inside it less often than that. It describes the
+forest's partial dependence estimate, not the true effect of the variable.
+Because the standard error is centered on the full forest, the band also
+carries any systematic difference between the smaller subsample forests and
+the full one, so it errs wide rather than narrow; no coverage guarantee has
+been established for partial dependence.
+
+The cost is about \code{B * subratio} fits of the full forest, plus one
+\code{partial.rfsrc()} call per variable per subsample. Bands are drawn for
+continuous predictors only, and only for regression, classification and
+(single event) survival forests, without \code{xvar2.name}. For a survival
+forest, a subsample forest holds only the event times in its subsample, so
+each horizon is read at its last event time at or before that horizon,
+never a later one; before its first event, survival is 1 and the CHF 0.
+Mortality (\code{partial.type = "mort"}) has no band: it sums the
+cumulative hazard over the event times, so it scales with the number of
+events, and a subsample forest, holding about \code{subratio} of them,
+reports a curve on a different scale. A subsample whose refit fails is
+dropped, with a warning, and the band rests on the rest.
+}
+
 \examples{
 ## ------------------------------------------------------------
 ##
@@ -168,6 +241,19 @@ airq.obj <- randomForestSRC::rfsrc(Ozone ~ ., data = airquality, ntree = 100)
 prt_dta <- gg_partial_rfsrc(airq.obj,
                        xvar.names = c("Wind"))
 
+\donttest{
+## with a pointwise 95\% band from 25 subsample forests
+set.seed(42)
+prt_band <- gg_partial_rfsrc(airq.obj, xvar.names = "Wind",
+                             band = TRUE, B = 25)
+plot(prt_band)
+}
+
+}
+\references{
+Ishwaran H. and Lu M. (2019). Standard errors and confidence intervals for
+variable importance in random forest regression, classification, and
+survival. \emph{Statistics in Medicine}, 38(4), 558--582.
 }
 \seealso{
 \code{\link{gg_partial}}, \code{\link[randomForestSRC]{partial.rfsrc}},
