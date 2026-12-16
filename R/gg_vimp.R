@@ -51,13 +51,16 @@
 #' regression), and
 #' \code{colnames(object$importance)} tells you which one you have.
 #' \code{randomForestSRC::rfsrc()} has a trap of its own: since
-#' randomForestSRC 3.0.0, \code{importance = TRUE} means \code{"anti"}
+#' randomForestSRC 2.14.0, \code{importance = TRUE} means \code{"anti"}
 #' (anti-split) VIMP, which assigns each OOB case to the opposite daughter
 #' node rather than permuting.  It is faster but not the same quantity.  Ask
 #' for \code{importance = "permute"} to get permutation VIMP.  For an
 #' \code{rfsrc} fit, the \code{vimp_type} attribute of the result records the
 #' method the forest used (\code{"anti"}, \code{"permute"}, ...), so
-#' \code{attr(gg_vimp(fit), "vimp_type")} tells you which one you have.  When
+#' \code{attr(gg_vimp(fit), "vimp_type")} tells you which one you have.  The
+#' method is read from \code{object$forest$importance}, so the attribute is
+#' \code{NULL} for a \code{randomForest} fit and for an \code{rfsrc} fit
+#' grown with \code{forest = FALSE}.  When
 #' an \code{rfsrc} fit stored no importance at all, \code{gg_vimp()} warns and
 #' computes it with \code{randomForestSRC::vimp(importance = "permute")}.
 #'
@@ -96,6 +99,9 @@
 #'   \code{vimp}, \code{vars} and \code{positive}) are returned so plots remain
 #'   reproducible. For an \code{rfsrc} fit, the \code{vimp_type} attribute
 #'   names the VIMP method (for example \code{"anti"} or \code{"permute"}).
+#'   It is \code{NULL} for a \code{randomForest} fit and for an \code{rfsrc}
+#'   fit grown with \code{forest = FALSE} (the method is read from
+#'   \code{object$forest$importance}).
 #'
 #' @seealso \code{\link{plot.gg_vimp}} \code{\link[randomForestSRC]{rfsrc}}
 #' @seealso \code{\link[randomForestSRC]{vimp}} \code{\link{gg_varpro}}

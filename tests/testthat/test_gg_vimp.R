@@ -662,3 +662,16 @@ test_that("gg_vimp: vimp_type records the method an rfsrc fit stored", {
   expect_match(attr(gg_vimp(rf_anti), "vimp_type"), "^anti")
   expect_match(attr(gg_vimp(rf_perm), "vimp_type"), "^permute")
 })
+
+test_that("gg_vimp: vimp_type is NULL when the method is not recorded", {
+  skip_on_cran()
+  set.seed(20261216L)
+  rf_noforest <- randomForestSRC::rfsrc(mpg ~ ., data = mtcars, ntree = 20,
+                                        importance = "permute",
+                                        forest = FALSE)
+  expect_null(attr(gg_vimp(rf_noforest), "vimp_type"))
+  set.seed(20261216L)
+  rf <- randomForest::randomForest(mpg ~ ., data = mtcars, ntree = 20,
+                                   importance = TRUE)
+  expect_null(attr(gg_vimp(rf), "vimp_type"))
+})
