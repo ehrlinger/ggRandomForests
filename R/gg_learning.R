@@ -49,10 +49,13 @@
 #' from each replicate's full VIMP vector, so a variable that drops out of one
 #' top-k set counts against agreement. Both are restricted to the top k
 #' because the long tail of noise variables would otherwise dominate. The
-#' ranking is of the VIMP that `subsample()` computes, chosen by its
-#' `importance` argument, which [learning_subsample()] passes through `...`.
-#' Check that it is the VIMP you mean: in `randomForestSRC`, `importance =
-#' TRUE` means anti-split VIMP, not permutation.
+#' ranking uses the VIMP type the forest was grown with
+#' (`object$forest$importance`): `subsample()` refits with that type and
+#' ignores an `importance` passed through [learning_subsample()]'s `...`.
+#' Only a forest grown without importance takes it from `...`, and
+#' `subsample()` then defaults it to `TRUE`. In `randomForestSRC`,
+#' `importance = TRUE` means anti-split VIMP, not permutation, so grow the
+#' forest with `importance = "permute"` to rank permutation VIMP.
 #'
 #' **Events.** The x axis counts events for survival (deaths, or whatever the
 #' status codes as 1), the size of the smallest class for classification, and
