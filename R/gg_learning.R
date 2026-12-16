@@ -48,7 +48,11 @@
 #' correlation, computed over the union of the two top-k sets with ranks taken
 #' from each replicate's full VIMP vector, so a variable that drops out of one
 #' top-k set counts against agreement. Both are restricted to the top k
-#' because the long tail of noise variables would otherwise dominate.
+#' because the long tail of noise variables would otherwise dominate. The
+#' ranking is of the VIMP that `subsample()` computes, chosen by its
+#' `importance` argument, which [learning_subsample()] passes through `...`.
+#' Check that it is the VIMP you mean: in `randomForestSRC`, `importance =
+#' TRUE` means anti-split VIMP, not permutation.
 #'
 #' **Events.** The x axis counts events for survival (deaths, or whatever the
 #' status codes as 1), the size of the smallest class for classification, and
