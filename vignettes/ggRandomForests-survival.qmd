@@ -622,24 +622,26 @@ surface_df <- pd_surface$continuous
 surface_df$albumin <- surface_df$grp
 ```
 
-```{r pd-surface, error=TRUE, fig.height=5, fig.cap="Partial dependence surface: survival at 1 year as a function of bilirubin and albumin. Fill color is the predicted survival probability."}
+```{r pd-surface, error=TRUE, fig.height=5, fig.cap="Partial dependence of 1-year survival on bilirubin, one line for each of five albumin values held fixed across all patients."}
 if (!exists("surface_df")) {
   message("surface_df not available --- skipping surface (see surface-data chunk error above).")
 } else {
-  ggplot(surface_df, aes(x = x, y = factor(round(albumin, 2)), fill = yhat)) +
-    geom_tile() +
-    scale_fill_viridis_c(name = "Survival") +
-    labs(x = "Bilirubin", y = "Albumin") +
+  ggplot(surface_df, aes(x = x, y = yhat, color = factor(round(albumin, 2)))) +
+    geom_line(linewidth = 1) +
+    scale_x_log10() +
+    scale_color_viridis_d(name = "Albumin\n(gm/dl)") +
+    labs(x = "Serum Bilirubin (mg/dl, log scale)", y = "Survival at 1 year") +
     theme_bw()
 }
 ```
 
-The surface shows that survival is highest when bilirubin is low and albumin is
-in the upper middle of its range (3.3 to 3.8 gm/dl), and drops as bilirubin
-increases or albumin decreases; the top row, at the highest albumin, sits
-somewhat lower. The bilirubin effect is close to constant across the middle
-three albumin rows; it is steepest in the lowest row and flattest in the top
-one, and both of those rows sit at the edges of the data, where forest
+The lines show that survival is highest when bilirubin is low and albumin is
+in the upper middle of its range (3.3 to 3.8 gm/dl; the lines for 3.55 and
+3.80 coincide), and drops as bilirubin increases or albumin decreases; the
+line for the highest albumin sits somewhat lower and has a small bump near
+bilirubin 2 to 3. The bilirubin effect is close to constant across the middle
+three albumin values; it is steepest at the lowest albumin and flattest at the
+highest, and both of those values sit at the edges of the data, where forest
 estimates are least stable. The surface therefore gives only weak support to
 the interaction suggested by the conditional plots.
 
