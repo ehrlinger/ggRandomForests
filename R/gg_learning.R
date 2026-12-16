@@ -51,7 +51,8 @@
 #' because the long tail of noise variables would otherwise dominate. The
 #' ranking uses the VIMP type the forest was grown with
 #' (`object$forest$importance`): `subsample()` refits with that type and
-#' ignores an `importance` passed through [learning_subsample()]'s `...`.
+#' ignores an `importance` passed through [learning_subsample()]'s `...`
+#' (the double bootstrap does not ignore it, so leave it out).
 #' Only a forest grown without importance takes it from `...`, and
 #' `subsample()` then defaults it to `TRUE`. In `randomForestSRC`,
 #' `importance = TRUE` means anti-split VIMP, not permutation, so grow the
