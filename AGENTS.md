@@ -244,6 +244,14 @@ Still, prefer reusing an existing fixture or memoised helper over adding
 another inline fit, and keep any new fit small (few trees, few rows). It
 exists to exercise a code path, not to be statistically realistic.
 
+**A file this package copies into a study for the analyst to edit
+carries a stamp:** the package, its version and the sha256 of the text
+copied, as `hvtiRtemplates`’ jobs do
+(`<!-- hvtiRtemplates: <template> <version> sha256:<hash> -->`). Keep
+every text the package has shipped, so an upgrade can find the base an
+analyst started from. Code called at render time needs no stamp:
+`renv.lock` and the run record keep the installed commit.
+
 ## Change discipline
 
 1.  **Think before coding.** Do not assume, ask. If the request is

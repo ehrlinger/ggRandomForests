@@ -183,6 +183,7 @@
 <li>
 <strong>The suite is near its floor.</strong> Anything that needs a fast local gate should run lint plus the tests for the changed files, not the whole suite.</li>
 </ul><p>Still, prefer reusing an existing fixture or memoised helper over adding another inline fit, and keep any new fit small (few trees, few rows). It exists to exercise a code path, not to be statistically realistic.</p>
+<p><strong>A file this package copies into a study for the analyst to edit carries a stamp:</strong> the package, its version and the sha256 of the text copied, as <code>hvtiRtemplates</code>’ jobs do (<code>&lt;!-- hvtiRtemplates: &lt;template&gt; &lt;version&gt; sha256:&lt;hash&gt; --&gt;</code>). Keep every text the package has shipped, so an upgrade can find the base an analyst started from. Code called at render time needs no stamp: <code>renv.lock</code> and the run record keep the installed commit.</p>
 </div>
 </div>
 <div class="section level2">

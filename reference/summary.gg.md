@@ -131,5 +131,5 @@ summary(gg_vimp(rf))
 #> <gg_vimp>  from randomForestSRC  |  family: regr  |  ntree: 50  |  n: 111
 #>   variables: 5
 #>   positive VIMP: 5 / negative: 0
-#>   top 5: Wind (2114), Temp (1316), Solar.R (283.3), Day (138.3), Month (87.25)
+#>   top 5: Wind (2070), Temp (1333), Solar.R (290.1), Day (153.4), Month (80.23)
 ```
