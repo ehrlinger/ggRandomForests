@@ -340,8 +340,7 @@ and does not affect the fitted forest object.
 
 ```{r predict-test, fig.cap="Predicted survival for non-trial patients (test set)."}
 rfsrc_pbc_test <- predict(rfsrc_pbc, newdata = pbc_test,
-                          na.action = "na.impute",
-                          importance = "permute")
+                          na.action = "na.impute")
 
 plot(gg_rfsrc(rfsrc_pbc_test), alpha = 0.2) +
   scale_color_manual(values = event_colors) +
@@ -362,9 +361,10 @@ examine variable importance (VIMP) and minimal depth.
 
 VIMP measures the increase in prediction error when a variable's values are
 randomly permuted across the out-of-bag sample. For survival forests the
-prediction error is the Harrell C-statistic complement (1 − C), so permuting
-an important variable hurts C and yields a large positive VIMP. A negative VIMP
-means the variable is adding noise: the forest would predict better without it.
+prediction error is the concordance complement (1 − C), where C is Uno's
+inverse-probability-of-censoring weighted concordance by default (`use.uno`),
+so permuting an important variable hurts C and yields a large positive VIMP.
+A negative VIMP means the variable is adding noise: the forest would predict better without it.
 See the [randomForestSRC](https://www.randomforestsrc.org) documentation for
 details on the VIMP calculation for censored outcomes [@Ishwaran:2007a].
 
@@ -374,9 +374,10 @@ plot(gg_vimp(rfsrc_pbc), labels = st_labs) +
   labs(fill = "VIMP > 0")
 ```
 
-Bilirubin ranks highest, followed by ascites, copper, albumin, edema, age, and
-(just behind stage) prothrombin time, which closely matches the variables selected in the
-@fleming:1991 proportional hazards model.
+Bilirubin dominates. The other variables in the @fleming:1991 proportional
+hazards model (albumin, edema, age, and prothrombin time) all rank in the top
+eight, alongside ascites and copper, which that model did not keep. Stage and
+prothrombin time are effectively tied.
 
 ## Minimal depth
 
@@ -625,7 +626,7 @@ surface_df$albumin <- surface_df$grp
 if (!exists("surface_df")) {
   message("surface_df not available --- skipping surface (see surface-data chunk error above).")
 } else {
-  ggplot(surface_df, aes(x = x, y = albumin, fill = yhat)) +
+  ggplot(surface_df, aes(x = x, y = factor(round(albumin, 2)), fill = yhat)) +
     geom_tile() +
     scale_fill_viridis_c(name = "Survival") +
     labs(x = "Bilirubin", y = "Albumin") +
@@ -636,9 +637,11 @@ if (!exists("surface_df")) {
 The surface shows that survival is highest when bilirubin is low and albumin is
 in the upper middle of its range (3.3 to 3.8 gm/dl), and drops as bilirubin
 increases or albumin decreases; the top row, at the highest albumin, sits
-somewhat lower. The curvature of the surface, particularly the steep
-gradient at low albumin and high bilirubin, confirms the interaction detected
-in the conditional plots.
+somewhat lower. The bilirubin effect is close to constant across the middle
+three albumin rows; it is steepest in the lowest row and flattest in the top
+one, and both of those rows sit at the edges of the data, where forest
+estimates are least stable. The surface therefore gives only weak support to
+the interaction suggested by the conditional plots.
 
 ## Brier Score and CRPS
 
@@ -733,8 +736,8 @@ We have walked a full random survival forest analysis with
   where the gap between time horizons widens.
 - Partial dependence from `gg_partial_rfsrc()` gave the risk-adjusted version
   of those curves and backed the log-transforms used in the parametric model.
-- Conditioning plots and the partial dependence surface drew out the
-  bilirubin--albumin interaction.
+- Conditioning plots suggested a bilirubin--albumin interaction; the partial
+  dependence surface gives it only weak support.
 - `gg_brier()` measured how accurate the predictions were, both
   across time and as a single CRPS summary.
 
