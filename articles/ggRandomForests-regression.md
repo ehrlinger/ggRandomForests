@@ -134,7 +134,8 @@ function detects the regression family from the continuous response.
 
 set.seed(42)
 rfsrc_Boston <- rfsrc(medv ~ ., data = Boston, # nolint: object_name_linter
-                      ntree = 100, importance = TRUE, err.block = 5)
+                      ntree = 100, importance = "permute",
+                      err.block = 5)
 rfsrc_Boston
 ```
 
@@ -378,8 +379,8 @@ plot(gg_v, xvar = "chas", alpha = 0.4) +
 Variable dependence for Charles River (categorical).
 
 Most tracts do not border the Charles River, and the predicted value
-distributions largely overlap, consistent with `chas` ranking last by
-minimal depth. VIMP ranks it fifth, so here the two measures disagree.
+distributions largely overlap, consistent with `chas` ranking next to
+last by both minimal depth and VIMP.
 
 ### Partial dependence
 

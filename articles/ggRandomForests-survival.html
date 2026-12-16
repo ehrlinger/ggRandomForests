@@ -336,7 +336,7 @@
 <span>                   ntree     <span class="op">=</span> <span class="fl">100</span>,</span>
 <span>                   nsplit    <span class="op">=</span> <span class="fl">10</span>,</span>
 <span>                   tree.err  <span class="op">=</span> <span class="cn">TRUE</span>,</span>
-<span>                   importance <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre></div>
+<span>                   importance <span class="op">=</span> <span class="st">"permute"</span><span class="op">)</span></span></code></pre></div>
 </div>
 <p>The forest grew 100 trees, splitting on 5 randomly selected candidate variables at each node, and stopping at a minimum terminal node size of 15.</p>
 <section class="level2"><h3 id="oob-error-convergence">OOB error convergence<a class="anchor" aria-label="anchor" href="#oob-error-convergence"></a>
@@ -389,8 +389,7 @@
 <div class="cell" data-layout-align="center">
 <div class="sourceCode cell-code" id="cb14"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">rfsrc_pbc_test</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict</a></span><span class="op">(</span><span class="va">rfsrc_pbc</span>, newdata <span class="op">=</span> <span class="va">pbc_test</span>,</span>
-<span>                          na.action <span class="op">=</span> <span class="st">"na.impute"</span>,</span>
-<span>                          importance <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
+<span>                          na.action <span class="op">=</span> <span class="st">"na.impute"</span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="fu"><a href="../reference/gg_rfsrc.rfsrc.html">gg_rfsrc</a></span><span class="op">(</span><span class="va">rfsrc_pbc_test</span><span class="op">)</span>, alpha <span class="op">=</span> <span class="fl">0.2</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_manual.html" class="external-link">scale_color_manual</a></span><span class="op">(</span>values <span class="op">=</span> <span class="va">event_colors</span><span class="op">)</span> <span class="op">+</span></span>
@@ -410,7 +409,7 @@
 <p>Random forest uses all available predictors. To understand which matter most, we examine variable importance (VIMP) and minimal depth.</p>
 <section class="level2"><h3 id="variable-importance-vimp">Variable importance (VIMP)<a class="anchor" aria-label="anchor" href="#variable-importance-vimp"></a>
 </h3>
-<p>VIMP measures the increase in prediction error when a variable’s values are randomly permuted across the out-of-bag sample. For survival forests the prediction error is the Harrell C-statistic complement (1 − C), so permuting an important variable hurts C and yields a large positive VIMP. A negative VIMP means the variable is adding noise: the forest would predict better without it. See the <a href="https://www.randomforestsrc.org" class="external-link">randomForestSRC</a> documentation for details on the VIMP calculation for censored outcomes <span class="citation" data-cites="Ishwaran:2007a">(<a href="#ref-Ishwaran:2007a" role="doc-biblioref">Ishwaran et al. 2008</a>)</span>.</p>
+<p>VIMP measures the increase in prediction error when a variable’s values are randomly permuted across the out-of-bag sample. For survival forests the prediction error is the concordance complement (1 − C), where C is Uno’s inverse-probability-of-censoring weighted concordance by default (<code>use.uno</code>), so permuting an important variable hurts C and yields a large positive VIMP. A negative VIMP means the variable is adding noise: the forest would predict better without it. See the <a href="https://www.randomforestsrc.org" class="external-link">randomForestSRC</a> documentation for details on the VIMP calculation for censored outcomes <span class="citation" data-cites="Ishwaran:2007a">(<a href="#ref-Ishwaran:2007a" role="doc-biblioref">Ishwaran et al. 2008</a>)</span>.</p>
 <div class="cell" data-layout-align="center">
 <div class="sourceCode cell-code" id="cb15"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="fu"><a href="../reference/gg_vimp.html">gg_vimp</a></span><span class="op">(</span><span class="va">rfsrc_pbc</span><span class="op">)</span>, labels <span class="op">=</span> <span class="va">st_labs</span><span class="op">)</span> <span class="op">+</span></span>
@@ -423,7 +422,7 @@
 </div>
 </div>
 </div>
-<p>Bilirubin ranks highest, followed by edema, ascites, albumin, copper, age, and prothrombin time, which closely matches the variables selected in the <span class="citation" data-cites="fleming:1991">Fleming and Harrington (<a href="#ref-fleming:1991" role="doc-biblioref">1991</a>)</span> proportional hazards model.</p>
+<p>Bilirubin dominates. The other variables in the <span class="citation" data-cites="fleming:1991">Fleming and Harrington (<a href="#ref-fleming:1991" role="doc-biblioref">1991</a>)</span> proportional hazards model (albumin, edema, age, and prothrombin time) all rank in the top eight, alongside ascites and copper, which that model did not keep. Stage and prothrombin time are effectively tied.</p>
 </section><section class="level2"><h3 id="minimal-depth">Minimal depth<a class="anchor" aria-label="anchor" href="#minimal-depth"></a>
 </h3>
 <p>Minimal depth <span class="citation" data-cites="Ishwaran:2010">(<a href="#ref-Ishwaran:2010" role="doc-biblioref">Ishwaran et al. 2010</a>)</span> ranks variables by how close to the root node they first split, on average. Variables that partition large portions of the population early are considered most important.</p>
@@ -597,41 +596,41 @@
 <p>For a richer view of the interaction between bilirubin and albumin, we construct a partial dependence surface. We compute partial dependence on a grid of 5 albumin values, each evaluated at 25 bilirubin points.</p>
 <div class="cell" data-layout-align="center">
 <div class="sourceCode cell-code" id="cb25"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># Create grid of albumin values</span></span>
-<span><span class="va">alb_grid</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/quantile_pts.html">quantile_pts</a></span><span class="op">(</span><span class="va">pbc_trial</span><span class="op">$</span><span class="va">albumin</span>, groups <span class="op">=</span> <span class="fl">5</span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="va">alb_grid</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/quantile_pts.html">quantile_pts</a></span><span class="op">(</span><span class="va">rfsrc_pbc</span><span class="op">$</span><span class="va">xvar</span><span class="op">$</span><span class="va">albumin</span>, groups <span class="op">=</span> <span class="fl">5</span><span class="op">)</span></span>
 <span></span>
-<span><span class="co"># For each albumin value, compute partial dependence on bili at ~1 year</span></span>
-<span><span class="va">surface_list</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="va">alb_grid</span>, <span class="kw">function</span><span class="op">(</span><span class="va">alb_val</span><span class="op">)</span> <span class="op">{</span></span>
-<span>  <span class="va">newx</span> <span class="op">&lt;-</span> <span class="va">pbc_trial</span><span class="op">[</span>, <span class="va">rfsrc_pbc</span><span class="op">$</span><span class="va">xvar.names</span>, drop <span class="op">=</span> <span class="cn">FALSE</span><span class="op">]</span></span>
-<span>  <span class="va">newx</span><span class="op">$</span><span class="va">albumin</span> <span class="op">&lt;-</span> <span class="va">alb_val</span></span>
-<span>  <span class="va">pd_alb</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/gg_partial_rfsrc.html">gg_partial_rfsrc</a></span><span class="op">(</span><span class="va">rfsrc_pbc</span>, xvar.names <span class="op">=</span> <span class="st">"bili"</span>,</span>
-<span>                              newx <span class="op">=</span> <span class="va">newx</span>, partial.time <span class="op">=</span> <span class="va">t1yr</span><span class="op">)</span></span>
-<span>  <span class="va">df</span> <span class="op">&lt;-</span> <span class="va">pd_alb</span><span class="op">$</span><span class="va">continuous</span></span>
-<span>  <span class="va">df</span><span class="op">$</span><span class="va">albumin</span> <span class="op">&lt;-</span> <span class="va">alb_val</span></span>
-<span>  <span class="va">df</span></span>
-<span><span class="op">}</span><span class="op">)</span></span>
+<span><span class="co"># newx only sets the evaluation grid: the bili quantile points, and the</span></span>
+<span><span class="co"># distinct albumin values to condition on through xvar2.name. The average</span></span>
+<span><span class="co"># itself always runs over the training data, so overwriting newx$albumin</span></span>
+<span><span class="co"># alone would change nothing.</span></span>
+<span><span class="va">newx</span> <span class="op">&lt;-</span> <span class="va">rfsrc_pbc</span><span class="op">$</span><span class="va">xvar</span></span>
+<span><span class="va">newx</span><span class="op">$</span><span class="va">albumin</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep_len</a></span><span class="op">(</span><span class="va">alb_grid</span>, <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">newx</span><span class="op">)</span><span class="op">)</span></span>
 <span></span>
-<span><span class="va">surface_df</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/bind_rows.html" class="external-link">bind_rows</a></span><span class="op">(</span><span class="va">surface_list</span><span class="op">)</span></span></code></pre></div>
+<span><span class="va">pd_surface</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/gg_partial_rfsrc.html">gg_partial_rfsrc</a></span><span class="op">(</span><span class="va">rfsrc_pbc</span>, xvar.names <span class="op">=</span> <span class="st">"bili"</span>,</span>
+<span>                               xvar2.name <span class="op">=</span> <span class="st">"albumin"</span>, newx <span class="op">=</span> <span class="va">newx</span>,</span>
+<span>                               partial.time <span class="op">=</span> <span class="va">t1yr</span><span class="op">)</span></span>
+<span><span class="va">surface_df</span> <span class="op">&lt;-</span> <span class="va">pd_surface</span><span class="op">$</span><span class="va">continuous</span></span>
+<span><span class="va">surface_df</span><span class="op">$</span><span class="va">albumin</span> <span class="op">&lt;-</span> <span class="va">surface_df</span><span class="op">$</span><span class="va">grp</span></span></code></pre></div>
 </div>
 <div class="cell" data-layout-align="center">
 <div class="sourceCode cell-code" id="cb26"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw">if</span> <span class="op">(</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/exists.html" class="external-link">exists</a></span><span class="op">(</span><span class="st">"surface_df"</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/message.html" class="external-link">message</a></span><span class="op">(</span><span class="st">"surface_df not available --- skipping surface (see surface-data chunk error above)."</span><span class="op">)</span></span>
 <span><span class="op">}</span> <span class="kw">else</span> <span class="op">{</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="va">surface_df</span>, <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">x</span>, y <span class="op">=</span> <span class="va">albumin</span>, fill <span class="op">=</span> <span class="va">yhat</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
-<span>    <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_tile.html" class="external-link">geom_tile</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
-<span>    <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_viridis.html" class="external-link">scale_fill_viridis_c</a></span><span class="op">(</span>name <span class="op">=</span> <span class="st">"Survival"</span><span class="op">)</span> <span class="op">+</span></span>
-<span>    <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>x <span class="op">=</span> <span class="st">"Bilirubin"</span>, y <span class="op">=</span> <span class="st">"Albumin"</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="va">surface_df</span>, <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">x</span>, y <span class="op">=</span> <span class="va">yhat</span>, color <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">albumin</span>, <span class="fl">2</span><span class="op">)</span><span class="op">)</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
+<span>    <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_path.html" class="external-link">geom_line</a></span><span class="op">(</span>linewidth <span class="op">=</span> <span class="fl">1</span><span class="op">)</span> <span class="op">+</span></span>
+<span>    <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_continuous.html" class="external-link">scale_x_log10</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
+<span>    <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_viridis.html" class="external-link">scale_color_viridis_d</a></span><span class="op">(</span>name <span class="op">=</span> <span class="st">"Albumin\n(gm/dl)"</span><span class="op">)</span> <span class="op">+</span></span>
+<span>    <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>x <span class="op">=</span> <span class="st">"Serum Bilirubin (mg/dl, log scale)"</span>, y <span class="op">=</span> <span class="st">"Survival at 1 year"</span><span class="op">)</span> <span class="op">+</span></span>
 <span>    <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggtheme.html" class="external-link">theme_bw</a></span><span class="op">(</span><span class="op">)</span></span>
 <span><span class="op">}</span></span></code></pre></div>
 <div class="cell-output-display">
 <div class="quarto-figure quarto-figure-center">
 <figure><p><img src="ggRandomForests-survival_files/figure-html/pd-surface-1.png"></p>
-<figcaption>Partial dependence surface: survival at 1 year as a function of bilirubin and albumin. Fill color is the predicted survival probability.</figcaption></figure>
+<figcaption>Partial dependence of 1-year survival on bilirubin, one line for each of five albumin values held fixed across all patients.</figcaption></figure>
 </div>
 </div>
 </div>
-<p>The surface shows that survival is highest when bilirubin is low and albumin is high (upper-left corner), and drops steeply as bilirubin increases or albumin decreases. The curvature of the surface, particularly the steep gradient at low albumin and high bilirubin, confirms the interaction detected in the conditional plots.</p>
+<p>The lines show that survival is highest when bilirubin is low and albumin is in the upper middle of its range (3.3 to 3.8 gm/dl; the lines for 3.55 and 3.80 coincide), and drops as bilirubin increases or albumin decreases; the line for the highest albumin sits somewhat lower and has a small bump near bilirubin 2 to 3. The bilirubin effect is close to constant across the middle three albumin values; it is steepest at the lowest albumin and flattest at the highest, and both of those values sit at the edges of the data, where forest estimates are least stable. The surface therefore gives only weak support to the interaction suggested by the conditional plots.</p>
 <section class="level2"><h3 id="brier-score-and-crps">Brier Score and CRPS<a class="anchor" aria-label="anchor" href="#brier-score-and-crps"></a>
 </h3>
 <p>VIMP and minimal depth tell us which predictors matter, but they say nothing about how well the forest’s survival predictions are calibrated. The Brier score answers that question. At each point on the event-time grid it measures the mean squared difference between the predicted survival probability <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover><mi>S</mi><mo accent="true">̂</mo></mover><mo stretchy="false" form="prefix">(</mo><mi>t</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\hat{S}(t)</annotation></semantics></math> and the binary outcome (survived past <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>t</mi><annotation encoding="application/x-tex">t</annotation></semantics></math> or not). Because right-censored subjects have unknown true outcomes, the calculation uses inverse-probability-of-censoring weighting (IPCW): each subject’s squared error is upweighted by the inverse probability of being uncensored at that time, so the estimate remains unbiased even under heavy censoring <span class="citation" data-cites="graf:1999">(<a href="#ref-graf:1999" role="doc-biblioref">Graf et al. 1999</a>)</span>.</p>
@@ -702,7 +701,7 @@
 <li>
 <code><a href="../reference/gg_variable.html">gg_variable()</a></code> exposed non-proportional hazards for bilirubin and copper, where the gap between time horizons widens.</li>
 <li>Partial dependence from <code><a href="../reference/gg_partial_rfsrc.html">gg_partial_rfsrc()</a></code> gave the risk-adjusted version of those curves and backed the log-transforms used in the parametric model.</li>
-<li>Conditioning plots and the partial dependence surface drew out the bilirubin–albumin interaction.</li>
+<li>Conditioning plots suggested a bilirubin–albumin interaction; the partial dependence surface gives it only weak support.</li>
 <li>
 <code><a href="../reference/gg_brier.html">gg_brier()</a></code> measured how accurate the predictions were, both across time and as a single CRPS summary.</li>
 </ul>

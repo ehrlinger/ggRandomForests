@@ -196,7 +196,8 @@
 <div class="sourceCode cell-code" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">42</span><span class="op">)</span></span>
 <span><span class="va">rfsrc_Boston</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://www.randomforestsrc.org//reference/rfsrc.html" class="external-link">rfsrc</a></span><span class="op">(</span><span class="va">medv</span> <span class="op">~</span> <span class="va">.</span>, data <span class="op">=</span> <span class="va">Boston</span>, <span class="co"># nolint: object_name_linter</span></span>
-<span>                      ntree <span class="op">=</span> <span class="fl">100</span>, importance <span class="op">=</span> <span class="cn">TRUE</span>, err.block <span class="op">=</span> <span class="fl">5</span><span class="op">)</span></span>
+<span>                      ntree <span class="op">=</span> <span class="fl">100</span>, importance <span class="op">=</span> <span class="st">"permute"</span>,</span>
+<span>                      err.block <span class="op">=</span> <span class="fl">5</span><span class="op">)</span></span>
 <span><span class="va">rfsrc_Boston</span></span></code></pre></div>
 <div class="cell-output cell-output-stdout">
 <pre><code><span><span class="co">#&gt;                          Sample size: 506</span></span>
@@ -358,7 +359,7 @@
 </div>
 </div>
 </div>
-<p>Most tracts do not border the Charles River, and the predicted value distributions largely overlap, consistent with <code>chas</code> ranking last by minimal depth. VIMP ranks it fifth, so here the two measures disagree.</p>
+<p>Most tracts do not border the Charles River, and the predicted value distributions largely overlap, consistent with <code>chas</code> ranking next to last by both minimal depth and VIMP.</p>
 </section><section class="level2"><h3 id="partial-dependence">Partial dependence<a class="anchor" aria-label="anchor" href="#partial-dependence"></a>
 </h3>
 <p>Partial dependence integrates out the effects of all other covariates, giving a risk-adjusted view of each predictor’s marginal effect <span class="citation" data-cites="Friedman:2000">(<a href="#ref-Friedman:2000" role="doc-biblioref">Friedman 2001</a>)</span>:</p>

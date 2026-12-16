@@ -308,7 +308,7 @@ rfsrc_pbc <- rfsrc(Surv(years, status) ~ .,
                    ntree     = 100,
                    nsplit    = 10,
                    tree.err  = TRUE,
-                   importance = TRUE)
+                   importance = "permute")
 ```
 
 The forest grew 100 trees, splitting on 5 randomly selected candidate
@@ -377,8 +377,7 @@ imputation and does not affect the fitted forest object.
 ``` r
 
 rfsrc_pbc_test <- predict(rfsrc_pbc, newdata = pbc_test,
-                          na.action = "na.impute",
-                          importance = TRUE)
+                          na.action = "na.impute")
 
 plot(gg_rfsrc(rfsrc_pbc_test), alpha = 0.2) +
   scale_color_manual(values = event_colors) +
@@ -403,10 +402,11 @@ most, we examine variable importance (VIMP) and minimal depth.
 
 VIMP measures the increase in prediction error when a variable’s values
 are randomly permuted across the out-of-bag sample. For survival forests
-the prediction error is the Harrell C-statistic complement (1 − C), so
-permuting an important variable hurts C and yields a large positive
-VIMP. A negative VIMP means the variable is adding noise: the forest
-would predict better without it. See the
+the prediction error is the concordance complement (1 − C), where C is
+Uno’s inverse-probability-of-censoring weighted concordance by default
+(`use.uno`), so permuting an important variable hurts C and yields a
+large positive VIMP. A negative VIMP means the variable is adding noise:
+the forest would predict better without it. See the
 [randomForestSRC](https://www.randomforestsrc.org) documentation for
 details on the VIMP calculation for censored outcomes ([Ishwaran et al.
 2008](#ref-Ishwaran:2007a)).
@@ -422,10 +422,11 @@ plot(gg_vimp(rfsrc_pbc), labels = st_labs) +
 
 Variable importance ranking. Blue = positive VIMP, red = negative.
 
-Bilirubin ranks highest, followed by edema, ascites, albumin, copper,
-age, and prothrombin time, which closely matches the variables selected
-in the Fleming and Harrington ([1991](#ref-fleming:1991)) proportional
-hazards model.
+Bilirubin dominates. The other variables in the Fleming and Harrington
+([1991](#ref-fleming:1991)) proportional hazards model (albumin, edema,
+age, and prothrombin time) all rank in the top eight, alongside ascites
+and copper, which that model did not keep. Stage and prothrombin time
+are effectively tied.
 
 ### Minimal depth
 
@@ -707,21 +708,20 @@ a grid of 5 albumin values, each evaluated at 25 bilirubin points.
 
 ``` r
 
-# Create grid of albumin values
-alb_grid <- quantile_pts(pbc_trial$albumin, groups = 5)
+alb_grid <- quantile_pts(rfsrc_pbc$xvar$albumin, groups = 5)
 
-# For each albumin value, compute partial dependence on bili at ~1 year
-surface_list <- lapply(alb_grid, function(alb_val) {
-  newx <- pbc_trial[, rfsrc_pbc$xvar.names, drop = FALSE]
-  newx$albumin <- alb_val
-  pd_alb <- gg_partial_rfsrc(rfsrc_pbc, xvar.names = "bili",
-                              newx = newx, partial.time = t1yr)
-  df <- pd_alb$continuous
-  df$albumin <- alb_val
-  df
-})
+# newx only sets the evaluation grid: the bili quantile points, and the
+# distinct albumin values to condition on through xvar2.name. The average
+# itself always runs over the training data, so overwriting newx$albumin
+# alone would change nothing.
+newx <- rfsrc_pbc$xvar
+newx$albumin <- rep_len(alb_grid, nrow(newx))
 
-surface_df <- bind_rows(surface_list)
+pd_surface <- gg_partial_rfsrc(rfsrc_pbc, xvar.names = "bili",
+                               xvar2.name = "albumin", newx = newx,
+                               partial.time = t1yr)
+surface_df <- pd_surface$continuous
+surface_df$albumin <- surface_df$grp
 ```
 
 ``` r
@@ -729,24 +729,30 @@ surface_df <- bind_rows(surface_list)
 if (!exists("surface_df")) {
   message("surface_df not available --- skipping surface (see surface-data chunk error above).")
 } else {
-  ggplot(surface_df, aes(x = x, y = albumin, fill = yhat)) +
-    geom_tile() +
-    scale_fill_viridis_c(name = "Survival") +
-    labs(x = "Bilirubin", y = "Albumin") +
+  ggplot(surface_df, aes(x = x, y = yhat, color = factor(round(albumin, 2)))) +
+    geom_line(linewidth = 1) +
+    scale_x_log10() +
+    scale_color_viridis_d(name = "Albumin\n(gm/dl)") +
+    labs(x = "Serum Bilirubin (mg/dl, log scale)", y = "Survival at 1 year") +
     theme_bw()
 }
 ```
 
 ![](ggRandomForests-survival_files/figure-html/pd-surface-1.png)
 
-Partial dependence surface: survival at 1 year as a function of
-bilirubin and albumin. Fill color is the predicted survival probability.
+Partial dependence of 1-year survival on bilirubin, one line for each of
+five albumin values held fixed across all patients.
 
-The surface shows that survival is highest when bilirubin is low and
-albumin is high (upper-left corner), and drops steeply as bilirubin
-increases or albumin decreases. The curvature of the surface,
-particularly the steep gradient at low albumin and high bilirubin,
-confirms the interaction detected in the conditional plots.
+The lines show that survival is highest when bilirubin is low and
+albumin is in the upper middle of its range (3.3 to 3.8 gm/dl; the lines
+for 3.55 and 3.80 coincide), and drops as bilirubin increases or albumin
+decreases; the line for the highest albumin sits somewhat lower and has
+a small bump near bilirubin 2 to 3. The bilirubin effect is close to
+constant across the middle three albumin values; it is steepest at the
+lowest albumin and flattest at the highest, and both of those values sit
+at the edges of the data, where forest estimates are least stable. The
+surface therefore gives only weak support to the interaction suggested
+by the conditional plots.
 
 ### Brier Score and CRPS
 
@@ -892,8 +898,8 @@ together:
   [`gg_partial_rfsrc()`](https://ehrlinger.github.io/ggRandomForests/reference/gg_partial_rfsrc.md)
   gave the risk-adjusted version of those curves and backed the
   log-transforms used in the parametric model.
-- Conditioning plots and the partial dependence surface drew out the
-  bilirubin–albumin interaction.
+- Conditioning plots suggested a bilirubin–albumin interaction; the
+  partial dependence surface gives it only weak support.
 - [`gg_brier()`](https://ehrlinger.github.io/ggRandomForests/reference/gg_brier.md)
   measured how accurate the predictions were, both across time and as a
   single CRPS summary.

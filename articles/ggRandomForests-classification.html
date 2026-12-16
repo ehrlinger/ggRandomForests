@@ -184,7 +184,8 @@
 <div class="sourceCode cell-code" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">42</span><span class="op">)</span></span>
 <span><span class="va">rfsrc_iris</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://www.randomforestsrc.org//reference/rfsrc.html" class="external-link">rfsrc</a></span><span class="op">(</span><span class="va">Species</span> <span class="op">~</span> <span class="va">.</span>, data <span class="op">=</span> <span class="va">iris</span>,</span>
-<span>                    ntree <span class="op">=</span> <span class="fl">100</span>, importance <span class="op">=</span> <span class="cn">TRUE</span>, err.block <span class="op">=</span> <span class="fl">5</span><span class="op">)</span></span>
+<span>                    ntree <span class="op">=</span> <span class="fl">100</span>, importance <span class="op">=</span> <span class="st">"permute"</span>,</span>
+<span>                    err.block <span class="op">=</span> <span class="fl">5</span><span class="op">)</span></span>
 <span><span class="va">rfsrc_iris</span></span></code></pre></div>
 <div class="cell-output cell-output-stdout">
 <pre><code><span><span class="co">#&gt;                          Sample size: 150</span></span>
@@ -262,7 +263,7 @@
 </div>
 </div>
 </div>
-<p><code>Petal.Length</code> and <code>Petal.Width</code> dominate every facet; <code>Sepal.Length</code> and <code>Sepal.Width</code> barely register, consistent with the EDA. Look closely at the <em>virginica</em> facet: <code>Sepal.Length</code> has a small negative VIMP there (colored differently), meaning permuting it very slightly <em>helped</em> virginica predictions in this fit. That kind of disagreement across facets is exactly what a per-class VIMP breakdown is for; a single overall score would have hidden it. (This is a distinct question from the permutation-vs-varPro comparison covered in <code><a href="../articles/varpro.html">vignette("varpro", package = "ggRandomForests")</a></code>, which contrasts <em>how</em> importance is measured rather than <em>for which class</em>.)</p>
+<p><code>Petal.Length</code> and <code>Petal.Width</code> dominate every facet; <code>Sepal.Length</code> and <code>Sepal.Width</code> barely register, consistent with the EDA. Look closely at the <em>versicolor</em> facet: <code>Sepal.Length</code> and <code>Sepal.Width</code> have small negative VIMP there (colored differently), meaning permuting them very slightly <em>helped</em> versicolor predictions in this fit. That kind of disagreement across facets is exactly what a per-class VIMP breakdown is for; a single overall score would have hidden it. (This is a distinct question from the permutation-vs-varPro comparison covered in <code><a href="../articles/varpro.html">vignette("varpro", package = "ggRandomForests")</a></code>, which contrasts <em>how</em> importance is measured rather than <em>for which class</em>.)</p>
 </section><section class="level2"><h3 id="minimal-depth">Minimal depth<a class="anchor" aria-label="anchor" href="#minimal-depth"></a>
 </h3>
 <p>Minimal depth <span class="citation" data-cites="Ishwaran:2010">(<a href="#ref-Ishwaran:2010" role="doc-biblioref">Ishwaran et al. 2010</a>)</span> ranks variables by how close to the root node they first split, on average.</p>

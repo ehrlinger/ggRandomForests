@@ -115,7 +115,8 @@ function detects the classification family from the factor response.
 
 set.seed(42)
 rfsrc_iris <- rfsrc(Species ~ ., data = iris,
-                    ntree = 100, importance = TRUE, err.block = 5)
+                    ntree = 100, importance = "permute",
+                    err.block = 5)
 rfsrc_iris
 ```
 
@@ -215,12 +216,12 @@ VIMP ranking, overall and per class.
 
 `Petal.Length` and `Petal.Width` dominate every facet; `Sepal.Length`
 and `Sepal.Width` barely register, consistent with the EDA. Look closely
-at the *virginica* facet: `Sepal.Length` has a small negative VIMP there
-(colored differently), meaning permuting it very slightly *helped*
-virginica predictions in this fit. That kind of disagreement across
-facets is exactly what a per-class VIMP breakdown is for; a single
-overall score would have hidden it. (This is a distinct question from
-the permutation-vs-varPro comparison covered in
+at the *versicolor* facet: `Sepal.Length` and `Sepal.Width` have small
+negative VIMP there (colored differently), meaning permuting them very
+slightly *helped* versicolor predictions in this fit. That kind of
+disagreement across facets is exactly what a per-class VIMP breakdown is
+for; a single overall score would have hidden it. (This is a distinct
+question from the permutation-vs-varPro comparison covered in
 [`vignette("varpro", package = "ggRandomForests")`](https://ehrlinger.github.io/ggRandomForests/articles/varpro.md),
 which contrasts *how* importance is measured rather than *for which
 class*.)
