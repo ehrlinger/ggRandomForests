@@ -596,3 +596,19 @@ test_that("supplying both lbls and labels is an error", {
                     lbls = c(bpd = "A"), labels = c(bpd = "B")),
                "both")
 })
+
+test_that("gg_vimp: rfsrc without stored importance falls back to permutation VIMP", {
+  skip_on_cran()
+  set.seed(20261216L)
+  rf <- randomForestSRC::rfsrc(mpg ~ ., data = mtcars, ntree = 50,
+                               importance = "none")
+  expect_null(rf$importance)
+
+  set.seed(1L)
+  expect_warning(gg_dta <- gg_vimp(rf), "does not contain VIMP")
+  set.seed(1L)
+  ref <- randomForestSRC::vimp(rf, importance = "permute")$importance
+
+  expect_equal(setNames(gg_dta$vimp, as.character(gg_dta$vars)),
+               ref[as.character(gg_dta$vars)])
+})

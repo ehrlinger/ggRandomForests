@@ -76,7 +76,8 @@ plot(err_df)
 ```{r variable-demo, eval = has_mass}
 set.seed(99)
 boston <- MASS::Boston
-rf_boston <- randomForest(medv ~ ., data = boston, ntree = 100)
+rf_boston <- randomForest(medv ~ ., data = boston, ntree = 100,
+                          importance = TRUE)
 var_df <- ggRandomForests::gg_variable(rf_boston)
 str(var_df[, c("lstat", "yhat")])
 ```

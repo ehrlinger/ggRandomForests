@@ -27,10 +27,12 @@
 #'
 #' @details
 #' \code{gg_vimp()} reports whatever importance the forest stored; it computes
-#' nothing itself.  Usually that is \strong{permutation (Breiman-Cutler)
-#' variable importance}: the forest permutes a variable's observed values
-#' across the out-of-bag (OOB) cases, runs those perturbed cases down the
-#' already-grown trees, and measures how much the OOB prediction error climbs.
+#' nothing itself, except for an \code{rfsrc} fit that stored no importance
+#' (see below).  The importance this documentation describes is
+#' \strong{permutation (Breiman-Cutler) variable importance}: the forest
+#' permutes a variable's observed values across the out-of-bag (OOB) cases,
+#' runs those perturbed cases down the already-grown trees, and measures how
+#' much the OOB prediction error climbs.
 #' That perturbation is synthetic (the variable's link to the response is
 #' broken on purpose) so a large increase means the variable was carrying
 #' genuine signal; near-zero or negative values mean it added noise or nothing
@@ -48,8 +50,14 @@
 #' \code{importance = TRUE} and you get permutation VIMP (\code{\%IncMSE} for
 #' regression), and
 #' \code{colnames(object$importance)} tells you which one you have.
-#' \code{randomForestSRC::rfsrc()} has no such trap: its \code{importance}
-#' argument yields permutation VIMP.
+#' \code{randomForestSRC::rfsrc()} has a trap of its own: since
+#' randomForestSRC 3.0.0, \code{importance = TRUE} means \code{"anti"}
+#' (anti-split) VIMP, which assigns each OOB case to the opposite daughter
+#' node rather than permuting.  It is faster but not the same quantity, and
+#' can mislead in settings such as highly imbalanced classification.  Ask for
+#' \code{importance = "permute"} to get permutation VIMP.  When an
+#' \code{rfsrc} fit stored no importance at all, \code{gg_vimp()} warns and
+#' computes it with \code{randomForestSRC::vimp(importance = "permute")}.
 #'
 #' When a \code{randomForest} fit carries both measures, \code{gg_vimp()}
 #' reports the permutation one and leaves node purity out of the ranking;
@@ -211,12 +219,14 @@ gg_vimp.rfsrc <- function(object, nvar, ...) {
          '(rfsrc, predict)'.")
   }
 
-  # If the forest was grown without importance = TRUE, compute VIMP now via
-  # a separate vimp() call (slower, but always safe).
+  # If the forest was grown without importance, compute permutation VIMP now
+  # via a separate vimp() call. vimp() itself defaults to anti-split VIMP, so
+  # ask for "permute" explicitly.
   if (is.null(object$importance)) {
     warning("rfsrc object does not contain VIMP information. Calculating...")
     gg_dta <-
-      data.frame(sort(randomForestSRC::vimp(object)$importance,
+      data.frame(sort(randomForestSRC::vimp(object,
+                                            importance = "permute")$importance,
         decreasing = TRUE
       ))
   } else {
