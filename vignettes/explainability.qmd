@@ -220,8 +220,8 @@ dependence is not wrong here so much as diluted. If you read its y-axis as the
 size of the effect, you are understating it.
 
 Two cautions before you conclude that ALE always wins. On `ptratio` the two
-methods agree closely, and on `lstat` partial dependence gives the *larger*
-range. The gap usually runs one way but not always, so check both before you
+methods agree in shape and partial dependence's range is only about 16 percent
+smaller, and on `lstat` partial dependence gives the *larger* range. The gap usually runs one way but not always, so check both before you
 report the size of an effect.
 
 ## Where two variables act together
