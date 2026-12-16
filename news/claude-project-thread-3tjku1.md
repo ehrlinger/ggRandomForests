@@ -1,5 +1,5 @@
 * The regression, classification and survival vignettes now ask for
-  `importance = "permute"`. Since randomForestSRC 3.0.0, `importance = TRUE`
+  `importance = "permute"`. Since randomForestSRC 2.14.0, `importance = TRUE`
   gives anti-split VIMP, while the prose describes Breiman-Cutler permutation
   VIMP.
 * The survival vignette's bilirubin-albumin partial dependence surface now

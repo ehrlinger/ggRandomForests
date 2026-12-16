@@ -47,7 +47,7 @@ library(randomForestSRC)
 library(ggRandomForests)
 
 # 1. Fit a forest (regression)
-rf <- rfsrc(medv ~ ., data = MASS::Boston, importance = TRUE)
+rf <- rfsrc(medv ~ ., data = MASS::Boston, importance = "permute")
 
 # 2. Check convergence: did the forest grow enough trees?
 plot(gg_error(rf))
