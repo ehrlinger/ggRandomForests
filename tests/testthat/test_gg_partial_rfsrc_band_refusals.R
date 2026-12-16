@@ -6,7 +6,7 @@ test_that("band = TRUE stops up front for a bootstrap = \"by.user\" forest", {
   set.seed(31)
   airq <- na.omit(airquality)
   n    <- nrow(airq)
-  samp <- matrix(rep(c(1L, 0L), length.out = n * 3L), nrow = n)
+  samp <- matrix(rep(c(1L, 0L), length.out = n), nrow = n, ncol = 3L)
   rf   <- randomForestSRC::rfsrc(Ozone ~ ., data = airq, ntree = 3,
                                  bootstrap = "by.user", samp = samp)
   expect_error(
