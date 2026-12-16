@@ -73,7 +73,7 @@ contains.</p>
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="co"># S3 method for class 'gg_partial_rfsrc'</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">x</span>, labels <span class="op">=</span> <span class="cn">NULL</span>, <span class="va">...</span><span class="op">)</span></span></code></pre></div>
+<span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">x</span>, labels <span class="op">=</span> <span class="cn">NULL</span>, rug <span class="op">=</span> <span class="cn">TRUE</span>, <span class="va">...</span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -90,6 +90,12 @@ character vector (<code>c(bpd_last = "BP Diastole")</code>); a labelled data fra
 whose <code>attr(col, "label")</code> values are read; or a two-column
 <code>key</code>/<code>label</code> data frame.  Variables with no label keep their raw
 name.  Defaults to <code>NULL</code> (raw names).</p></dd>
+
+
+<dt id="arg-rug">rug<a class="anchor" aria-label="anchor" href="#arg-rug"></a></dt>
+<dd><p>Logical; draw a rug of the training values under each continuous
+curve. Defaults to <code>TRUE</code>. Has no effect on an object without the
+<code>"observed"</code> attribute that <code><a href="gg_partial_rfsrc.html">gg_partial_rfsrc()</a></code> sets.</p></dd>
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
@@ -127,6 +133,12 @@ to <code>gg_partial_rfsrc</code>), the secondary variable's levels become
 separate colored lines, faceted by the primary predictor.  On a survival
 forest the color is already the time horizon, so each level of the secondary
 variable gets its own panel instead, as in the categorical panel.</p>
+<p>When the object carries a confidence band (<code>band = TRUE</code> in
+<code><a href="gg_partial_rfsrc.html">gg_partial_rfsrc</a></code>), each continuous curve is drawn over a
+shaded ribbon, in the curve's own color for a survival forest. The band is
+pointwise, not simultaneous. A rug along the bottom of each continuous
+panel marks the training values of the variable inside the curve's range,
+so you can see where the curve rests on many observations and where on few.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
@@ -146,6 +158,10 @@ variable gets its own panel instead, as in the categorical panel.</p>
 <span class="r-in"><span>                       n_eval <span class="op">=</span> <span class="fl">10</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">pd</span><span class="op">)</span></span></span>
 <span class="r-plt img"><img src="plot.gg_partial_rfsrc-1.png" alt="" width="700" height="433"></span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># The curve without the rug of observed values</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">pd</span>, rug <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></span>
+<span class="r-plt img"><img src="plot.gg_partial_rfsrc-2.png" alt="" width="700" height="433"></span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># \donttest{</span></span></span>
 <span class="r-in"><span><span class="co">## ------------------------------------------------------------</span></span></span>
@@ -167,14 +183,14 @@ variable gets its own panel instead, as in the categorical panel.</p>
 <span class="r-in"><span><span class="va">pd_s</span> <span class="op">&lt;-</span> <span class="fu"><a href="gg_partial_rfsrc.html">gg_partial_rfsrc</a></span><span class="op">(</span><span class="va">rfsrc_v</span>, xvar.names <span class="op">=</span> <span class="st">"age"</span>,</span></span>
 <span class="r-in"><span>                         partial.time <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">t30</span>, <span class="va">t90</span><span class="op">)</span>, n_eval <span class="op">=</span> <span class="fl">8</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">pd_s</span><span class="op">)</span></span></span>
-<span class="r-plt img"><img src="plot.gg_partial_rfsrc-2.png" alt="" width="700" height="433"></span>
+<span class="r-plt img"><img src="plot.gg_partial_rfsrc-3.png" alt="" width="700" height="433"></span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># partial.type = "chf" -&gt; y-axis "Predicted CHF"</span></span></span>
 <span class="r-in"><span><span class="va">pd_c</span> <span class="op">&lt;-</span> <span class="fu"><a href="gg_partial_rfsrc.html">gg_partial_rfsrc</a></span><span class="op">(</span><span class="va">rfsrc_v</span>, xvar.names <span class="op">=</span> <span class="st">"age"</span>,</span></span>
 <span class="r-in"><span>                         partial.time <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">t30</span>, <span class="va">t90</span><span class="op">)</span>,</span></span>
 <span class="r-in"><span>                         partial.type <span class="op">=</span> <span class="st">"chf"</span>, n_eval <span class="op">=</span> <span class="fl">8</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">pd_c</span><span class="op">)</span></span></span>
-<span class="r-plt img"><img src="plot.gg_partial_rfsrc-3.png" alt="" width="700" height="433"></span>
+<span class="r-plt img"><img src="plot.gg_partial_rfsrc-4.png" alt="" width="700" height="433"></span>
 <span class="r-in"><span><span class="co"># }</span></span></span>
 <span class="r-in"><span></span></span>
 </code></pre></div>

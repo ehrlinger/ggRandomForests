@@ -430,10 +430,12 @@ ggplot(pd$continuous, aes(x = x, y = yhat)) +
 Partial dependence (custom styling).
 
 `lstat` falls steeply up to about 10 percent and then levels off, while
-`rm` stays flat up to about 6.5 rooms and then climbs sharply to about
-7.8. Shapes like these are awkward to capture with a simple parametric
-transform, since you would have to guess the form in advance, but the
-random forest picks them up on its own.
+`rm` stays flat up to about 6.5 rooms and then climbs sharply. Each
+curve stops at the 5th and 95th percentiles of its variable, where the
+data still support it (the `trim` argument), and the rug under it marks
+the tracts. Shapes like these are awkward to capture with a simple
+parametric transform, since you would have to guess the form in advance,
+but the random forest picks them up on its own.
 
 ## Variable Interactions and Conditioning Plots
 
@@ -557,14 +559,14 @@ that, averaging about 2 thousand dollars more at 6.75 rooms and another
 5.5 at 8.8, with the larger gaps at low `lstat`. That is the threshold
 the one-variable partial dependence curve for `rm` showed. And the lines
 are close to parallel. Value falls by about 12 thousand dollars as
-`lstat` climbs from 2 to 38 percent at every `rm` up to 6.75, and by
-14.5 at 8.8 rooms, with most of the drop coming before `lstat` reaches
-15 percent.
+`lstat` climbs from 2 to 38 percent at every `rm` up to 6.4, and by
+about 13 at 6.75 and 8.8 rooms, with most of the drop coming before
+`lstat` reaches 15 percent.
 
 So the interaction the forest itself carries between `lstat` and `rm` is
 modest: holding everything else as observed, moving from the smallest to
-the largest homes adds 10.4 thousand dollars at the low end of the
-`lstat` axis, 2 percent, and 8.1 at the high end, 38 percent. The
+the largest homes adds 9.6 thousand dollars at the low end of the
+`lstat` axis, 2 percent, and 8.7 at the high end, 38 percent. The
 coplots above suggested something stronger, and the two views answer
 different questions. A coplot conditions on tracts that exist, and large
 homes in high-`lstat` tracts are rare, so each panel mixes the `rm`

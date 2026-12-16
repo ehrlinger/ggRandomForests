@@ -9,7 +9,7 @@ contains.
 
 ``` r
 # S3 method for class 'gg_partial_rfsrc'
-plot(x, labels = NULL, ...)
+plot(x, labels = NULL, rug = TRUE, ...)
 ```
 
 ## Arguments
@@ -27,6 +27,14 @@ plot(x, labels = NULL, ...)
   frame, whose `attr(col, "label")` values are read; or a two-column
   `key`/`label` data frame. Variables with no label keep their raw name.
   Defaults to `NULL` (raw names).
+
+- rug:
+
+  Logical; draw a rug of the training values under each continuous
+  curve. Defaults to `TRUE`. Has no effect on an object without the
+  `"observed"` attribute that
+  [`gg_partial_rfsrc()`](https://ehrlinger.github.io/ggRandomForests/reference/gg_partial_rfsrc.md)
+  sets.
 
 - ...:
 
@@ -67,6 +75,14 @@ colored lines, faceted by the primary predictor. On a survival forest
 the color is already the time horizon, so each level of the secondary
 variable gets its own panel instead, as in the categorical panel.
 
+When the object carries a confidence band (`band = TRUE` in
+[`gg_partial_rfsrc`](https://ehrlinger.github.io/ggRandomForests/reference/gg_partial_rfsrc.md)),
+each continuous curve is drawn over a shaded ribbon, in the curve's own
+color for a survival forest. The band is pointwise, not simultaneous. A
+rug along the bottom of each continuous panel marks the training values
+of the variable inside the curve's range, so you can see where the curve
+rests on many observations and where on few.
+
 ## See also
 
 [`gg_partial_rfsrc`](https://ehrlinger.github.io/ggRandomForests/reference/gg_partial_rfsrc.md),
@@ -85,6 +101,10 @@ rfsrc_airq <- randomForestSRC::rfsrc(Ozone ~ ., data = airq, ntree = 50)
 pd <- gg_partial_rfsrc(rfsrc_airq, xvar.names = c("Wind", "Temp"),
                        n_eval = 10)
 plot(pd)
+
+
+# The curve without the rug of observed values
+plot(pd, rug = FALSE)
 
 
 # \donttest{

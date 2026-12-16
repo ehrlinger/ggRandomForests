@@ -615,19 +615,25 @@ split points smooths the steps, so the averaged curve has no fixed step
 width. A narrow bump or dip can still be the work of a few patients,
 though, so before reading anything into one, refit the forest with a few
 different seeds, or on a few random subsamples of patients, and
-recompute the partial dependence on a common grid. A feature that comes
-and goes between refits is noise. With few events per node, a larger
-`nodesize` steadies the estimates, and
+recompute the partial dependence on a common grid.
+`gg_partial_rfsrc(band = TRUE)` does the subsample version for you and
+draws the result as a pointwise band around each curve. A feature that
+comes and goes between refits is noise. With few events per node, a
+larger `nodesize` steadies the estimates, and
 [`randomForestSRC::tune.nodesize()`](https://www.randomforestsrc.org//reference/tune.rfsrc.html)
 searches for one on validation error (a holdout set by default at this
 sample size, out-of-bag error on larger data).
 
 In practice we read the shape where the data are dense, and we check the
 edges against the variable dependence plots above, where each point is a
-patient and gaps in the data are visible. A rug of the predictor
-([`geom_rug()`](https://ggplot2.tidyverse.org/reference/geom_rug.html)
-on the patient-level data) does the same job on a partial dependence
-plot. When the shape matters, a Cox model makes a useful cross-check,
+patient and gaps in the data are visible.
+[`plot()`](https://rdrr.io/r/graphics/plot.default.html) draws a rug of
+the predictor under each partial dependence curve for the same reason,
+and
+[`gg_partial_rfsrc()`](https://ehrlinger.github.io/ggRandomForests/reference/gg_partial_rfsrc.md)
+stops the grid at the 5th and 95th percentiles by default
+(`trim = 0.05`), so the curve’s end points do not each rest on a single
+patient. When the shape matters, a Cox model makes a useful cross-check,
 provided the comparison is like for like. Fit it with the same
 covariates as the forest and a spline on the predictor of interest. Then
 marginalise it the same way: set the predictor to each grid value for

@@ -211,7 +211,7 @@ No. of variables tried at each split: 5
 <div class="sourceCode cell-code" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">pd</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/gg_partial_rfsrc.html">gg_partial_rfsrc</a></span><span class="op">(</span><span class="va">rfsrc_boston</span>,</span>
 <span>                       xvar.names <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"crim"</span>, <span class="st">"lstat"</span>, <span class="st">"ptratio"</span><span class="op">)</span>,</span>
-<span>                       n_eval <span class="op">=</span> <span class="fl">25</span><span class="op">)</span></span>
+<span>                       n_eval <span class="op">=</span> <span class="fl">25</span>, trim <span class="op">=</span> <span class="fl">0</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">pd</span><span class="op">)</span></span></code></pre></div>
 <div class="cell-output-display">
 <div>
@@ -220,6 +220,7 @@ No. of variables tried at each split: 5
 </div>
 </div>
 </div>
+<p>By default <code><a href="../reference/gg_partial_rfsrc.html">gg_partial_rfsrc()</a></code> stops each curve at the 5th and 95th percentiles, where the data thin out. Here we pass <code>trim = 0</code> so the curve runs over the full range, because the extremes are what this section is about.</p>
 <p>This is the workhorse, and for a lot of problems it is exactly right. But notice what the recipe requires. To evaluate <code>crim</code> at its 95th percentile, partial dependence takes every tract in the data, including the leafy low-crime ones, and asks the forest to price them as though they had that crime rate while keeping all their other characteristics.</p>
 </section><section class="level2"><h2 id="the-neighborhood-that-doesnt-exist">The neighborhood that doesn’t exist<a class="anchor" aria-label="anchor" href="#the-neighborhood-that-doesnt-exist"></a>
 </h2>
@@ -272,7 +273,7 @@ No. of variables tried at each split: 5
 </div>
 <p>On <code>crim</code> the two disagree by a lot, and they disagree in a consistent direction: partial dependence reports the smaller effect. That is not an accident of this fit. Across all eleven continuous predictors in Boston, averaged over three forests, ALE’s range exceeds partial dependence’s in nine of them, with a median ratio near 0.6.</p>
 <p>Averaging over the joint distribution pulls the curve toward the overall mean, because a good part of what it averages is the forest’s opinion of tracts that do not exist, and the forest has no strong opinion about those. Partial dependence is not wrong here so much as diluted. If you read its y-axis as the size of the effect, you are understating it.</p>
-<p>Two cautions before you conclude that ALE always wins. On <code>ptratio</code> the two methods agree closely, and on <code>lstat</code> partial dependence gives the <em>larger</em> range. The gap usually runs one way but not always, so check both before you report the size of an effect.</p>
+<p>Two cautions before you conclude that ALE always wins. On <code>ptratio</code> the two methods agree in shape and partial dependence’s range is only about 16 percent smaller, and on <code>lstat</code> partial dependence gives the <em>larger</em> range. The gap usually runs one way but not always, so check both before you report the size of an effect.</p>
 </section><section class="level2"><h2 id="where-two-variables-act-together">Where two variables act together<a class="anchor" aria-label="anchor" href="#where-two-variables-act-together"></a>
 </h2>
 <p>Second-order ALE has no partial dependence counterpart in this package. Give <code><a href="../reference/gg_ale_rfsrc.html">gg_ale_rfsrc()</a></code> a second variable and it returns the part of the pair’s joint effect that neither variable’s own main effect explains.</p>

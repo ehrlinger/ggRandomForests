@@ -121,11 +121,17 @@ a function of that one variable, with the others integrated out.
 
 pd <- gg_partial_rfsrc(rfsrc_boston,
                        xvar.names = c("crim", "lstat", "ptratio"),
-                       n_eval = 25)
+                       n_eval = 25, trim = 0)
 plot(pd)
 ```
 
 ![](explainability_files/figure-html/partial-dependence-1.png)
+
+By default
+[`gg_partial_rfsrc()`](https://ehrlinger.github.io/ggRandomForests/reference/gg_partial_rfsrc.md)
+stops each curve at the 5th and 95th percentiles, where the data thin
+out. Here we pass `trim = 0` so the curve runs over the full range,
+because the extremes are what this section is about.
 
 This is the workhorse, and for a lot of problems it is exactly right.
 But notice what the recipe requires. To evaluate `crim` at its 95th
@@ -210,9 +216,10 @@ those. Partial dependence is not wrong here so much as diluted. If you
 read its y-axis as the size of the effect, you are understating it.
 
 Two cautions before you conclude that ALE always wins. On `ptratio` the
-two methods agree closely, and on `lstat` partial dependence gives the
-*larger* range. The gap usually runs one way but not always, so check
-both before you report the size of an effect.
+two methods agree in shape and partial dependence’s range is only about
+16 percent smaller, and on `lstat` partial dependence gives the *larger*
+range. The gap usually runs one way but not always, so check both before
+you report the size of an effect.
 
 ## Where two variables act together
 
