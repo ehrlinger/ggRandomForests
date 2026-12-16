@@ -41,10 +41,14 @@ No exported function, argument or returned class is removed.
 
 ### Test environments
 
-* **Local:** macOS (aarch64-apple-darwin), R [version], `randomForestSRC`
+* **Local:** macOS (aarch64-apple-darwin), R 4.6.1, `randomForestSRC`
   3.10.0, `R CMD check --as-cran --run-donttest` with the manual, built from
-  a clean `git archive` export: [result]. Timed steps: [examples, tests,
-  vignette rebuild]. The full test suite with `NOT_CRAN=true`: [counts].
+  a clean `git archive` export: **0 ERRORs, 0 WARNINGs, 1 NOTE** (CRAN
+  incoming feasibility: 8 updates in the past 6 months). Run 2026-12-16.
+  Timed steps: examples with `--run-donttest` 49s, tests 53s, vignette
+  rebuild 98s; the whole check took 5 min 7 s. The full test suite, run with
+  `NOT_CRAN=true` so the `skip_on_cran()` tests run too: 2930 passing,
+  0 failing.
 * **GitHub Actions:** `R CMD check --as-cran` on Linux, macOS and Windows:
   [result].
 * **win-builder:** [to fill in from the R-devel, R-release and R-oldrelease
@@ -53,7 +57,7 @@ No exported function, argument or returned class is removed.
 
 ### NOTE disposition
 
-* `Number of updates in past 6 months`: [count]. The first section of this
+* `Number of updates in past 6 months: 8`. The first section of this
   note explains why this release follows 4.0.0, submitted on 2026-11-03.
 
 ---
