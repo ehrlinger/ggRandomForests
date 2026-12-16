@@ -289,7 +289,7 @@ rfsrc_pbc <- rfsrc(Surv(years, status) ~ .,
                    ntree     = 100,
                    nsplit    = 10,
                    tree.err  = TRUE,
-                   importance = TRUE)
+                   importance = "permute")
 ```
 
 The forest grew `r rfsrc_pbc$ntree` trees, splitting on
@@ -341,7 +341,7 @@ and does not affect the fitted forest object.
 ```{r predict-test, fig.cap="Predicted survival for non-trial patients (test set)."}
 rfsrc_pbc_test <- predict(rfsrc_pbc, newdata = pbc_test,
                           na.action = "na.impute",
-                          importance = TRUE)
+                          importance = "permute")
 
 plot(gg_rfsrc(rfsrc_pbc_test), alpha = 0.2) +
   scale_color_manual(values = event_colors) +
@@ -374,8 +374,8 @@ plot(gg_vimp(rfsrc_pbc), labels = st_labs) +
   labs(fill = "VIMP > 0")
 ```
 
-Bilirubin ranks highest, followed by edema, ascites, albumin, copper, age, and
-prothrombin time, which closely matches the variables selected in the
+Bilirubin ranks highest, followed by ascites, copper, albumin, edema, age, and
+(just behind stage) prothrombin time, which closely matches the variables selected in the
 @fleming:1991 proportional hazards model.
 
 ## Minimal depth
@@ -605,21 +605,20 @@ a partial dependence surface. We compute partial dependence on a grid of 5
 albumin values, each evaluated at 25 bilirubin points.
 
 ```{r surface-data, error=TRUE, cache=FALSE}
-# Create grid of albumin values
-alb_grid <- quantile_pts(pbc_trial$albumin, groups = 5)
+alb_grid <- quantile_pts(rfsrc_pbc$xvar$albumin, groups = 5)
 
-# For each albumin value, compute partial dependence on bili at ~1 year
-surface_list <- lapply(alb_grid, function(alb_val) {
-  newx <- pbc_trial[, rfsrc_pbc$xvar.names, drop = FALSE]
-  newx$albumin <- alb_val
-  pd_alb <- gg_partial_rfsrc(rfsrc_pbc, xvar.names = "bili",
-                              newx = newx, partial.time = t1yr)
-  df <- pd_alb$continuous
-  df$albumin <- alb_val
-  df
-})
+# newx only sets the evaluation grid: the bili quantile points, and the
+# distinct albumin values to condition on through xvar2.name. The average
+# itself always runs over the training data, so overwriting newx$albumin
+# alone would change nothing.
+newx <- rfsrc_pbc$xvar
+newx$albumin <- rep_len(alb_grid, nrow(newx))
 
-surface_df <- bind_rows(surface_list)
+pd_surface <- gg_partial_rfsrc(rfsrc_pbc, xvar.names = "bili",
+                               xvar2.name = "albumin", newx = newx,
+                               partial.time = t1yr)
+surface_df <- pd_surface$continuous
+surface_df$albumin <- surface_df$grp
 ```
 
 ```{r pd-surface, error=TRUE, fig.height=5, fig.cap="Partial dependence surface: survival at 1 year as a function of bilirubin and albumin. Fill color is the predicted survival probability."}
@@ -635,8 +634,9 @@ if (!exists("surface_df")) {
 ```
 
 The surface shows that survival is highest when bilirubin is low and albumin is
-high (upper-left corner), and drops steeply as bilirubin increases or albumin
-decreases. The curvature of the surface, particularly the steep
+in the upper middle of its range (3.3 to 3.8 gm/dl), and drops as bilirubin
+increases or albumin decreases; the top row, at the highest albumin, sits
+somewhat lower. The curvature of the surface, particularly the steep
 gradient at low albumin and high bilirubin, confirms the interaction detected
 in the conditional plots.
 
