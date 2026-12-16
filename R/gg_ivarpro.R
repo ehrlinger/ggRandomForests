@@ -30,7 +30,8 @@
 #' No permutation, no synthetic data: the contrast is always between real
 #' subsets of the observed data, defined by the forest's own rules. This
 #' is the same no-synthetic-features property that distinguishes
-#' [gg_varpro()] from [gg_vimp()]'s Breiman-Cutler permutation importance.
+#' [gg_varpro()] from the permutation (or anti-split) importance that
+#' [gg_vimp()] reports.
 #'
 #' @section What `local_imp` actually is (pedantic):
 #' `local_imp[i, v]` is the **scaled aggregated rule contribution** of
