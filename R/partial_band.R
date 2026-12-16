@@ -29,7 +29,34 @@ check_band_model <- function(rf_model, xvar2.name, partial.type = NULL) {
          "forests; this forest's family is '", rf_model$family, "'.",
          call. = FALSE)
   }
+  # Refused here, before any refit: inside partial_band() a refit's error is
+  # caught per subsample, and these would come back as an all-NA band.
+  why <- band_refit_refusal(rf_model)
+  if (!is.null(why)) stop(why, call. = FALSE)
   invisible(NULL)
+}
+
+## Why a forest's settings cannot be carried to a subsample refit, or NULL.
+## A bootstrap = "by.user" sample cannot be redrawn, and a sampsize per class
+## cannot be rescaled to one subsample size.
+band_refit_refusal <- function(rf_model) {
+  grown <- rf_model$forest
+  if (identical(grown$bootstrap, "by.user")) {
+    return(paste0("The forest was grown with bootstrap = \"by.user\", whose ",
+                  "samples cannot be redrawn for a subsample."))
+  }
+  if (!is.null(grown$sampsize)) {
+    full <- if (is.function(grown$sampsize)) {
+      grown$sampsize(rf_model$n)
+    } else {
+      grown$sampsize
+    }
+    if (length(full) != 1L) {
+      return(paste0("The forest was grown with a sampsize per class, which a ",
+                    "subsample cannot be rescaled to."))
+    }
+  }
+  NULL
 }
 
 ## subsample()'s default fraction, or the caller's, checked.
@@ -156,10 +183,8 @@ band_refit <- function(rf_model, rows, seed) {
   if (length(grown$case.wt) == rf_model$n && uneven(grown$case.wt)) {
     args$case.wt <- grown$case.wt[rows]
   }
-  if (identical(grown$bootstrap, "by.user")) {
-    stop("The forest was grown with bootstrap = \"by.user\", whose samples ",
-         "cannot be redrawn for a subsample.", call. = FALSE)
-  }
+  why <- band_refit_refusal(rf_model)
+  if (!is.null(why)) stop(why, call. = FALSE)
   if (!is.null(grown$bootstrap)) args$bootstrap <- grown$bootstrap
   if (!is.null(grown$samptype)) args$samptype <- grown$samptype
   if (!is.null(grown$sampsize)) {
@@ -167,10 +192,6 @@ band_refit <- function(rf_model, rows, seed) {
       grown$sampsize(rf_model$n)
     } else {
       grown$sampsize
-    }
-    if (length(full) != 1L) {
-      stop("The forest was grown with a sampsize per class, which a ",
-           "subsample cannot be rescaled to.", call. = FALSE)
     }
     args$sampsize <- max(1, min(length(rows),
                                 round(full * length(rows) / rf_model$n)))
