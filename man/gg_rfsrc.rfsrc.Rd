@@ -60,7 +60,8 @@ The object carries class attributes for the forest family so that
 Every tree in a random forest makes its own prediction, and the forest's
 "ensemble" prediction is the average across all trees.  The out-of-bag
 (OOB) variant averages only over the trees that did not include a given
-observation in their bootstrap sample, a built-in cross-validation
+observation in their in-bag sample (by default a 63.2\\% subsample drawn
+without replacement), a built-in cross-validation
 estimate that requires no held-out test set.  \code{gg_rfsrc} pulls those
 ensemble predictions out of the fitted forest and arranges them for plotting
 with \code{\link{plot.gg_rfsrc}}.

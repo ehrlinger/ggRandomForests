@@ -24,7 +24,11 @@
 #'   a forest. The subsamples are unaffected.
 #' @param stratify Logical; passed to `subsample()`, which samples within each
 #'   class (or survival status) when `TRUE`, its default.
-#' @param ... Further arguments to `subsample()`, such as `importance`.
+#' @param ... Further arguments to `subsample()`. Leave out `importance`:
+#'   when `object` stores VIMP, the subsamples refit with its type and
+#'   ignore it, but the double bootstrap takes it, so the whole-cohort point
+#'   would rank a different VIMP from the rest of the curve. Grow `object`
+#'   with the `importance` you want instead.
 #'
 #' @details
 #' `subsample()` draws its subsamples with R's random number generator, so set

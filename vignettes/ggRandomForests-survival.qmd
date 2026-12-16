@@ -152,15 +152,15 @@ st_labs <- c(
   age          = "Age (years)",
   sex          = "Female",
   ascites      = "Ascites",
-  hepato       = "Hepatomegaly",
+  hepatom      = "Hepatomegaly",
   spiders      = "Spiders",
   edema        = "Edema (0, 0.5, 1)",
   bili         = "Serum Bilirubin (mg/dl)",
   chol         = "Serum Cholesterol (mg/dl)",
   albumin      = "Albumin (gm/dl)",
   copper       = "Urine Copper (ug/day)",
-  alk.phos     = "Alkaline Phosphatase (U/liter)",
-  ast          = "SGOT (U/ml)",
+  alk          = "Alkaline Phosphatase (U/liter)",
+  sgot         = "SGOT (U/ml)",
   trig         = "Triglycerides (mg/dl)",
   platelet     = "Platelets (per cubic ml/1000)",
   prothrombin  = "Prothrombin Time (sec)",
@@ -461,9 +461,11 @@ Partial dependence integrates out the effects of other covariates, giving a
 risk-adjusted view of how each predictor influences the response
 [@Friedman:2000]. We use `gg_partial_rfsrc()` which calls
 `randomForestSRC::partial.rfsrc()` directly and returns a `gg_partial_rfsrc`
-object.  For survival forests, the result includes a `time` column so
-`plot(pd)` produces one curve per predictor value over time, faceted by
-variable name.
+object.  For survival forests, the result includes a `time` column, and
+`plot(pd)` draws one curve per time horizon across the predictor's values,
+faceted by variable name. Each curve stops at the 5th and 95th percentiles
+of its variable (the `trim` argument), and the rug under it marks the
+patients, so you can see where a curve rests on few of them.
 
 ```{r partial-dep, error=TRUE, fig.height=5, fig.cap="Partial dependence of survival at approximately 1 and 3 years on continuous predictors."}
 # partial.rfsrc() requires times that match the model's time.interest grid;

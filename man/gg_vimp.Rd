@@ -30,7 +30,11 @@ permutation importance has one set per class plus the overall measure; a
 set. When \code{randomForest} objects lack stored
 importance values a warning is issued and \code{NA} placeholders (columns
 \code{vimp}, \code{vars} and \code{positive}) are returned so plots remain
-reproducible.
+reproducible. For an \code{rfsrc} fit, the \code{vimp_type} attribute
+names the VIMP method (for example \code{"anti"} or \code{"permute"}).
+It is \code{NULL} for a \code{randomForest} fit and for an \code{rfsrc}
+fit grown with \code{forest = FALSE} (the method is read from
+\code{object$forest$importance}).
 }
 \description{
 \code{gg_vimp} extracts the variable importance (VIMP) information from a
@@ -39,10 +43,12 @@ object and reshapes it into a tidy data set.
 }
 \details{
 \code{gg_vimp()} reports whatever importance the forest stored; it computes
-nothing itself.  Usually that is \strong{permutation (Breiman-Cutler)
-variable importance}: the forest permutes a variable's observed values
-across the out-of-bag (OOB) cases, runs those perturbed cases down the
-already-grown trees, and measures how much the OOB prediction error climbs.
+nothing itself, except for an \code{rfsrc} fit that stored no importance
+(see below).  The importance this documentation describes is
+\strong{permutation (Breiman-Cutler) variable importance}: the forest
+permutes a variable's observed values across the out-of-bag (OOB) cases,
+runs those perturbed cases down the already-grown trees, and measures how
+much the OOB prediction error climbs.
 That perturbation is synthetic (the variable's link to the response is
 broken on purpose) so a large increase means the variable was carrying
 genuine signal; near-zero or negative values mean it added noise or nothing
@@ -60,8 +66,19 @@ other.  Nothing marks the difference in the plot.  So
 \code{importance = TRUE} and you get permutation VIMP (\code{\%IncMSE} for
 regression), and
 \code{colnames(object$importance)} tells you which one you have.
-\code{randomForestSRC::rfsrc()} has no such trap: its \code{importance}
-argument yields permutation VIMP.
+\code{randomForestSRC::rfsrc()} has a trap of its own: since
+randomForestSRC 2.14.0, \code{importance = TRUE} means \code{"anti"}
+(anti-split) VIMP, which assigns each OOB case to the opposite daughter
+node rather than permuting.  It is faster but not the same quantity.  Ask
+for \code{importance = "permute"} to get permutation VIMP.  For an
+\code{rfsrc} fit, the \code{vimp_type} attribute of the result records the
+method the forest used (\code{"anti"}, \code{"permute"}, ...), so
+\code{attr(gg_vimp(fit), "vimp_type")} tells you which one you have.  The
+method is read from \code{object$forest$importance}, so the attribute is
+\code{NULL} for a \code{randomForest} fit and for an \code{rfsrc} fit
+grown with \code{forest = FALSE}.  When
+an \code{rfsrc} fit stored no importance at all, \code{gg_vimp()} warns and
+computes it with \code{randomForestSRC::vimp(importance = "permute")}.
 
 When a \code{randomForest} fit carries both measures, \code{gg_vimp()}
 reports the permutation one and leaves node purity out of the ranking;
@@ -95,7 +112,7 @@ hazard function (CHF); the error metric is one minus the concordance index
 rfsrc_iris <- randomForestSRC::rfsrc(Species ~ .,
   data = iris,
   ntree = 50,
-  importance = TRUE
+  importance = "permute"
 )
 gg_dta <- gg_vimp(rfsrc_iris)
 plot(gg_dta)
@@ -107,7 +124,7 @@ plot(gg_dta)
 ## -------- air quality data
 rfsrc_airq <- randomForestSRC::rfsrc(Ozone ~ ., airquality,
   ntree = 50,
-  importance = TRUE
+  importance = "permute"
 )
 gg_dta <- gg_vimp(rfsrc_airq)
 plot(gg_dta)
@@ -118,7 +135,7 @@ if (requireNamespace("MASS", quietly = TRUE)) {
   data(Boston, package = "MASS")
   rfsrc_boston <- randomForestSRC::rfsrc(medv ~ ., Boston,
     ntree = 50,
-    importance = TRUE
+    importance = "permute"
   )
   gg_dta <- gg_vimp(rfsrc_boston)
   plot(gg_dta)
@@ -137,7 +154,7 @@ if (requireNamespace("MASS", quietly = TRUE)) {
 rfsrc_mtcars <- randomForestSRC::rfsrc(mpg ~ .,
   data = mtcars,
   ntree = 50,
-  importance = TRUE
+  importance = "permute"
 )
 gg_dta <- gg_vimp(rfsrc_mtcars)
 plot(gg_dta)
@@ -151,7 +168,7 @@ data(veteran, package = "randomForestSRC")
 rfsrc_veteran <- randomForestSRC::rfsrc(Surv(time, status) ~ .,
   data = veteran,
   ntree = 50,
-  importance = TRUE
+  importance = "permute"
 )
 
 gg_dta <- gg_vimp(rfsrc_veteran)
@@ -203,7 +220,7 @@ rfsrc_pbc <- randomForestSRC::rfsrc(
   nsplit = 10,
   na.action = "na.impute",
   forest = TRUE,
-  importance = TRUE,
+  importance = "permute",
   save.memory = TRUE
 )
 

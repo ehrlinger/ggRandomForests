@@ -27,10 +27,12 @@
 #'
 #' @details
 #' \code{gg_vimp()} reports whatever importance the forest stored; it computes
-#' nothing itself.  Usually that is \strong{permutation (Breiman-Cutler)
-#' variable importance}: the forest permutes a variable's observed values
-#' across the out-of-bag (OOB) cases, runs those perturbed cases down the
-#' already-grown trees, and measures how much the OOB prediction error climbs.
+#' nothing itself, except for an \code{rfsrc} fit that stored no importance
+#' (see below).  The importance this documentation describes is
+#' \strong{permutation (Breiman-Cutler) variable importance}: the forest
+#' permutes a variable's observed values across the out-of-bag (OOB) cases,
+#' runs those perturbed cases down the already-grown trees, and measures how
+#' much the OOB prediction error climbs.
 #' That perturbation is synthetic (the variable's link to the response is
 #' broken on purpose) so a large increase means the variable was carrying
 #' genuine signal; near-zero or negative values mean it added noise or nothing
@@ -48,8 +50,19 @@
 #' \code{importance = TRUE} and you get permutation VIMP (\code{\%IncMSE} for
 #' regression), and
 #' \code{colnames(object$importance)} tells you which one you have.
-#' \code{randomForestSRC::rfsrc()} has no such trap: its \code{importance}
-#' argument yields permutation VIMP.
+#' \code{randomForestSRC::rfsrc()} has a trap of its own: since
+#' randomForestSRC 2.14.0, \code{importance = TRUE} means \code{"anti"}
+#' (anti-split) VIMP, which assigns each OOB case to the opposite daughter
+#' node rather than permuting.  It is faster but not the same quantity.  Ask
+#' for \code{importance = "permute"} to get permutation VIMP.  For an
+#' \code{rfsrc} fit, the \code{vimp_type} attribute of the result records the
+#' method the forest used (\code{"anti"}, \code{"permute"}, ...), so
+#' \code{attr(gg_vimp(fit), "vimp_type")} tells you which one you have.  The
+#' method is read from \code{object$forest$importance}, so the attribute is
+#' \code{NULL} for a \code{randomForest} fit and for an \code{rfsrc} fit
+#' grown with \code{forest = FALSE}.  When
+#' an \code{rfsrc} fit stored no importance at all, \code{gg_vimp()} warns and
+#' computes it with \code{randomForestSRC::vimp(importance = "permute")}.
 #'
 #' When a \code{randomForest} fit carries both measures, \code{gg_vimp()}
 #' reports the permutation one and leaves node purity out of the ranking;
@@ -84,7 +97,11 @@
 #'   set. When \code{randomForest} objects lack stored
 #'   importance values a warning is issued and \code{NA} placeholders (columns
 #'   \code{vimp}, \code{vars} and \code{positive}) are returned so plots remain
-#'   reproducible.
+#'   reproducible. For an \code{rfsrc} fit, the \code{vimp_type} attribute
+#'   names the VIMP method (for example \code{"anti"} or \code{"permute"}).
+#'   It is \code{NULL} for a \code{randomForest} fit and for an \code{rfsrc}
+#'   fit grown with \code{forest = FALSE} (the method is read from
+#'   \code{object$forest$importance}).
 #'
 #' @seealso \code{\link{plot.gg_vimp}} \code{\link[randomForestSRC]{rfsrc}}
 #' @seealso \code{\link[randomForestSRC]{vimp}} \code{\link{gg_varpro}}
@@ -103,7 +120,7 @@
 #' rfsrc_iris <- randomForestSRC::rfsrc(Species ~ .,
 #'   data = iris,
 #'   ntree = 50,
-#'   importance = TRUE
+#'   importance = "permute"
 #' )
 #' gg_dta <- gg_vimp(rfsrc_iris)
 #' plot(gg_dta)
@@ -115,7 +132,7 @@
 #' ## -------- air quality data
 #' rfsrc_airq <- randomForestSRC::rfsrc(Ozone ~ ., airquality,
 #'   ntree = 50,
-#'   importance = TRUE
+#'   importance = "permute"
 #' )
 #' gg_dta <- gg_vimp(rfsrc_airq)
 #' plot(gg_dta)
@@ -126,7 +143,7 @@
 #'   data(Boston, package = "MASS")
 #'   rfsrc_boston <- randomForestSRC::rfsrc(medv ~ ., Boston,
 #'     ntree = 50,
-#'     importance = TRUE
+#'     importance = "permute"
 #'   )
 #'   gg_dta <- gg_vimp(rfsrc_boston)
 #'   plot(gg_dta)
@@ -145,7 +162,7 @@
 #' rfsrc_mtcars <- randomForestSRC::rfsrc(mpg ~ .,
 #'   data = mtcars,
 #'   ntree = 50,
-#'   importance = TRUE
+#'   importance = "permute"
 #' )
 #' gg_dta <- gg_vimp(rfsrc_mtcars)
 #' plot(gg_dta)
@@ -159,7 +176,7 @@
 #' rfsrc_veteran <- randomForestSRC::rfsrc(Surv(time, status) ~ .,
 #'   data = veteran,
 #'   ntree = 50,
-#'   importance = TRUE
+#'   importance = "permute"
 #' )
 #'
 #' gg_dta <- gg_vimp(rfsrc_veteran)
@@ -178,7 +195,7 @@
 #'   nsplit = 10,
 #'   na.action = "na.impute",
 #'   forest = TRUE,
-#'   importance = TRUE,
+#'   importance = "permute",
 #'   save.memory = TRUE
 #' )
 #'
@@ -211,16 +228,28 @@ gg_vimp.rfsrc <- function(object, nvar, ...) {
          '(rfsrc, predict)'.")
   }
 
-  # If the forest was grown without importance = TRUE, compute VIMP now via
-  # a separate vimp() call (slower, but always safe).
+  # If the forest was grown without importance, compute permutation VIMP now
+  # via a separate vimp() call. vimp() itself defaults to anti-split VIMP, so
+  # ask for "permute" explicitly.
+  # A classification (or other multi-outcome) forest returns a matrix, one
+  # column per class after "all"; sort() would flatten it and drop the
+  # variable names, so sort only a vector, as the stored-importance branch
+  # keeps the matrix whole.
   if (is.null(object$importance)) {
-    warning("rfsrc object does not contain VIMP information. Calculating...")
-    gg_dta <-
-      data.frame(sort(randomForestSRC::vimp(object)$importance,
-        decreasing = TRUE
-      ))
+    warning("rfsrc object does not contain VIMP information. Computing ",
+            "permutation VIMP with vimp(importance = \"permute\")...")
+    imp <- randomForestSRC::vimp(object, importance = "permute")$importance
+    vimp_type <- "permute"
+    if (is.matrix(imp)) {
+      gg_dta <- data.frame(imp)
+    } else {
+      gg_dta <- data.frame(sort(imp, decreasing = TRUE))
+    }
   } else {
     gg_dta <- data.frame(object$importance)
+    # rfsrc records the VIMP method it resolved (importance = TRUE becomes
+    # "anti") on the forest.
+    vimp_type <- object$forest$importance
   }
 
   # Single-outcome forests: $importance is a named vector, one-column df.
@@ -337,6 +366,9 @@ gg_vimp.rfsrc <- function(object, nvar, ...) {
 
   class(gg_dta) <- c("gg_vimp", class(gg_dta))
   gg_dta <- .set_provenance(gg_dta, object)
+  if (is.character(vimp_type) && length(vimp_type) == 1L) {
+    attr(gg_dta, "vimp_type") <- vimp_type
+  }
   invisible(gg_dta)
 }
 
