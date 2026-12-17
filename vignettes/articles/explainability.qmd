@@ -366,8 +366,7 @@ survival vignette.
 **Dependence without an outcome.** `gg_udependent()` and `gg_sdependent()`
 describe how predictors relate to each other rather than to a prediction, which
 is a different question from the one this vignette asks. They need a `uvarpro`
-fit and are covered in the
-[unsupervised varPro article](https://ehrlinger.github.io/ggRandomForests/articles/uvarpro.html) on the package website.
+fit and are covered in the [unsupervised varPro article](uvarpro.html).
 
 **Choosing variables.** Everything here assumes you already know which variable
 you care about. For getting to that shortlist, see `gg_vimp()`,
