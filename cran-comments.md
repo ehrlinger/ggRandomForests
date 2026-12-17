@@ -13,8 +13,10 @@ down by a minute or two. This resubmission does that:
   unsupervised varPro" (`uvarpro`) and "Explaining a forest: five views of a
   variable's effect" (`explainability`). The package now ships 5 vignettes
   instead of 9, and the help pages link to the website articles.
-* The regression and classification vignettes load their SHAP values from
-  precomputed files instead of computing them during the build.
+* The regression and classification vignettes ship precomputed SHAP
+  values as a fast path. They use the stored values only when the stored
+  out-of-bag predictions match the forest grown during the build; otherwise
+  they compute SHAP during the build as before.
 * Three slow test files skip on CRAN.
 * The tarball is down from 4.2 MB to 2.2 MB.
 
@@ -24,18 +26,21 @@ to 15s) barely moved: the slow tests were mostly a Windows cost.
 
 On win-builder the raw times swing with machine load. The R code check,
 which this resubmission does not change, took 24s on R-release one day and
-39s the next. So I compare each step with that one, first submission
-(2026-12-16) against this one (2026-12-17):
+39s the next. As a rough comparison, I divide each step by that one, first
+submission (2026-12-16) against this one (2026-12-17). This assumes machine
+load slows code analysis and vignette rendering in proportion, and the
+R-devel build also changed between the runs:
 
 | Step, as a multiple of `R code for possible problems` | R-devel | R-release | R-oldrelease |
 |---|---|---|---|
 | re-building vignette outputs | 5.7x to 2.9x | 6.2x to 3.1x | 5.3x to 3.3x |
 | tests | 2.7x to 2.3x | 3.2x to 2.4x | 2.8x to 2.5x |
 
-The R-devel build moved from r91103 to r91107 between the two runs. The
-vignette step roughly halves on all three, and the tests drop by a tenth to
-a quarter. The whole check on 2026-12-17 took 477s on R-devel, 472s on
-R-release and 369s on R-oldrelease.
+R-devel was r91103 on 2026-12-16 and r91107 on 2026-12-17. The
+vignette-to-code-check ratio fell 38-50% (38% on R-oldrelease, 49% on
+R-devel, 50% on R-release), and the tests ratio fell 12-25%. The whole check
+on 2026-12-17 took 477s on R-devel, 472s on R-release and 369s on
+R-oldrelease.
 
 ### Why this follows 4.0.0 so closely
 

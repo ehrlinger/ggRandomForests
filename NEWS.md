@@ -84,9 +84,10 @@ ggRandomForests 4.1.0
   sparse data" (`varpro-small-data`), "Variable selection without an outcome:
   unsupervised varPro" (`uvarpro`) and "Explaining a forest: five views of a
   variable's effect" (`explainability`). The regression and classification
-  vignettes load their SHAP values from precomputed files, and three slow
-  test files skip on CRAN. Together these bring `R CMD check` back under
-  CRAN's ten-minute limit.
+  vignettes load precomputed SHAP values when the stored out-of-bag
+  predictions match the forest grown during the build, and compute them
+  live otherwise. Three slow test files skip on CRAN. Together these bring
+  `R CMD check` back under CRAN's ten-minute limit.
 
 * New `gg_learning()` and `plot.gg_learning()` draw learning curves from saved
   `randomForestSRC::subsample()` results: OOB error, and the stability of the
