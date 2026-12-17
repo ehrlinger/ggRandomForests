@@ -36,8 +36,9 @@ should reject, we add ten permuted copies of real columns: the same
 values shuffled between patients, so unrelated to survival by
 construction. Five copy continuous predictors and five copy factors, so
 each kind of variable has noise of its own kind. The fits are in
-`vignettes/precompute_varpro_small.R`. The two that matter are a varPro
-fit on its defaults and one with every variable offered to the forest:
+`vignettes/articles/precompute_varpro_small.R`. The two that matter are
+a varPro fit on its defaults and one with every variable offered to the
+forest:
 
 ``` r
 
@@ -300,9 +301,10 @@ of them carry signal:
 - `x4`, continuous, correlated 0.7 with the noise variable `n1`.
 
 The other 24 are noise, in correlated blocks of four, and four of them
-are binary. The simulation is in `vignettes/precompute_varpro_rare.R`.
-We fitted each data set on varPro’s defaults and with every variable
-offered, at three settings of the forest that builds the rules:
+are binary. The simulation is in
+`vignettes/articles/precompute_varpro_rare.R`. We fitted each data set
+on varPro’s defaults and with every variable offered, at three settings
+of the forest that builds the rules:
 
 ``` r
 

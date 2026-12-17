@@ -138,8 +138,8 @@ let you inspect a saved tree-size tuning search.
 - [`gg_tune_rhf`](https://ehrlinger.github.io/ggRandomForests/reference/gg_tune_rhf.md):
   saved tree-size tuning paths by OOB risk or OOB iAUC.
 
-See
-[`vignette("rhf", package = "ggRandomForests")`](https://ehrlinger.github.io/ggRandomForests/articles/rhf.md)
+See the [RHF
+article](https://ehrlinger.github.io/ggRandomForests/articles/rhf.html)
 for a longitudinal workflow that uses all four RHF families.
 
 varPro is a required dependency (`Imports`), so the varPro families are

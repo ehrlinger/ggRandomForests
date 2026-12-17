@@ -88,7 +88,7 @@
       <p class="author">John Ehrlinger</p>
       <p class="date">2026-12-17</p>
 
-      <small class="dont-index">Source: <a href="https://github.com/ehrlinger/ggRandomForests/blob/main/vignettes/rhf.qmd" class="external-link"><code>vignettes/rhf.qmd</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/ehrlinger/ggRandomForests/blob/main/vignettes/articles/rhf.qmd" class="external-link"><code>vignettes/articles/rhf.qmd</code></a></small>
       <div class="d-none name"><code></code></div>
     </div>
 
@@ -98,7 +98,7 @@
 
 
     <p>Most survival data begin with one row per subject: a follow-up time, an event indicator, and covariates measured at baseline. That row cannot show a covariate changing during follow-up. A Random Hazard Forest (RHF) instead accepts repeated time intervals for each subject, so a tree can use the covariate values that belong to each part of the subject’s path <span class="citation" data-cites="Ishwaran:RHF:2026 Ishwaran:RHF:software:2026">(<a href="#ref-Ishwaran:RHF:2026" role="doc-biblioref">Ishwaran et al. 2026</a>; <a href="#ref-Ishwaran:RHF:software:2026" role="doc-biblioref">Ishwaran and Kogalur 2026</a>)</span>.</p>
-<p>This vignette uses simulated counting-process data to show how <strong>ggRandomForests</strong> reads an RHF fit. We first make the time-dependent data structure explicit, then extract case-specific hazard and cumulative hazard curves. The fitting, performance, importance, and tuning work has already been run by <code>vignettes/precompute_rhf.R</code>. The article evaluates only the inexpensive <strong>ggRandomForests</strong> extraction and plotting steps.</p>
+<p>This vignette uses simulated counting-process data to show how <strong>ggRandomForests</strong> reads an RHF fit. We first make the time-dependent data structure explicit, then extract case-specific hazard and cumulative hazard curves. The fitting, performance, importance, and tuning work has already been run by <code>vignettes/articles/precompute_rhf.R</code>. The article evaluates only the inexpensive <strong>ggRandomForests</strong> extraction and plotting steps.</p>
 <section class="level2"><h2 id="what-changes-with-counting-process-data">What changes with counting-process data?<a class="anchor" aria-label="anchor" href="#what-changes-with-counting-process-data"></a>
 </h2>
 <p>One subject can contribute several rows. Each row covers an interval <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">(</mo><mrow><mi mathvariant="italic">𝑠</mi><mi mathvariant="italic">𝑡</mi><mi mathvariant="italic">𝑎</mi><mi mathvariant="italic">𝑟</mi><mi mathvariant="italic">𝑡</mi></mrow><mo>,</mo><mrow><mi mathvariant="italic">𝑠</mi><mi mathvariant="italic">𝑡</mi><mi mathvariant="italic">𝑜</mi><mi mathvariant="italic">𝑝</mi></mrow><mo stretchy="false" form="postfix">]</mo></mrow><annotation encoding="application/x-tex">(\mathit{start}, \mathit{stop}]</annotation></semantics></math>, and <code>event</code> records whether the event occurs at that interval’s right endpoint. The first simulated subject makes the layout concrete:</p>
@@ -212,7 +212,7 @@
 </div>
 </section><section class="level2"><h2 id="where-did-the-fitted-objects-come-from">Where did the fitted objects come from?<a class="anchor" aria-label="anchor" href="#where-did-the-fitted-objects-come-from"></a>
 </h2>
-<p>The preparation below is shown but not evaluated while the vignette renders. These are the fixed calls used to create the saved bundle. Keeping the upstream objects in <code>rhf_precomputed.rds</code> makes CRAN builds predictable, while <code>vignettes/precompute_rhf.R</code> lets you reproduce the bundle from the same public simulation whenever you want to rerun the longer calculations.</p>
+<p>The preparation below is shown but not evaluated while the vignette renders. These are the fixed calls used to create the saved bundle. Keeping the upstream objects in <code>rhf_precomputed.rds</code> makes CRAN builds predictable, while <code>vignettes/articles/precompute_rhf.R</code> lets you reproduce the bundle from the same public simulation whenever you want to rerun the longer calculations.</p>
 <div class="cell" data-layout-align="center">
 <div class="sourceCode cell-code" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">20260825L</span><span class="op">)</span></span>
@@ -594,7 +594,7 @@
 </table>
 </div>
 </div>
-<p>Run <code>Rscript vignettes/precompute_rhf.R</code> from the package root to regenerate all ten bundle components. That script repeats the sole longitudinal simulation and uses <code>bundle$seed</code> and the settings shown earlier. The exact numerical result can still change when the recorded package versions change.</p>
+<p>Run <code>Rscript vignettes/articles/precompute_rhf.R</code> from the package root to regenerate all ten bundle components. That script repeats the sole longitudinal simulation and uses <code>bundle$seed</code> and the settings shown earlier. The exact numerical result can still change when the recorded package versions change.</p>
 <p>For routine use, retain the fitted forest and each expensive upstream result: the two <code>auct.rhf</code> calculations, the importance cache and result, and both tuning objects. Supplying those objects is the default workflow for a report you expect to render more than once. It separates a long model calculation from a short, repeatable extraction and plot.</p>
 </section><section class="level2"><h2 id="further-reading">Further reading<a class="anchor" aria-label="anchor" href="#further-reading"></a>
 </h2>

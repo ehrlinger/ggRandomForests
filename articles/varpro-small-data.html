@@ -88,7 +88,7 @@
       <p class="author">John Ehrlinger</p>
       <p class="date">2026-12-17</p>
 
-      <small class="dont-index">Source: <a href="https://github.com/ehrlinger/ggRandomForests/blob/main/vignettes/varpro-small-data.qmd" class="external-link"><code>vignettes/varpro-small-data.qmd</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/ehrlinger/ggRandomForests/blob/main/vignettes/articles/varpro-small-data.qmd" class="external-link"><code>vignettes/articles/varpro-small-data.qmd</code></a></small>
       <div class="d-none name"><code></code></div>
     </div>
 
@@ -113,7 +113,7 @@
 <p>Most of the behaviours described here belong to varPro and randomForestSRC; for those we name the upstream function and the argument that changes it. Where a behaviour is ggRandomForests’ own, we say so.</p>
 <section class="section level2"><h2 id="the-data">The data<a class="anchor" aria-label="anchor" href="#the-data"></a>
 </h2>
-<p>We use the primary biliary cirrhosis data from <code>randomForestSRC</code>: the 276 complete cases, 111 deaths, and 17 predictors, with the yes/no and graded predictors stored as factors. To give the screen something it should reject, we add ten permuted copies of real columns: the same values shuffled between patients, so unrelated to survival by construction. Five copy continuous predictors and five copy factors, so each kind of variable has noise of its own kind. The fits are in <code>vignettes/precompute_varpro_small.R</code>. The two that matter are a varPro fit on its defaults and one with every variable offered to the forest:</p>
+<p>We use the primary biliary cirrhosis data from <code>randomForestSRC</code>: the 276 complete cases, 111 deaths, and 17 predictors, with the yes/no and graded predictors stored as factors. To give the screen something it should reject, we add ten permuted copies of real columns: the same values shuffled between patients, so unrelated to survival by construction. Five copy continuous predictors and five copy factors, so each kind of variable has noise of its own kind. The fits are in <code>vignettes/articles/precompute_varpro_small.R</code>. The two that matter are a varPro fit on its defaults and one with every variable offered to the forest:</p>
 <div class="cell">
 <div class="sourceCode cell-code" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/therneau/survival" class="external-link">survival</a></span><span class="op">)</span></span>
@@ -274,7 +274,7 @@
 <li>
 <code>x4</code>, continuous, correlated 0.7 with the noise variable <code>n1</code>.</li>
 </ul>
-<p>The other 24 are noise, in correlated blocks of four, and four of them are binary. The simulation is in <code>vignettes/precompute_varpro_rare.R</code>. We fitted each data set on varPro’s defaults and with every variable offered, at three settings of the forest that builds the rules:</p>
+<p>The other 24 are noise, in correlated blocks of four, and four of them are binary. The simulation is in <code>vignettes/articles/precompute_varpro_rare.R</code>. We fitted each data set on varPro’s defaults and with every variable offered, at three settings of the forest that builds the rules:</p>
 <div class="cell">
 <div class="sourceCode cell-code" id="cb15"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">p</span> <span class="op">&lt;-</span> <span class="fl">30</span></span>

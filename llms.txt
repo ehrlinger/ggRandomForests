@@ -77,12 +77,8 @@ vignette("ggRandomForests")
 ```
 
 For Random Hazard Forests with predictors that change during follow-up,
-see the RHF vignette:
-
-``` r
-
-vignette("rhf", package = "ggRandomForests")
-```
+see the RHF article on the package website:
+<https://ehrlinger.github.io/ggRandomForests/articles/rhf.html>
 
 For variable importance with varPro (partial dependence, importance
 z-scores, beta importance, individual/local importance, and isolation

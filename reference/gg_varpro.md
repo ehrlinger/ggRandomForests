@@ -259,8 +259,8 @@ forest the plot can change from run to run. Pass
 `max.tree = object$rf$ntree` to score every tree. On small or sparse
 data the 0.79 cutoff decides a great deal; see
 [`varpro_coverage`](https://ehrlinger.github.io/ggRandomForests/reference/varpro_coverage.md)
-and
-[`vignette("varpro-small-data", package = "ggRandomForests")`](https://ehrlinger.github.io/ggRandomForests/articles/varpro-small-data.md).
+and the article [varPro on small or sparse
+data](https://ehrlinger.github.io/ggRandomForests/articles/varpro-small-data.html).
 
 ## References
 

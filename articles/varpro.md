@@ -693,8 +693,9 @@ and
 varPro’s defaults suit a large data set, where every candidate variable
 gets many chances to be tested. On a small one, or one with many rare
 factor levels, some variables are barely tested and the output does not
-say which. The companion vignette, *varPro on small or sparse data*
-([`vignette("varpro-small-data", package = "ggRandomForests")`](https://ehrlinger.github.io/ggRandomForests/articles/varpro-small-data.md)),
+say which. The companion article on the package website, [*varPro on
+small or sparse
+data*](https://ehrlinger.github.io/ggRandomForests/articles/varpro-small-data.html),
 works through the full PBC data with permuted noise columns added. It
 covers which variables varPro actually tested
 ([`varpro_coverage()`](https://ehrlinger.github.io/ggRandomForests/reference/varpro_coverage.md)),
@@ -823,7 +824,7 @@ importance ranking: the filter no longer stops the weak variables from
 earning a score, so read the ranking off a screened fit when a screened
 ranking is what you are after. With the weights off, varPro also tries
 every predictor at every split (`mtry = Inf`) unless you pass `mtry`;
-the “varPro on small or sparse data” vignette shows why you should lower
+the “varPro on small or sparse data” article shows why you should lower
 it.
 
 Two ways to fit, then, for two questions. Keep varPro’s defaults when

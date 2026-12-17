@@ -12,9 +12,9 @@ This vignette uses simulated counting-process data to show how
 **ggRandomForests** reads an RHF fit. We first make the time-dependent
 data structure explicit, then extract case-specific hazard and
 cumulative hazard curves. The fitting, performance, importance, and
-tuning work has already been run by `vignettes/precompute_rhf.R`. The
-article evaluates only the inexpensive **ggRandomForests** extraction
-and plotting steps.
+tuning work has already been run by
+`vignettes/articles/precompute_rhf.R`. The article evaluates only the
+inexpensive **ggRandomForests** extraction and plotting steps.
 
 ## What changes with counting-process data?
 
@@ -102,9 +102,9 @@ knitr::kable(data_summary, col.names = c("Measure", "Value"))
 The preparation below is shown but not evaluated while the vignette
 renders. These are the fixed calls used to create the saved bundle.
 Keeping the upstream objects in `rhf_precomputed.rds` makes CRAN builds
-predictable, while `vignettes/precompute_rhf.R` lets you reproduce the
-bundle from the same public simulation whenever you want to rerun the
-longer calculations.
+predictable, while `vignettes/articles/precompute_rhf.R` lets you
+reproduce the bundle from the same public simulation whenever you want
+to rerun the longer calculations.
 
 ``` r
 
@@ -536,8 +536,8 @@ knitr::kable(
 | randomForestRHF | 2.1.0         |
 | ggplot2         | 4.0.3         |
 
-Run `Rscript vignettes/precompute_rhf.R` from the package root to
-regenerate all ten bundle components. That script repeats the sole
+Run `Rscript vignettes/articles/precompute_rhf.R` from the package root
+to regenerate all ten bundle components. That script repeats the sole
 longitudinal simulation and uses `bundle$seed` and the settings shown
 earlier. The exact numerical result can still change when the recorded
 package versions change.
