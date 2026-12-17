@@ -1,4 +1,46 @@
-## v4.1.0: minor release (partial dependence bands and trimming, learning curves)
+## v4.1.0 resubmission: minor release (partial dependence bands and trimming, learning curves)
+
+### Resubmission
+
+The incoming pretest of 4.1.0 on 2026-12-17 put the overall check time on
+r-devel-windows at 11 min, over the 10-minute limit (examples 57s, tests
+127s, re-building of vignette outputs 236s), and asked whether it could come
+down by a minute or two. This resubmission does that:
+
+* Four vignettes are now articles on the package website only and no longer
+  ship: "Random Hazard Forests" (`rhf`), "varPro on small or sparse data"
+  (`varpro-small-data`), "Variable selection without an outcome:
+  unsupervised varPro" (`uvarpro`) and "Explaining a forest: five views of a
+  variable's effect" (`explainability`). The package now ships 5 vignettes
+  instead of 9, and the help pages link to the website articles.
+* The regression and classification vignettes ship precomputed SHAP
+  values as a fast path. They use the stored values only when the stored
+  out-of-bag predictions match the forest grown during the build; otherwise
+  they compute SHAP during the build as before.
+* Three slow test files skip on CRAN.
+* The tarball is down from 4.2 MB to 2.2 MB.
+
+Locally, with the same machine and options as the first submission, the
+vignette rebuild went from 53s to 35s. Tests (28s to 27s) and examples (13s
+to 15s) barely moved: the slow tests were mostly a Windows cost.
+
+On win-builder the raw times swing with machine load. The R code check,
+which this resubmission does not change, took 24s on R-release one day and
+39s the next. As a rough comparison, I divide each step by that one, first
+submission (2026-12-16) against this one (2026-12-17). This assumes machine
+load slows code analysis and vignette rendering in proportion, and the
+R-devel build also changed between the runs:
+
+| Step, as a multiple of `R code for possible problems` | R-devel | R-release | R-oldrelease |
+|---|---|---|---|
+| re-building vignette outputs | 5.7x to 2.9x | 6.2x to 3.1x | 5.3x to 3.3x |
+| tests | 2.7x to 2.3x | 3.2x to 2.4x | 2.8x to 2.5x |
+
+R-devel was r91103 on 2026-12-16 and r91107 on 2026-12-17. The
+vignette-to-code-check ratio fell 38-50% (38% on R-oldrelease, 49% on
+R-devel, 50% on R-release), and the tests ratio fell 12-25%. The whole check
+on 2026-12-17 took 477s on R-devel, 472s on R-release and 369s on
+R-oldrelease.
 
 ### Why this follows 4.0.0 so closely
 
@@ -37,49 +79,53 @@ here too.
   where the text describes it, and the survival vignette's bilirubin-albumin
   surface now varies albumin, as it was meant to.
 
+**Vignettes moved to the website**
+
+* `rhf`, `varpro-small-data`, `uvarpro` and `explainability` are now
+  articles at <https://ehrlinger.github.io/ggRandomForests/articles/> and no
+  longer ship with the package (see Resubmission above).
+
 No exported function, argument or returned class is removed.
 
 ### Test environments
 
-* **Local:** macOS (aarch64-apple-darwin), R 4.6.1, `randomForestSRC`
+* **Local:** macOS (aarch64-apple-darwin23), R 4.6.1, `randomForestSRC`
   3.10.0, `R CMD check --as-cran --run-donttest` with the manual, built from
   a clean `git archive` export: **0 ERRORs, 0 WARNINGs, 1 NOTE** (CRAN
-  incoming feasibility: 8 updates in the past 6 months). Run 2026-12-16.
-  Timed steps: examples with `--run-donttest` 49s, tests 53s, vignette
-  rebuild 98s; the whole check took 5 min 7 s. The full test suite, run with
-  `NOT_CRAN=true` so the `skip_on_cran()` tests run too: 2930 passing,
-  0 failing.
+  incoming feasibility: 8 updates in the past 6 months). Run 2026-12-17.
+  Elapsed times: examples 15s, examples with `--run-donttest` 36s, tests
+  27s, vignette rebuild 35s.
 * **GitHub Actions:** `R CMD check` on Linux (R release), plus lint, test
   coverage and the pkgdown build, on the release pull request: all pass.
 * **Reverse-dependency check:** 0 reverse dependencies on CRAN.
 
 **win-builder:** x86_64-w64-mingw32, Windows Server 2022, all three branches
-run on 2026-12-16 against the tarball checked locally. Each returns
-**Status: 1 NOTE**, the incoming-feasibility NOTE below, with no ERRORs or
-WARNINGs. `checking for hidden files and directories` is OK on all three.
+run on 2026-12-17 on a tarball built from the same sources as the local
+check. Each returns **Status: 1 NOTE**, the incoming-feasibility NOTE below,
+with no ERRORs or WARNINGs. `checking for hidden files and directories` is
+OK on all three.
 
-| Step | R-devel (r91103) | R-release (4.6.2) | R-oldrelease (4.5.3) |
+| Step | R-devel (r91107) | R-release (4.6.2) | R-oldrelease (4.5.3) |
 |---|---|---|---|
-| CRAN incoming feasibility | 10s | 12s | 22s |
-| R code for possible problems | 27s | 24s | 59s |
-| examples | 36s | 39s | 80s |
-| tests | 73s | 77s | 165s |
-| re-building vignette outputs | 153s | 148s | 312s |
-| PDF version of manual | 18s | 16s | 24s |
-| HTML version of manual | | 22s | 22s |
-| **timed steps** | **317s** | **338s** | **684s** |
+| CRAN incoming feasibility | 14s | 15s | 16s |
+| R code for possible problems | 44s | 39s | 30s |
+| examples | 53s | 51s | 43s |
+| tests | 99s | 94s | 74s |
+| re-building vignette outputs | 128s | 121s | 99s |
+| PDF version of manual | 25s | 25s | 15s |
+| HTML version of manual | | 28s | 20s |
+| **timed steps** | **363s** | **373s** | **297s** |
+| check time | 477s | 472s | 369s |
+| install time | 25s | 25s | 19s |
 
-These are sums of the timed steps; a blank cell is a step `00check.log` did
-not time. Against 4.0.0's runs (336s, 381s, 417s), R-devel and R-release are
-a little faster. The R-oldrelease run is slower on every step by about the
-same factor, including `R code for possible problems` (59s against 28s),
-which this release does not change, so I read it as a busier machine rather
-than the package.
+A blank cell is a step `00check.log` did not time. Check and install times
+come from the win-builder emails.
 
 ### NOTE disposition
 
-* `Number of updates in past 6 months: 8`. The first section of this
-  note explains why this release follows 4.0.0, submitted on 2026-11-03.
+* `Number of updates in past 6 months: 8`. The section "Why this follows
+  4.0.0 so closely" explains why this release follows 4.0.0, submitted on
+  2026-11-03.
 
 ---
 
