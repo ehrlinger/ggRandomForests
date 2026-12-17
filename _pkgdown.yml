@@ -188,7 +188,7 @@ articles:
       - explainability
       - varpro
       - articles/varpro-small-data
-      - uvarpro
+      - articles/uvarpro
 
 news:
   releases:

@@ -10,16 +10,12 @@ format:
     toc-depth: 2
     html-math-method: mathjax
     code-fold: false
-bibliography: ggRandomForests.bib
-vignette: >
-  %\VignetteIndexEntry{Variable selection without an outcome: unsupervised varPro}
-  %\VignetteEngine{quarto::html}
-  %\VignetteEncoding{UTF-8}
+bibliography: ../ggRandomForests.bib
 ---
 
 ```{r setup, include=FALSE}
 # vignette dir under R CMD check, package root under an interactive knit
-.fo <- c("_fig_optim.R", file.path("vignettes", "_fig_optim.R"))
+.fo <- c(file.path("..", "_fig_optim.R"), file.path("vignettes", "_fig_optim.R"))
 if (any(file.exists(.fo))) source(.fo[file.exists(.fo)][1])
 knitr::opts_chunk$set(
   message    = FALSE,
@@ -104,7 +100,7 @@ beta_fit <- varPro::get.beta.entropy(u)
 # bound here, besides the beta_fit the text above creates.
 .up <- tryCatch({
   .cand <- c("uvarpro_precomputed.rds",
-             file.path("vignettes", "uvarpro_precomputed.rds"))
+             file.path("vignettes", "articles", "uvarpro_precomputed.rds"))
   .hit <- .cand[file.exists(.cand)]
   if (length(.hit)) readRDS(.hit[[1]]) else NULL
 }, error = function(e) NULL)
