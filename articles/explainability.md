@@ -387,8 +387,9 @@ and
 [`gg_sdependent()`](https://ehrlinger.github.io/ggRandomForests/reference/gg_sdependent.md)
 describe how predictors relate to each other rather than to a
 prediction, which is a different question from the one this vignette
-asks. They need a `uvarpro` fit and are covered in the unsupervised
-varPro vignette.
+asks. They need a `uvarpro` fit and are covered in the [unsupervised
+varPro
+article](https://ehrlinger.github.io/ggRandomForests/articles/uvarpro.md).
 
 **Choosing variables.** Everything here assumes you already know which
 variable you care about. For getting to that shortlist, see

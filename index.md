@@ -96,12 +96,9 @@ and
 [`gg_sdependent()`](https://ehrlinger.github.io/ggRandomForests/reference/gg_sdependent.md),
 read structure off a
 [`varPro::uvarpro()`](https://www.randomforestsrc.org/reference/uvarpro.html)
-fit with no outcome. They have their own short vignette:
-
-``` r
-
-vignette("uvarpro", package = "ggRandomForests")
-```
+fit with no outcome. They have their own short article on the package
+website:
+<https://ehrlinger.github.io/ggRandomForests/articles/uvarpro.html>
 
 ## Function reference
 

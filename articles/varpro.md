@@ -97,7 +97,8 @@ and
 [`gg_sdependent()`](https://ehrlinger.github.io/ggRandomForests/reference/gg_sdependent.md))
 reads structure off a `uvarpro()` fit that has no response at all; those
 get their own walk-through in the companion [uvarpro
-vignette](https://ehrlinger.github.io/ggRandomForests/articles/uvarpro.md).
+article](https://ehrlinger.github.io/ggRandomForests/articles/uvarpro.html)
+on the package website.
 
 This vignette walks the five supervised wrappers on three worked
 examples: a regression problem (Boston housing), a classification
@@ -285,7 +286,7 @@ above. Disagreement is the diagnostic signal: a variable that ranks high
 here but low there is one whose local linear effect inside many rules is
 real even when the release contrast is modest.
 
-### Unsupervised views: see the uvarpro vignette
+### Unsupervised views: see the uvarpro article
 
 The wrappers so far all score variables against a response. varPro also
 has an unsupervised mode:
@@ -299,7 +300,8 @@ ranks the variables by their entropy contribution, and
 [`gg_sdependent()`](https://ehrlinger.github.io/ggRandomForests/reference/gg_sdependent.md)
 marks the cut between signal and noise. Because there is no outcome in
 play, they get their own short walk-through in the companion [uvarpro
-vignette](https://ehrlinger.github.io/ggRandomForests/articles/uvarpro.md).
+article](https://ehrlinger.github.io/ggRandomForests/articles/uvarpro.html)
+on the package website.
 
 ### Anomaly scoring with `gg_isopro()`
 
