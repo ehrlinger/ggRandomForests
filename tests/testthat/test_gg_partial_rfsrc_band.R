@@ -297,3 +297,203 @@ test_that("a band rests on the refits that succeed", {
   )
   expect_true(all(is.finite(pd$continuous$se)))
 })
+
+# The branches below are the ones the PR's own tests left unexercised: the
+# refusals a band raises before growing anything, the strata a missing
+# outcome adds, the settings a subsample refit carries over from the full
+# forest, and the rug and ribbon layers when there is nothing to draw.
+
+test_that("band = TRUE is refused for a family other than regr, class or surv", {
+  expect_error(check_band_model(list(family = "unsupv"), NULL),
+               "family is 'unsupv'")
+  expect_error(check_band_model(list(family = "regr+"), NULL),
+               "family is 'regr\\+'")
+  expect_null(check_band_model(list(family = "regr"), NULL))
+  expect_null(check_band_model(list(family = "surv"), NULL,
+                               partial.type = "chf"))
+})
+
+test_that("a missing outcome is a stratum of its own", {
+  cls <- band_strata(list(family = "class",
+                          yvar = factor(c("a", NA, "b", "a"))))
+  expect_equal(levels(cls), c("a", "b", "(missing)"))
+  expect_equal(as.character(cls), c("a", "(missing)", "b", "a"))
+
+  srv <- band_strata(list(family = "surv", yvar.names = c("time", "status"),
+                          yvar = data.frame(time = 1:4,
+                                            status = c(1, 0, NA, 2))))
+  expect_equal(levels(srv), c("FALSE", "TRUE", "(missing)"))
+  expect_equal(as.character(srv), c("TRUE", "FALSE", "(missing)", "TRUE"))
+
+  # Without a missing status there is no third level.
+  srv2 <- band_strata(list(family = "surv", yvar.names = c("time", "status"),
+                           yvar = data.frame(time = 1:3, status = c(1, 0, 1))))
+  expect_equal(levels(srv2), c("FALSE", "TRUE"))
+  expect_null(band_strata(list(family = "regr", yvar = c(1, NA, 3))))
+})
+
+test_that("band_rows refuses a subsample with no event or no smallest class", {
+  set.seed(32)
+  # 19 censored and 1 event: a subsample of 2 takes both rows from the
+  # censored stratum by the largest remainder, and so holds no event.
+  srv <- list(family = "surv", n = 20L, yvar.names = c("time", "status"),
+              yvar = data.frame(time = 1:20, status = c(rep(0, 19), 1)))
+  expect_error(band_rows(srv, B = 2, subratio = 0.1), "holds no event")
+
+  # 19 of one class and 1 of another: the smaller class gets no row.
+  cls <- list(family = "class", n = 20L,
+              yvar = factor(c(rep("a", 19), "b")))
+  expect_error(band_rows(cls, B = 2, subratio = 0.1), "smallest class")
+})
+
+test_that("rows with a missing outcome are drawn in proportion", {
+  skip_on_cran()
+  skip_if_not_installed("randomForestSRC")
+  set.seed(33)
+  iris_na <- iris
+  iris_na$Species[c(1, 60, 120)] <- NA
+  rf_cls <- randomForestSRC::rfsrc(Species ~ ., data = iris_na, ntree = 5,
+                                   na.action = "na.impute")
+  str_cls <- band_strata(rf_cls)
+  expect_equal(sum(str_cls == "(missing)"), 3L)
+  rows  <- band_rows(rf_cls, B = 3, subratio = exp(-1))
+  share <- band_shares(as.vector(table(str_cls)), length(rows[[1L]]))
+  expect_true(all(vapply(rows, function(r) sum(str_cls[r] == "(missing)"), 0L) ==
+                    share[4L]))
+
+  data(veteran, package = "randomForestSRC")
+  vet_na <- veteran
+  vet_na$status[c(3, 8, 15)] <- NA
+  rf_srv <- randomForestSRC::rfsrc(Surv(time, status) ~ ., data = vet_na,
+                                   ntree = 5, na.action = "na.impute")
+  str_srv <- band_strata(rf_srv)
+  expect_equal(levels(str_srv), c("FALSE", "TRUE", "(missing)"))
+  rows  <- band_rows(rf_srv, B = 3, subratio = exp(-1))
+  share <- band_shares(as.vector(table(str_srv)), length(rows[[1L]]))
+  expect_true(all(vapply(rows, function(r) sum(str_srv[r] == "(missing)"), 0L) ==
+                    share[3L]))
+})
+
+test_that("a subsample refit carries the full forest's settings", {
+  skip_on_cran()
+  skip_if_not_installed("randomForestSRC")
+  set.seed(34)
+  airq <- na.omit(airquality)
+  rf <- randomForestSRC::rfsrc(Ozone ~ ., data = airq, ntree = 5,
+                               nodedepth = 3,
+                               xvar.wt = c(1, 2, 1, 1, 1),
+                               split.wt = c(1, 1, 2, 1, 1),
+                               case.wt = seq_len(nrow(airq)),
+                               sampsize = 60)
+  rows <- band_rows(rf, B = 1, subratio = 0.4)[[1L]]
+  fit  <- band_refit(rf, rows, seed = 1L)
+
+  expect_equal(fit$n, length(rows))
+  expect_equal(fit$ntree, rf$ntree)
+  expect_equal(fit$nodedepth, 3)
+  expect_equal(fit$xvar.wt, rf$xvar.wt)
+  expect_equal(fit$split.wt, rf$split.wt)
+  expect_equal(fit$forest$case.wt, rf$forest$case.wt[rows])
+  expect_equal(fit$forest$bootstrap, rf$forest$bootstrap)
+  expect_equal(fit$forest$samptype, rf$forest$samptype)
+  # sampsize is the same share of the subsample as of the full data.
+  expect_equal(round(fit$forest$sampsize(fit$n)),
+               round(60 * length(rows) / rf$n))
+})
+
+test_that("a sampsize stored as a number is rescaled; one per class is refused", {
+  skip_on_cran()
+  skip_if_not_installed("randomForestSRC")
+  set.seed(35)
+  # randomForestSRC 3.10 stores sampsize as a function. The numeric and
+  # per-class branches are reached here by setting the stored value by hand.
+  rf   <- airq_forest()
+  rows <- band_rows(rf, B = 1, subratio = 0.4)[[1L]]
+
+  rf$forest$sampsize <- 50
+  fit <- band_refit(rf, rows, seed = 1L)
+  expect_equal(round(fit$forest$sampsize(fit$n)),
+               round(50 * length(rows) / rf$n))
+
+  rf$forest$sampsize <- c(20, 20)
+  expect_error(band_refit(rf, rows, seed = 1L), "sampsize per class")
+})
+
+test_that("bootstrap = by.user is refused for a subsample refit", {
+  skip_if_not_installed("randomForestSRC")
+  set.seed(36)
+  airq <- na.omit(airquality)
+  rf <- randomForestSRC::rfsrc(Ozone ~ ., data = airq, ntree = 3,
+                               bootstrap = "by.user",
+                               samp = matrix(1L, nrow(airq), 3))
+  expect_error(band_refit(rf, 1:40, seed = 1L), "by.user")
+})
+
+test_that("a forest with no stored na.action refits under the one it used", {
+  skip_on_cran()
+  skip_if_not_installed("randomForestSRC")
+  set.seed(37)
+  rf <- randomForestSRC::rfsrc(Ozone ~ ., data = airquality, ntree = 5,
+                               na.action = "na.impute")
+  rows <- band_rows(rf, B = 1, subratio = 0.4)[[1L]]
+  rf$forest$na.action <- NULL
+  expect_equal(band_refit(rf, rows, seed = 1L)$forest$na.action, "na.impute")
+
+  rf_omit <- airq_forest()
+  rows <- band_rows(rf_omit, B = 1, subratio = 0.4)[[1L]]
+  rf_omit$forest$na.action <- NULL
+  expect_equal(band_refit(rf_omit, rows, seed = 1L)$forest$na.action,
+               "na.omit")
+})
+
+test_that("refit_partial gives NULL for a refit it cannot read", {
+  skip_on_cran()
+  skip_if_not_installed("randomForestSRC")
+  set.seed(38)
+  rf  <- airq_forest()
+  fit <- band_refit(rf, band_rows(rf, B = 1, subratio = 0.4)[[1L]], 1L)
+  # A grid column the forest was not grown on: partial.rfsrc() stops, and the
+  # refit is dropped rather than the error raised.
+  newx      <- rf$xvar
+  newx$junk <- seq_len(nrow(newx))
+  expect_null(refit_partial(fit, "junk", newx, 10L, 4L, 0.05,
+                            FALSE, NULL, NULL, 4L))
+  expect_length(refit_partial(fit, "Temp", newx, 10L, 4L, 0.05,
+                              FALSE, NULL, NULL, 4L), 4L)
+
+  # A survival refit whose grid does not match the full forest's row count.
+  data(veteran, package = "randomForestSRC")
+  rf_srv  <- randomForestSRC::rfsrc(Surv(time, status) ~ ., data = veteran,
+                                    ntree = 10)
+  fit_srv <- band_refit(rf_srv, band_rows(rf_srv, B = 1,
+                                          subratio = exp(-1))[[1L]], 1L)
+  pt <- fit_srv$time.interest[c(3L, 5L)]
+  expect_length(refit_partial(fit_srv, "age", rf_srv$xvar, 10L, 4L, 0.05,
+                              TRUE, pt, "surv", 8L), 8L)
+  expect_null(refit_partial(fit_srv, "age", rf_srv$xvar, 10L, 4L, 0.05,
+                            TRUE, pt, "surv", 10L))
+})
+
+test_that("the rug and ribbon layers are left out when there is nothing to draw", {
+  cont <- data.frame(name = "Temp", x = c(60, 75, 90), yhat = c(1, 2, 3))
+  expect_null(partial_rug_layer(NULL, cont))
+  expect_null(partial_rug_layer(data.frame(name = character(), x = numeric()),
+                                cont))
+  # Every training value outside the curve's range.
+  expect_null(partial_rug_layer(data.frame(name = "Temp", x = c(10, 200)),
+                                cont))
+  # A value for a variable with no curve is not drawn either.
+  expect_null(partial_rug_layer(data.frame(name = "Wind", x = 75), cont))
+  rug <- partial_rug_layer(data.frame(name = "Temp", x = c(10, 70, 200)), cont)
+  expect_s3_class(rug, "LayerInstance")
+  expect_equal(rug$data$x, 70)
+
+  expect_null(partial_band_layer(cont, by_time = FALSE))
+
+  skip_if_not_installed("randomForestSRC")
+  set.seed(39)
+  pc <- gg_partial_rfsrc(airq_forest(), xvar.names = "Temp", n_eval = 5)
+  attr(pc, "observed") <- NULL
+  geoms <- vapply(plot(pc)$layers, function(l) class(l$geom)[1L], "")
+  expect_false("GeomRug" %in% geoms)
+})
