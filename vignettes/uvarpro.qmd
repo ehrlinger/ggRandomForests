@@ -100,26 +100,18 @@ beta_fit <- varPro::get.beta.entropy(u)
 # to keep the R CMD check vignette rebuild fast. They are used only when the
 # bundle was made from this same fit (equal rule tables); otherwise both are
 # computed live. The bundle carries the RNG state after each live call, so
-# later chunks see the same stream either way.
+# later chunks see the same stream either way. Only dot-prefixed names are
+# bound here, besides the beta_fit the text above creates.
 .up <- tryCatch({
   .cand <- c("uvarpro_precomputed.rds",
              file.path("vignettes", "uvarpro_precomputed.rds"))
   .hit <- .cand[file.exists(.cand)]
   if (length(.hit)) readRDS(.hit[[1]]) else NULL
 }, error = function(e) NULL)
-if (!is.null(.up) && isTRUE(all.equal(.up$results, u$results))) {
+.up_ok <- !is.null(.up) && isTRUE(all.equal(.up$results, u$results))
+if (.up_ok) {
   beta_fit <- .up$beta_fit
   assign(".Random.seed", .up$seed_beta, envir = globalenv()) # nolint: object_name_linter
-  # Answer the udep chunk's gg_udependent(u) from the bundle, so that chunk
-  # shows its real code; any other call goes to the package function.
-  # Removed straight after the udep chunk.
-  gg_udependent <- function(object, ...) {
-    if (identical(object, u) && ...length() == 0L) {
-      assign(".Random.seed", .up$seed_udep, envir = globalenv()) # nolint: object_name_linter
-      return(.up$udep)
-    }
-    ggRandomForests::gg_udependent(object, ...)
-  }
 } else {
   beta_fit <- varPro::get.beta.entropy(u)
 }
@@ -132,12 +124,18 @@ network: nodes are variables, edges are dependencies above a configurable
 threshold. The picture is built with `ggraph`, which lives in `Suggests` rather
 than `Imports`, so install it if you want this view.
 
-```{r udep, eval = requireNamespace("ggraph", quietly = TRUE)}
+```{r udep-code, eval=FALSE}
 plot(gg_udependent(u))
 ```
 
-```{r udep-done, include=FALSE, cache=FALSE}
-if (exists("gg_udependent", inherits = FALSE)) rm(gg_udependent)
+```{r udep, echo=FALSE, eval = requireNamespace("ggraph", quietly = TRUE)}
+# Draws the figure for the chunk above, from the precomputed result when the
+# bundle matched this fit (see beta_fit-run), otherwise live.
+.udep_fig <- if (.up_ok) .up$udep else gg_udependent(u)
+if (.up_ok) {
+  assign(".Random.seed", .up$seed_udep, envir = globalenv()) # nolint: object_name_linter
+}
+plot(.udep_fig)
 ```
 
 Clusters of mutually connected variables are worth a second look. Because the
