@@ -1,3 +1,88 @@
+## v4.1.0: minor release (partial dependence bands and trimming, learning curves)
+
+### Why this follows 4.0.0 so closely
+
+4.0.0 was submitted on 2026-11-03. This release goes out alongside updated
+versions of the two arXiv tutorials for the package (arXiv:1501.07196 and
+arXiv:1612.08974), which use the new partial dependence bands, so I would like
+the CRAN version to match what they describe. I know the incoming check will
+again report many updates in the past six months. If you would rather this
+waited, say so and I will hold it.
+
+### What changed since 4.0.0
+
+4.0.0 is the version on CRAN. 4.0.1 was never submitted, so its changes ship
+here too.
+
+**New**
+
+* `gg_learning()` and `learning_subsample()` draw learning curves from
+  `randomForestSRC::subsample()` refits: prediction error, and the stability
+  of the variable importance ranking, against the number of events.
+* `gg_partial_rfsrc(band = TRUE)` adds a pointwise confidence band to each
+  continuous partial dependence curve, from forests refitted on subsamples,
+  with the delete-d jackknife standard error that `subsample()` reports for
+  importance. It is off by default.
+
+**Changed results for existing calls**
+
+* `gg_partial_rfsrc()` now spreads its grid over the 5th to 95th percentile
+  of each continuous predictor (`trim = 0.05`) instead of its full range,
+  where each end point rested on one observation. `trim = 0` restores the old
+  grid. `plot.gg_partial_rfsrc()` also draws a rug of the observed values.
+* `gg_vimp()` on a 'randomForestSRC' fit that stores no importance now
+  computes permutation importance, which the help describes, instead of
+  `vimp()`'s default anti-split importance.
+* The vignettes ask for permutation importance (`importance = "permute"`)
+  where the text describes it, and the survival vignette's bilirubin-albumin
+  surface now varies albumin, as it was meant to.
+
+No exported function, argument or returned class is removed.
+
+### Test environments
+
+* **Local:** macOS (aarch64-apple-darwin), R 4.6.1, `randomForestSRC`
+  3.10.0, `R CMD check --as-cran --run-donttest` with the manual, built from
+  a clean `git archive` export: **0 ERRORs, 0 WARNINGs, 1 NOTE** (CRAN
+  incoming feasibility: 8 updates in the past 6 months). Run 2026-12-16.
+  Timed steps: examples with `--run-donttest` 49s, tests 53s, vignette
+  rebuild 98s; the whole check took 5 min 7 s. The full test suite, run with
+  `NOT_CRAN=true` so the `skip_on_cran()` tests run too: 2930 passing,
+  0 failing.
+* **GitHub Actions:** `R CMD check` on Linux (R release), plus lint, test
+  coverage and the pkgdown build, on the release pull request: all pass.
+* **Reverse-dependency check:** 0 reverse dependencies on CRAN.
+
+**win-builder:** x86_64-w64-mingw32, Windows Server 2022, all three branches
+run on 2026-12-16 against the tarball checked locally. Each returns
+**Status: 1 NOTE**, the incoming-feasibility NOTE below, with no ERRORs or
+WARNINGs. `checking for hidden files and directories` is OK on all three.
+
+| Step | R-devel (r91103) | R-release (4.6.2) | R-oldrelease (4.5.3) |
+|---|---|---|---|
+| CRAN incoming feasibility | 10s | 12s | 22s |
+| R code for possible problems | 27s | 24s | 59s |
+| examples | 36s | 39s | 80s |
+| tests | 73s | 77s | 165s |
+| re-building vignette outputs | 153s | 148s | 312s |
+| PDF version of manual | 18s | 16s | 24s |
+| HTML version of manual | | 22s | 22s |
+| **timed steps** | **317s** | **338s** | **684s** |
+
+These are sums of the timed steps; a blank cell is a step `00check.log` did
+not time. Against 4.0.0's runs (336s, 381s, 417s), R-devel and R-release are
+a little faster. The R-oldrelease run is slower on every step by about the
+same factor, including `R code for possible problems` (59s against 28s),
+which this release does not change, so I read it as a busier machine rather
+than the package.
+
+### NOTE disposition
+
+* `Number of updates in past 6 months: 8`. The first section of this
+  note explains why this release follows 4.0.0, submitted on 2026-11-03.
+
+---
+
 ## v4.0.0: major release (Random Hazard Forests, accumulated local effects, varPro coverage)
 
 ### Why this follows 3.5.5 so closely
