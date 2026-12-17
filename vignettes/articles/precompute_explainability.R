@@ -20,7 +20,7 @@
 # derived objects travel.
 #
 # Run from the package root:
-#   Rscript vignettes/precompute_explainability.R
+#   Rscript vignettes/articles/precompute_explainability.R
 
 # Match precompute_varpro.R / precompute_rhf.R: try the installed package,
 # fall back to pkgload::load_all() so this runs in a fresh clone before
@@ -66,8 +66,8 @@ pd_varpro <- gg_partial_varpro(object = v_boston)
 
 saveRDS(
   list(shap_boston = shap_boston, pd_varpro = pd_varpro),
-  file.path("vignettes", "explainability_precomputed.rds"),
+  file.path("vignettes", "articles", "explainability_precomputed.rds"),
   compress = "xz"
 )
 
-message("wrote vignettes/explainability_precomputed.rds")
+message("wrote vignettes/articles/explainability_precomputed.rds")

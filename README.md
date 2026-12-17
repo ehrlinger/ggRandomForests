@@ -84,10 +84,8 @@ vignette("varpro", package = "ggRandomForests")
 
 The unsupervised varPro tools, `gg_udependent()`, `gg_beta_uvarpro()`, and
 `gg_sdependent()`, read structure off a `varPro::uvarpro()` fit with no outcome. They
-have their own short vignette:
-```r
-vignette("uvarpro", package = "ggRandomForests")
-```
+have their own short article on the package website:
+<https://ehrlinger.github.io/ggRandomForests/articles/uvarpro.html>
 
 ## Function reference
 

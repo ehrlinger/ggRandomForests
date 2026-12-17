@@ -1,4 +1,4 @@
-# Precompute the dependency matrices in the unsupervised varPro vignette.
+# Precompute the dependency matrices in the unsupervised varPro article.
 #
 # Why this file exists: CRAN declined 4.1.0 at the incoming pretest for an
 # overall check time just over ten minutes, with the vignette rebuild the
@@ -14,7 +14,7 @@
 # call, so every later chunk sees the same stream either way.
 #
 # Run from the package root:
-#   Rscript vignettes/precompute_uvarpro.R
+#   Rscript vignettes/articles/precompute_uvarpro.R
 
 if (requireNamespace("ggRandomForests", quietly = TRUE)) {
   suppressMessages(library(ggRandomForests))
@@ -42,9 +42,9 @@ saveRDS(
   list(results = u$results,
        beta_fit = beta_fit, seed_beta = seed_beta,
        udep = udep, seed_udep = seed_udep),
-  file.path("vignettes", "uvarpro_precomputed.rds"),
+  file.path("vignettes", "articles", "uvarpro_precomputed.rds"),
   compress = "xz"
 )
 options(old_opts)
 
-message("wrote vignettes/uvarpro_precomputed.rds")
+message("wrote vignettes/articles/uvarpro_precomputed.rds")
