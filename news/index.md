@@ -44,6 +44,16 @@
   [`gg_partial_varpro()`](https://ehrlinger.github.io/ggRandomForests/reference/gg_partial_varpro.md)
   gain the rug too.
 
+- `gg_partial_rfsrc(band = TRUE)` now stops at once for a forest grown
+  with `bootstrap = "by.user"` or a `sampsize` per class, whose settings
+  a subsample refit cannot carry. It used to grow nothing and return a
+  band of `NA` with a warning for each variable.
+
+- Tests now cover the `gg_partial_rfsrc(band = TRUE)` refusals,
+  missing-outcome strata, the settings a subsample refit carries over,
+  and the empty rug and ribbon cases. Tests only; no user-visible
+  change.
+
 - **Behaviour change:** when an `rfsrc` fit stores no importance,
   [`gg_vimp()`](https://ehrlinger.github.io/ggRandomForests/reference/gg_vimp.md)
   now computes permutation VIMP
@@ -110,6 +120,18 @@
   now passes `xvar2.name = "albumin"`. It previously overwrote `albumin`
   in `newx`, which sets only the evaluation grid, so every row of the
   surface was the same bilirubin curve.
+
+- Four vignettes are now articles on the pkgdown site only,
+  <https://ehrlinger.github.io/ggRandomForests/articles/>, and no longer
+  ship with the package: “Random Hazard Forests” (`rhf`), “varPro on
+  small or sparse data” (`varpro-small-data`), “Variable selection
+  without an outcome: unsupervised varPro” (`uvarpro`) and “Explaining a
+  forest: five views of a variable’s effect” (`explainability`). The
+  regression and classification vignettes load precomputed SHAP values
+  when the stored out-of-bag predictions match the forest grown during
+  the build, and compute them live otherwise. Three slow test files skip
+  on CRAN. Together these bring `R CMD check` back under CRAN’s
+  ten-minute limit.
 
 - New
   [`gg_learning()`](https://ehrlinger.github.io/ggRandomForests/reference/gg_learning.md)

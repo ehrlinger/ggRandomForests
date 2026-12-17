@@ -435,7 +435,10 @@ context. Read it before writing user-facing text.
   included. Submit the gate-checked `git archive` tarball through
   <https://cran.r-project.org/submit.html> instead, paste only the
   current version’s section, and update `CRAN-SUBMISSION` by hand
-  afterwards. To compare two tarballs’ vignettes:
+  afterwards. To compare two tarballs’ vignettes, count the figures in
+  `varpro.html` (13 at 4.1.0). `uvarpro.html` no longer ships: since
+  4.1.0 it is a website-only article, so the release gate checks
+  `varpro.html` alone.
 
   ``` bash
   tar xzf ggRandomForests_<version>.tar.gz -O ggRandomForests/inst/doc/varpro.html |
