@@ -10,16 +10,12 @@ format:
     toc-depth: 3
     html-math-method: mathjax
     code-fold: false
-bibliography: ggRandomForests.bib
-vignette: >
-  %\VignetteIndexEntry{Explaining a forest: five views of a variable's effect}
-  %\VignetteEngine{quarto::html}
-  %\VignetteEncoding{UTF-8}
+bibliography: ../ggRandomForests.bib
 ---
 
 ```{r setup, include=FALSE}
 # vignette dir under R CMD check, package root under an interactive knit
-.fo <- c("_fig_optim.R", file.path("vignettes", "_fig_optim.R"))
+.fo <- c(file.path("..", "_fig_optim.R"), file.path("vignettes", "_fig_optim.R"))
 if (any(file.exists(.fo))) source(.fo[file.exists(.fo)][1])
 knitr::opts_chunk$set(
   message    = FALSE,
@@ -54,7 +50,7 @@ if (requireNamespace("ggRandomForests", quietly = TRUE)) {
 # If the file is absent, each chunk falls back to live computation.
 .pc <- tryCatch({
   .cand <- c("explainability_precomputed.rds",
-             file.path("vignettes", "explainability_precomputed.rds"))
+             file.path("vignettes", "articles", "explainability_precomputed.rds"))
   .hit <- .cand[file.exists(.cand)]
   if (length(.hit)) readRDS(.hit[[1]]) else list()
 }, error = function(e) list())
@@ -272,7 +268,7 @@ if (is.null(shap_boston)) {
       "The SHAP figure is not shown: neither the precomputed bundle ",
       "(`explainability_precomputed.rds`) nor the **kernelshap** package is ",
       "available in this build. Install kernelshap, or run ",
-      "`vignettes/precompute_explainability.R`, to render it. The paragraphs ",
+      "`vignettes/articles/precompute_explainability.R`, to render it. The paragraphs ",
       "below describe what it shows.\n:::\n", sep = "")
 }
 ```

@@ -185,7 +185,7 @@ articles:
       - articles/rhf
       - ggRandomForests-regression
       - ggRandomForests-classification
-      - explainability
+      - articles/explainability
       - varpro
       - articles/varpro-small-data
       - articles/uvarpro
