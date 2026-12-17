@@ -231,7 +231,8 @@ forest the plot can change from run to run. Pass
 \code{max.tree = object$rf$ntree} to score every tree. On small or sparse
 data the 0.79 cutoff decides a great deal; see
 \code{\link{varpro_coverage}} and
-\code{vignette("varpro-small-data", package = "ggRandomForests")}.
+the article \href{https://ehrlinger.github.io/ggRandomForests/articles/varpro-small-data.html}{varPro on small or
+sparse data}.
 }
 
 \examples{

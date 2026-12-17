@@ -9,15 +9,11 @@ format:
     toc: true
     toc-depth: 2
     code-fold: false
-bibliography: ggRandomForests.bib
-vignette: >
-  %\VignetteIndexEntry{varPro on small or sparse data}
-  %\VignetteEngine{quarto::html}
-  %\VignetteEncoding{UTF-8}
+bibliography: ../ggRandomForests.bib
 ---
 
 ```{r setup, include=FALSE}
-.fo <- c("_fig_optim.R", file.path("vignettes", "_fig_optim.R"))
+.fo <- c(file.path("..", "_fig_optim.R"), file.path("vignettes", "_fig_optim.R"))
 if (any(file.exists(.fo))) source(.fo[file.exists(.fo)][1])
 knitr::opts_chunk$set(message = FALSE, warning = FALSE,
                       fig.width = 7, fig.height = 4.5)
@@ -41,12 +37,12 @@ if (requireNamespace("ggRandomForests", quietly = TRUE)) {
 # loaded here, so the R CMD check rebuild grows no forest. If the file is
 # missing, the script is sourced (without saving) and the fits run live.
 .cand <- c("varpro_small_precomputed.rds",
-           file.path("vignettes", "varpro_small_precomputed.rds"))
+           file.path("vignettes", "articles", "varpro_small_precomputed.rds"))
 .hit <- .cand[file.exists(.cand)]
 if (length(.hit)) {
   vs <- readRDS(.hit[[1]])
 } else {
-  .scr <- c("precompute_varpro_small.R", file.path("vignettes", "precompute_varpro_small.R"))
+  .scr <- c("precompute_varpro_small.R", file.path("vignettes", "articles", "precompute_varpro_small.R"))
   .varpro_small_no_save <- TRUE
   .env <- new.env()
   sys.source(.scr[file.exists(.scr)][[1]], envir = .env)
@@ -81,7 +77,7 @@ something it should reject, we add ten permuted copies of real columns: the
 same values shuffled between patients, so unrelated to survival by
 construction. Five copy continuous predictors and five copy factors, so each
 kind of variable has noise of its own kind. The fits are in
-`vignettes/precompute_varpro_small.R`. The two that matter are a varPro fit on
+`vignettes/articles/precompute_varpro_small.R`. The two that matter are a varPro fit on
 its defaults and one with every variable offered to the forest:
 
 ```{r data-sketch, eval=FALSE}
@@ -263,13 +259,13 @@ If you need a selection, each step above is a lever:
 # Summaries from precompute_varpro_rare.R. If the file is missing, the script
 # runs one small replicate at one setting, so the check stays fast.
 .cand <- c("varpro_rare_precomputed.rds",
-           file.path("vignettes", "varpro_rare_precomputed.rds"))
+           file.path("vignettes", "articles", "varpro_rare_precomputed.rds"))
 .hit <- .cand[file.exists(.cand)]
 if (length(.hit)) {
   vr <- readRDS(.hit[[1]])
 } else {
   .scr <- c("precompute_varpro_rare.R",
-            file.path("vignettes", "precompute_varpro_rare.R"))
+            file.path("vignettes", "articles", "precompute_varpro_rare.R"))
   .varpro_rare_fallback <- TRUE
   .env <- new.env()
   sys.source(.scr[file.exists(.scr)][[1]], envir = .env)
@@ -316,7 +312,7 @@ them carry signal:
 - `x4`, continuous, correlated 0.7 with the noise variable `n1`.
 
 The other 24 are noise, in correlated blocks of four, and four of them are
-binary. The simulation is in `vignettes/precompute_varpro_rare.R`. We fitted
+binary. The simulation is in `vignettes/articles/precompute_varpro_rare.R`. We fitted
 each data set on varPro's defaults and with every variable offered, at three
 settings of the forest that builds the rules:
 

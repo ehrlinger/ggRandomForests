@@ -7,17 +7,17 @@ test_that("the precomputed RHF vignette bundle satisfies its artifact contract",
   )
   is_source_root <- vapply(candidate_roots, function(root) {
     file.exists(file.path(root, "DESCRIPTION")) &&
-      dir.exists(file.path(root, "vignettes"))
+      dir.exists(file.path(root, "vignettes", "articles"))
   }, logical(1))
   source_roots <- candidate_roots[is_source_root]
   if (!length(source_roots)) {
     skip(paste(
-      "Source-only RHF vignette artifact is unavailable in",
-      "installed-package tests"
+      "Source-only RHF article artifact is unavailable in",
+      "installed-package tests and in the built tarball"
     ))
   }
-  path <- file.path(source_roots[[1L]], "vignettes", "rhf_precomputed.rds")
-  expect_true(file.exists(path), info = "Missing vignettes/rhf_precomputed.rds")
+  path <- file.path(source_roots[[1L]], "vignettes", "articles", "rhf_precomputed.rds")
+  expect_true(file.exists(path), info = "Missing vignettes/articles/rhf_precomputed.rds")
   if (!file.exists(path)) {
     return(invisible())
   }

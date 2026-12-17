@@ -444,7 +444,8 @@ The spread across cases is not a confidence interval. It shows how much
 cases differ under one fitted forest; varPro's is narrower still because
 \code{partialpro()} gives every case the cohort-mean intercept. To see
 how uncertain the curve is, refit on subsamples. The
-\code{varpro-small-data} vignette shows both.
+\href{https://ehrlinger.github.io/ggRandomForests/articles/varpro-small-data.html}{varPro on small or sparse
+data} article shows both.
 }
 
 \examples{

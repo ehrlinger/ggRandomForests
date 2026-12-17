@@ -5,9 +5,9 @@
 # randomForestSRC grow during R CMD check (the gcc-UBSAN report in rfsrcGrow).
 #
 # Run from the package root after changing any fit below:
-#   Rscript vignettes/precompute_varpro_small.R
+#   Rscript vignettes/articles/precompute_varpro_small.R
 #
-# Produces vignettes/varpro_small_precomputed.rds. If that file is missing,
+# Produces vignettes/articles/varpro_small_precomputed.rds. If that file is missing,
 # the vignette sources this script (without saving) and computes live.
 
 suppressMessages({
@@ -138,6 +138,6 @@ varpro_small_objects <- list(
 ## The vignette's live fallback sources this file with .varpro_small_no_save
 ## set, to get the objects without writing the .rds.
 if (!exists(".varpro_small_no_save")) {
-  saveRDS(varpro_small_objects, file.path("vignettes", "varpro_small_precomputed.rds"),
+  saveRDS(varpro_small_objects, file.path("vignettes", "articles", "varpro_small_precomputed.rds"),
           compress = "xz")
 }

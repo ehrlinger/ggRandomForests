@@ -2,7 +2,7 @@ Package: ggRandomForests
 Type: Package
 Title: Visually Exploring Random Forests
 Version: 4.1.0
-Date: 2026-12-16
+Date: 2026-12-17
 Authors@R: person("John", "Ehrlinger",
   role = c("aut", "cre", "cph"),
   email = "john.ehrlinger@gmail.com",
@@ -58,5 +58,5 @@ Suggests:
 VignetteBuilder: quarto
 SystemRequirements: Quarto command line tool
     (<https://github.com/quarto-dev/quarto-cli>)
-Config/roxygen2/version: 8.1.0
+Config/roxygen2/version: 8.1.1
 Roxygen: list(markdown = TRUE)

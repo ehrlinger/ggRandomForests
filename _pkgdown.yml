@@ -182,12 +182,12 @@ articles:
   - title: "Tutorials"
     contents:
       - ggRandomForests-survival
-      - rhf
+      - articles/rhf
       - ggRandomForests-regression
       - ggRandomForests-classification
       - explainability
       - varpro
-      - varpro-small-data
+      - articles/varpro-small-data
       - uvarpro
 
 news:

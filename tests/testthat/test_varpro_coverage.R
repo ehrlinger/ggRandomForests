@@ -3,6 +3,11 @@
 # guided (default split weights, which cut the noise before rule-building)
 # and unguided (every term eligible, so some noise is tested).
 
+# Whole file skipped on CRAN: CRAN declined 4.1.0 at the incoming pretest
+# for an overall check time over ten minutes. varpro_coverage() is still exercised on CRAN by test_gg_varpro.R
+# (the noise bar matches varpro_coverage() on the same rules).
+skip_on_cran()
+
 .coverage_fits <- function() {
   if (is.null(.varpro_cache$cov)) {
     if (!requireNamespace("varPro", quietly = TRUE)) testthat::skip("varPro not installed")

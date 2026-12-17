@@ -11,6 +11,11 @@
 # the post-mapping data frame, so a zero-row result here means the figure
 # would render empty.
 
+# Whole file skipped on CRAN: CRAN declined 4.1.0 at the incoming pretest
+# for an overall check time over ten minutes. gg_error, gg_rfsrc, gg_roc, gg_variable, gg_vimp and gg_partial_rfsrc
+# are still exercised on CRAN by their own test files.
+skip_on_cran()
+
 Surv <- survival::Surv  # nolint: object_name_linter
 
 # Helper: number of rows ggplot2 would actually render for a given layer.
