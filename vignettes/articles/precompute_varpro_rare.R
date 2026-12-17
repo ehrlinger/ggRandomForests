@@ -8,9 +8,9 @@
 #
 # Run from the package root (about an hour on one core; the large size is
 # most of it):
-#   Rscript vignettes/precompute_varpro_rare.R
+#   Rscript vignettes/articles/precompute_varpro_rare.R
 #
-# Produces vignettes/varpro_rare_precomputed.rds. If that file is missing, the
+# Produces vignettes/articles/varpro_rare_precomputed.rds. If that file is missing, the
 # vignette sources this script with .varpro_rare_fallback set, which runs one
 # small-size replicate at one setting only, so the check stays fast.
 
@@ -131,6 +131,6 @@ varpro_rare_objects <- list(
 )
 if (!fallback) {
   saveRDS(varpro_rare_objects,
-          file.path("vignettes", "varpro_rare_precomputed.rds"),
+          file.path("vignettes", "articles", "varpro_rare_precomputed.rds"),
           compress = "xz")
 }

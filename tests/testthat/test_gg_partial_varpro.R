@@ -1,6 +1,12 @@
 # Tests for gg_partial_varpro (Phase 1: A-path extractor)
 # C-path tests are in Task 6.
 
+# Whole file skipped on CRAN: CRAN declined 4.1.0 at the incoming pretest
+# for an overall check time over ten minutes. gg_partial_varpro() and its
+# plot() method are still exercised on CRAN by
+# test_gg_partial_varpro_cat_labels.R.
+skip_on_cran()
+
 ## ── Helper: mock partialpro data ────────────────────────────────────────────
 make_mock_vpro_data <- function(n_obs = 30, n_pts = 15) {
   set.seed(42)

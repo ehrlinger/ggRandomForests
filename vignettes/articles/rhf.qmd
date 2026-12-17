@@ -10,16 +10,12 @@ format:
     toc-depth: 3
     html-math-method: mathjax
     code-fold: false
-bibliography: ggRandomForests.bib
-vignette: >
-  %\VignetteIndexEntry{Random Hazard Forests with ggRandomForests}
-  %\VignetteEngine{quarto::html}
-  %\VignetteEncoding{UTF-8}
+bibliography: ../ggRandomForests.bib
 ---
 
 ```{r setup, include=FALSE}
 # vignette dir under R CMD check, package root under an interactive knit
-.fo <- c("_fig_optim.R", file.path("vignettes", "_fig_optim.R"))
+.fo <- c(file.path("..", "_fig_optim.R"), file.path("vignettes", "_fig_optim.R"))
 if (any(file.exists(.fo))) source(.fo[file.exists(.fo)][1])
 knitr::opts_chunk$set(
   fig.align = "center",
@@ -84,7 +80,7 @@ if (.has_rhf_extractor) {
 
 .bundle_paths <- c(
   "rhf_precomputed.rds",
-  file.path("vignettes", "rhf_precomputed.rds")
+  file.path("vignettes", "articles", "rhf_precomputed.rds")
 )
 bundle <- NULL
 for (.bundle_path in .bundle_paths[file.exists(.bundle_paths)]) {
@@ -101,7 +97,7 @@ if (is.null(bundle)) {
   stop(
     paste(
       "The RHF vignette needs a valid precomputed bundle.",
-      "Run vignettes/precompute_rhf.R from the package root."
+      "Run vignettes/articles/precompute_rhf.R from the package root."
     )
   )
 }
@@ -118,7 +114,7 @@ This vignette uses simulated counting-process data to show how
 **ggRandomForests** reads an RHF fit. We first make the time-dependent data
 structure explicit, then extract case-specific hazard and cumulative hazard
 curves. The fitting, performance, importance, and tuning work has already been
-run by `vignettes/precompute_rhf.R`. The article evaluates only the inexpensive
+run by `vignettes/articles/precompute_rhf.R`. The article evaluates only the inexpensive
 **ggRandomForests** extraction and plotting steps.
 
 ## What changes with counting-process data?
@@ -187,7 +183,7 @@ knitr::kable(data_summary, col.names = c("Measure", "Value"))
 The preparation below is shown but not evaluated while the vignette renders.
 These are the fixed calls used to create the saved bundle. Keeping the
 upstream objects in `rhf_precomputed.rds` makes CRAN builds predictable, while
-`vignettes/precompute_rhf.R` lets you reproduce the bundle from the same public
+`vignettes/articles/precompute_rhf.R` lets you reproduce the bundle from the same public
 simulation whenever you want to rerun the longer calculations.
 
 ```{r preparation, eval=FALSE}
@@ -536,7 +532,7 @@ knitr::kable(
 )
 ```
 
-Run `Rscript vignettes/precompute_rhf.R` from the package root to regenerate
+Run `Rscript vignettes/articles/precompute_rhf.R` from the package root to regenerate
 all ten bundle components. That script repeats the sole longitudinal
 simulation and uses `bundle$seed` and the settings shown earlier. The exact
 numerical result can still change when the recorded package versions change.

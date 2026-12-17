@@ -111,8 +111,8 @@
 #'   or OOB iAUC.
 #' }
 #'
-#' See \code{vignette("rhf", package = "ggRandomForests")} for a longitudinal
-#' workflow that uses all four RHF families.
+#' See the \href{https://ehrlinger.github.io/ggRandomForests/articles/rhf.html}{RHF article} for a
+#' longitudinal workflow that uses all four RHF families.
 #'
 #' \pkg{varPro} is a required dependency (\code{Imports}), so the varPro
 #' families are always available. \pkg{randomForestRHF} and \pkg{kernelshap}

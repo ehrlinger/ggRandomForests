@@ -211,9 +211,31 @@ explaining all 150 flowers takes about two seconds, so there is no need for
 the random-sample workaround the regression vignette uses on the larger,
 higher-dimensional Boston housing data.
 
-```{r shap-fit}
+```{r shap-fit, eval=FALSE}
 set.seed(43)
 gg_shp <- gg_shap(rfsrc_iris, bg_n = 30, which.class = 3)
+```
+
+```{r shap-fit-run, include=FALSE}
+# The chunk above is what this one runs. Its result is precomputed by
+# precompute_classification.R to keep the R CMD check vignette rebuild fast,
+# and used only when the bundle was made from this same forest (equal OOB
+# predictions). Otherwise SHAP is computed live. The bundle carries the RNG
+# state after the live call, so later chunks see the same stream either way.
+.cp <- tryCatch({
+  .cand <- c("classification_precomputed.rds",
+             file.path("vignettes", "classification_precomputed.rds"))
+  .hit <- .cand[file.exists(.cand)]
+  if (length(.hit)) readRDS(.hit[[1]]) else NULL
+}, error = function(e) NULL)
+if (!is.null(.cp) &&
+      isTRUE(all.equal(.cp$oob, rfsrc_iris$predicted.oob))) {
+  gg_shp <- .cp$gg_shp
+  assign(".Random.seed", .cp$seed, envir = globalenv()) # nolint: object_name_linter
+} else {
+  set.seed(43)
+  gg_shp <- gg_shap(rfsrc_iris, bg_n = 30, which.class = 3)
+}
 ```
 
 ## SHAP importance

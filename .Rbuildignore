@@ -57,6 +57,8 @@ framed.sty
 ^\.positai$
 ^\.superpowers$
 ^vignettes/.*_cache$
+# pkgdown-only articles: rendered for the website, kept off the CRAN build
+^vignettes/articles$
 # Quarto render artefacts (freeze cache + rendered html/files) — never ship
 ^vignettes/\.quarto$
 ^vignettes/.*_files$

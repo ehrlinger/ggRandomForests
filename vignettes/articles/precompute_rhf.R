@@ -1,7 +1,7 @@
 # Precompute the randomForestRHF objects used by the RHF vignette.
 #
 # Run from the package root:
-#   Rscript vignettes/precompute_rhf.R
+#   Rscript vignettes/articles/precompute_rhf.R
 
 suppressPackageStartupMessages(library(survival))
 
@@ -9,7 +9,7 @@ if (!requireNamespace("randomForestRHF", quietly = TRUE)) {
   stop("Install 'randomForestRHF' to prepare the RHF vignette bundle.")
 }
 
-artifact_path <- file.path("vignettes", "rhf_precomputed.rds")
+artifact_path <- file.path("vignettes", "articles", "rhf_precomputed.rds")
 seed <- 20260825L
 set.seed(seed)
 sim <- randomForestRHF::hazard.simulation(1)
