@@ -90,8 +90,39 @@ fit. Two of them rest on the same `get.beta.entropy()` matrix, which is the only
 part worth caching, so we compute it once and pass it to both rather than paying
 for it twice:
 
-```{r beta_fit}
+```{r beta_fit, eval=FALSE}
 beta_fit <- varPro::get.beta.entropy(u)
+```
+
+```{r beta_fit-run, include=FALSE, cache=FALSE}
+# The chunk above is what this one runs. Its result, and the gg_udependent()
+# result the udep chunk below draws, are precomputed by precompute_uvarpro.R
+# to keep the R CMD check vignette rebuild fast. They are used only when the
+# bundle was made from this same fit (equal rule tables); otherwise both are
+# computed live. The bundle carries the RNG state after each live call, so
+# later chunks see the same stream either way.
+.up <- tryCatch({
+  .cand <- c("uvarpro_precomputed.rds",
+             file.path("vignettes", "uvarpro_precomputed.rds"))
+  .hit <- .cand[file.exists(.cand)]
+  if (length(.hit)) readRDS(.hit[[1]]) else NULL
+}, error = function(e) NULL)
+if (!is.null(.up) && isTRUE(all.equal(.up$results, u$results))) {
+  beta_fit <- .up$beta_fit
+  assign(".Random.seed", .up$seed_beta, envir = globalenv()) # nolint: object_name_linter
+  # Answer the udep chunk's gg_udependent(u) from the bundle, so that chunk
+  # shows its real code; any other call goes to the package function.
+  # Removed straight after the udep chunk.
+  gg_udependent <- function(object, ...) {
+    if (identical(object, u) && ...length() == 0L) {
+      assign(".Random.seed", .up$seed_udep, envir = globalenv()) # nolint: object_name_linter
+      return(.up$udep)
+    }
+    ggRandomForests::gg_udependent(object, ...)
+  }
+} else {
+  beta_fit <- varPro::get.beta.entropy(u)
+}
 ```
 
 ## What depends on what: `gg_udependent()`
@@ -103,6 +134,10 @@ than `Imports`, so install it if you want this view.
 
 ```{r udep, eval = requireNamespace("ggraph", quietly = TRUE)}
 plot(gg_udependent(u))
+```
+
+```{r udep-done, include=FALSE, cache=FALSE}
+if (exists("gg_udependent", inherits = FALSE)) rm(gg_udependent)
 ```
 
 Clusters of mutually connected variables are worth a second look. Because the
