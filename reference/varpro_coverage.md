@@ -172,14 +172,14 @@ if (requireNamespace("varPro", quietly = TRUE)) {
 }
 #> Warning: no noise variable was tested (scored in at least trim of the trees, and in at least one), so the noise check is empty: noise_cut is 0 and every tested row is selected.
 #>        term variable eligible n_trees coverage n_rules         z tested noise
-#> 1       cyl      cyl     TRUE      34     0.68      76 2.1340570   TRUE FALSE
-#> 2        wt       wt     TRUE      21     0.42      45 1.1147927   TRUE FALSE
-#> 3      disp     disp     TRUE       9     0.18      18 0.3278258   TRUE FALSE
-#> 4        hp       hp     TRUE       7     0.14      14 0.2808964   TRUE FALSE
+#> 1       cyl      cyl     TRUE      24     0.48      50 1.4781735   TRUE FALSE
+#> 2        hp       hp     TRUE      19     0.38      39 0.9185155   TRUE FALSE
+#> 3        wt       wt     TRUE      17     0.34      36 0.7959587   TRUE FALSE
+#> 4      disp     disp     TRUE       7     0.14      14 0.2050859   TRUE FALSE
 #> 5      drat     drat     TRUE       0     0.00       0        NA  FALSE FALSE
 #> 6      qsec     qsec     TRUE       0     0.00       0        NA  FALSE FALSE
 #> 7        vs       vs     TRUE       0     0.00       0        NA  FALSE FALSE
-#> 8        am       am    FALSE       0     0.00       0        NA  FALSE FALSE
+#> 8        am       am     TRUE       0     0.00       0        NA  FALSE FALSE
 #> 9      gear     gear     TRUE       0     0.00       0        NA  FALSE FALSE
 #> 10     carb     carb     TRUE       0     0.00       0        NA  FALSE FALSE
 #> 11 noise_wt noise_wt    FALSE       0     0.00       0        NA  FALSE  TRUE
