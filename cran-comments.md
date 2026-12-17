@@ -24,18 +24,18 @@ to 15s) barely moved: the slow tests were mostly a Windows cost.
 
 On win-builder the raw times swing with machine load. The R code check,
 which this resubmission does not change, took 24s on R-release one day and
-39s the next. So I compare each step with that one:
+39s the next. So I compare each step with that one, first submission
+(2026-12-16) against this one (2026-12-17):
 
-| Step, as a multiple of `R code for possible problems` | R-release 12-16 | R-release 12-17 | R-oldrelease 12-16 | R-oldrelease 12-17 |
-|---|---|---|---|---|
-| re-building vignette outputs | 6.2x | 3.1x | 5.3x | 3.3x |
-| tests | 3.2x | 2.4x | 2.8x | 2.5x |
+| Step, as a multiple of `R code for possible problems` | R-devel | R-release | R-oldrelease |
+|---|---|---|---|
+| re-building vignette outputs | 5.7x to 2.9x | 6.2x to 3.1x | 5.3x to 3.3x |
+| tests | 2.7x to 2.3x | 3.2x to 2.4x | 2.8x to 2.5x |
 
-The vignette step roughly halves, and the tests drop by a tenth to a
-quarter. The whole check on 2026-12-17 took 472s on R-release and 369s on
-R-oldrelease.
-
-TODO (R-devel): add the 2026-12-17 R-devel check time and step timings.
+The R-devel build moved from r91103 to r91107 between the two runs. The
+vignette step roughly halves on all three, and the tests drop by a tenth to
+a quarter. The whole check on 2026-12-17 took 477s on R-devel, 472s on
+R-release and 369s on R-oldrelease.
 
 ### Why this follows 4.0.0 so closely
 
@@ -94,31 +94,27 @@ No exported function, argument or returned class is removed.
   coverage and the pkgdown build, on the release pull request: all pass.
 * **Reverse-dependency check:** 0 reverse dependencies on CRAN.
 
-**win-builder:** x86_64-w64-mingw32, Windows Server 2022, run on 2026-12-17
-on a tarball built from the same sources as the local check. R-release and
-R-oldrelease each return **Status: 1 NOTE**, the incoming-feasibility NOTE
-below, with no ERRORs or WARNINGs. `checking for hidden files and
-directories` is OK on both. The 2026-12-16 columns are the first submission,
-for comparison.
+**win-builder:** x86_64-w64-mingw32, Windows Server 2022, all three branches
+run on 2026-12-17 on a tarball built from the same sources as the local
+check. Each returns **Status: 1 NOTE**, the incoming-feasibility NOTE below,
+with no ERRORs or WARNINGs. `checking for hidden files and directories` is
+OK on all three.
 
-| Step | R-release 12-16 | R-release 12-17 | R-oldrelease 12-16 | R-oldrelease 12-17 |
-|---|---|---|---|---|
-| CRAN incoming feasibility | 12s | 15s | 22s | 16s |
-| R code for possible problems | 24s | 39s | 59s | 30s |
-| examples | 39s | 51s | 80s | 43s |
-| tests | 77s | 94s | 165s | 74s |
-| re-building vignette outputs | 148s | 121s | 312s | 99s |
-| PDF version of manual | 16s | 25s | 24s | 15s |
-| HTML version of manual | 22s | 28s | 22s | 20s |
-| **timed steps** | **338s** | **373s** | **684s** | **297s** |
-| check time | | 472s | | 369s |
-| install time | | 25s | | 19s |
+| Step | R-devel (r91107) | R-release (4.6.2) | R-oldrelease (4.5.3) |
+|---|---|---|---|
+| CRAN incoming feasibility | 14s | 15s | 16s |
+| R code for possible problems | 44s | 39s | 30s |
+| examples | 53s | 51s | 43s |
+| tests | 99s | 94s | 74s |
+| re-building vignette outputs | 128s | 121s | 99s |
+| PDF version of manual | 25s | 25s | 15s |
+| HTML version of manual | | 28s | 20s |
+| **timed steps** | **363s** | **373s** | **297s** |
+| check time | 477s | 472s | 369s |
+| install time | 25s | 25s | 19s |
 
-Check and install times come from the win-builder emails; I don't have them
-for the first submission. R-release 4.6.2, R-oldrelease 4.5.3.
-
-TODO (R-devel): add the 2026-12-17 R-devel run (version, Status, step
-timings, check time).
+A blank cell is a step `00check.log` did not time. Check and install times
+come from the win-builder emails.
 
 ### NOTE disposition
 
