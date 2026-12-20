@@ -24,7 +24,9 @@ curve. Defaults to \code{TRUE}. Has no effect on an object without the
 \value{
 A \code{ggplot} (or \code{patchwork}) object.  When both continuous
 and categorical variables are present the two panels are combined
-vertically via \code{patchwork::wrap_plots()}.
+vertically via \code{patchwork::wrap_plots()}, the continuous panel
+taking three quarters of the height.  The categorical boxes draw no
+outlier points.
 }
 \description{
 Renders the partial dependence curves from \code{\link{gg_partial_rfsrc}}

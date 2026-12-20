@@ -37,7 +37,7 @@ data(iris)
 
 set.seed(42)
 rfsrc_iris <- randomForestSRC::rfsrc(Species ~ ., data = iris,
-                                     ntree = 100, importance = "permute",
+                                     ntree = 100, importance = "anti",
                                      err.block = 5)
 
 set.seed(43)

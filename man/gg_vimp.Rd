@@ -11,7 +11,8 @@ gg_vimp(object, nvar, ...)
 }
 \arguments{
 \item{object}{A \code{\link[randomForestSRC]{rfsrc}} object, the output from
-\code{\link[randomForestSRC]{vimp}}, or a fitted
+\code{\link[randomForestSRC]{vimp}} or
+\code{\link[randomForestSRC]{subsample}}, or a fitted
 \code{\link[randomForest]{randomForest}}.}
 
 \item{nvar}{Number of variables to include in the output.}
@@ -35,6 +36,16 @@ names the VIMP method (for example \code{"anti"} or \code{"permute"}).
 It is \code{NULL} for a \code{randomForest} fit and for an \code{rfsrc}
 fit grown with \code{forest = FALSE} (the method is read from
 \code{object$forest$importance}).
+
+For a \code{\link[randomForestSRC]{subsample}} result the frame also has
+columns \code{se}, \code{lower} and \code{upper}: the delete-d
+jackknife standard error of each VIMP (Ishwaran and Lu, 2019), from
+\code{extract.subsample(object, standardize = FALSE)$se.jk.Z}, and the
+VIMP plus or minus \code{qnorm(0.975)} of them, a nominal 95\\%
+interval.  The VIMP itself is the full forest's, unchanged.
+\code{randomForestSRC} gives the standard error for the overall measure
+only, so a classification forest's class-wise sets carry \code{NA}
+there.  \code{\link{plot.gg_vimp}} draws the interval as an error bar.
 }
 \description{
 \code{gg_vimp} extracts the variable importance (VIMP) information from a
@@ -231,10 +242,23 @@ plot(gg_dta)
 gg_dta <- gg_vimp(rfsrc_pbc, nvar = 10)
 plot(gg_dta)
 
+\donttest{
+## VIMP with 95\% delete-d jackknife intervals from subsample()
+rfsrc_airq <- randomForestSRC::rfsrc(Ozone ~ ., na.omit(airquality),
+                                     ntree = 50, importance = TRUE)
+smp_airq <- randomForestSRC::subsample(rfsrc_airq, B = 25,
+                                       verbose = FALSE)
+plot(gg_vimp(smp_airq))
+}
+
 }
 \references{
 Ishwaran H. (2007). Variable importance in binary regression trees and
 forests, \emph{Electronic J. Statist.}, 1:519-537.
+
+Ishwaran H. and Lu M. (2019). Standard errors and confidence intervals for
+variable importance in random forest regression, classification, and
+survival. \emph{Statistics in Medicine}, 38:558-582.
 }
 \seealso{
 \code{\link{plot.gg_vimp}} \code{\link[randomForestSRC]{rfsrc}}

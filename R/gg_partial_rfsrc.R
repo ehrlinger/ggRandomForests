@@ -128,9 +128,10 @@
 #' for a survival forest and within class for a classification forest. Every
 #' subsample forest keeps the full forest's settings, and its partial
 #' dependence is evaluated on the full forest's grid, at the same time
-#' horizons. The standard error at each grid point is the delete-d jackknife
-#' estimate of Ishwaran and Lu (2019), the one \code{subsample()} reports for
-#' variable importance,
+#' horizons. The standard error at each grid point is a subsampling estimate,
+#' scaled by the subsample fraction and centered at the full forest: the
+#' estimate \code{subsample()} reports for variable importance as
+#' \code{se.jk.Z}, which Ishwaran and Lu (2019) call a delete-d jackknife,
 #' \deqn{SE = \sqrt{\frac{r}{B} \sum_b (\hat{f}_b(x) - \hat{f}(x))^2},}{SE
 #'   = sqrt(r / B * sum_b (f_b(x) - f(x))^2),}
 #' where \eqn{r} is \code{subratio}, \eqn{\hat{f}} the full forest's curve
@@ -141,10 +142,15 @@
 #' it describes the uncertainty at each value of the variable on its own, and
 #' the whole curve lies inside it less often than that. It describes the
 #' forest's partial dependence estimate, not the true effect of the variable.
-#' Because the standard error is centered on the full forest, the band also
-#' carries any systematic difference between the smaller subsample forests and
-#' the full one, so it errs wide rather than narrow; no coverage guarantee has
-#' been established for partial dependence.
+#' Two effects pull its width in opposite directions. The textbook delete-d
+#' jackknife scales by \eqn{m/(n - m)}, about 0.58 at the default
+#' \code{subratio}, not by \eqn{r = m/n}, about 0.37, so before centering
+#' this standard error is about 0.8 of that one. Centering at the full forest
+#' adds the squared difference between the subsample forests' mean curve and
+#' the full curve, and part of that difference is bias: forests grown on
+#' fewer observations give smoother curves. Whether the two cancel has not
+#' been checked; no coverage guarantee has been established for partial
+#' dependence.
 #'
 #' The cost is about \code{B * subratio} fits of the full forest, plus one
 #' \code{partial.rfsrc()} call per variable per subsample. Bands are drawn for

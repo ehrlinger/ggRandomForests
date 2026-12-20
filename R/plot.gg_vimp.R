@@ -24,11 +24,19 @@
 #' are sorted in descending order of importance so the most influential
 #' variables appear at the top.
 #'
-#' Bars are colored by the \code{positive} flag: a bar at or below zero
-#' (non-positive VIMP) is color-coded differently to flag predictors that
-#' \emph{hurt} OOB accuracy when their signal is removed, usually a sign of
-#' collinearity or a very noisy variable.  In a well-behaved forest most bars
-#' are positive; the color distinction matters when a handful are not.
+#' Bars are colored by the \code{positive} flag: blue (\code{"steelblue"})
+#' for positive VIMP and red (\code{"firebrick"}) for VIMP at or below zero,
+#' which flags predictors that \emph{hurt} OOB accuracy when their signal is
+#' removed, usually a sign of collinearity or a very noisy variable.  In a
+#' well-behaved forest most bars are positive; the legend is drawn only when
+#' both signs are present.  Add your own \code{scale_fill_manual()} (with
+#' \code{aesthetics = c("fill", "colour")}) to change the colors.
+#'
+#' When \code{x} carries \code{lower} and \code{upper} columns, as
+#' \code{\link{gg_vimp}} returns for a
+#' \code{\link[randomForestSRC]{subsample}} result, each bar gets an error
+#' bar for its 95\% delete-d jackknife interval.  With \code{relative = TRUE}
+#' the interval is scaled with the bar.
 #'
 #' @param x \code{\link{gg_vimp}} object created from a
 #' \code{\link[randomForestSRC]{rfsrc}} object
@@ -118,6 +126,9 @@ plot.gg_vimp <- function(x, relative = FALSE, lbls, labels = NULL, ...) {
       if (top_v == 0) 1 else top_v
     })
     gg_dta$rel_vimp <- gg_dta[[msr]] / unname(top[grp])
+    # Any jackknife interval scales with its bar.
+    ci_cols <- intersect(c("lower", "upper"), colnames(gg_dta))
+    gg_dta[ci_cols] <- lapply(gg_dta[ci_cols], `/`, unname(top[grp]))
     msr <- "rel_vimp"
   }
 
@@ -141,9 +152,9 @@ plot.gg_vimp <- function(x, relative = FALSE, lbls, labels = NULL, ...) {
   # (rather than hollow outlines) and ensures the function-level
   # `labs(fill = ..., color = ...)` below applies cleanly. When `positive` has
   # only one level (all VIMPs positive, the common case for well-behaved
-  # forests), the bars simply render in a single color and ggplot collapses
-  # the fill+color legend into a one-row legend; when both signs are present,
-  # the two-row legend distinguishes positive from negative VIMP.
+  # forests), the bars simply render in a single color and the legend is
+  # dropped below; when both signs are present, the two-row legend
+  # distinguishes positive from negative VIMP.
   #
   # Both aesthetics share the same legend title ("VIMP > 0") so ggplot
   # collapses what would otherwise be two legends -- one for fill and one
@@ -160,6 +171,8 @@ plot.gg_vimp <- function(x, relative = FALSE, lbls, labels = NULL, ...) {
       stat = "identity",
       width = .5,
     )
+  gg_plt <- gg_plt + .vimp_interval_layer(gg_dta) + .vimp_sign_scale(gg_dta)
+
   # Set both legends' titles to the same string so ggplot merges them.
   # Users can override with their own labs() call after the fact.
   gg_plt <- gg_plt +
@@ -201,4 +214,30 @@ plot.gg_vimp <- function(x, relative = FALSE, lbls, labels = NULL, ...) {
   }
 
   return(gg_plt)
+}
+
+# 95% delete-d jackknife intervals, present when gg_vimp() read a subsample()
+# result. Class-wise sets have no interval (NA) and get no bar.
+.vimp_interval_layer <- function(gg_dta) {
+  if (!all(c("lower", "upper") %in% colnames(gg_dta)) ||
+      all(is.na(gg_dta$lower))) {
+    return(NULL)
+  }
+  ggplot2::geom_errorbar(
+    ggplot2::aes(x = .data$vars, ymin = .data$lower, ymax = .data$upper),
+    data = gg_dta[!is.na(gg_dta$lower), , drop = FALSE],
+    width = 0.3,
+    color = "grey30"
+  )
+}
+
+# Blue for positive VIMP, red for zero or negative. A one-entry legend says
+# nothing, so it is drawn only when both signs are present.
+.vimp_sign_scale <- function(gg_dta) {
+  both_signs <- length(unique(stats::na.omit(gg_dta$positive))) > 1
+  ggplot2::scale_fill_manual(
+    values = c("TRUE" = "steelblue", "FALSE" = "firebrick"),
+    aesthetics = c("fill", "colour"),
+    guide = if (both_signs) "legend" else "none"
+  )
 }

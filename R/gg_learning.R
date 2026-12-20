@@ -77,10 +77,16 @@
 #' any two at 0.75 share about three quarters of each other's. Between-replicate
 #' agreement there overstates the stability a fresh cohort of that size would
 #' show, so fractions above 0.5 and below 1 are flagged `optimistic`. Use the
-#' double bootstrap for the full-cohort point. OOB error from a forest grown on
-#' fewer than about 50 events is pessimistic and noisy, so those fractions are
-#' flagged `low_events`. The curve covers cohort sizes up to the one observed;
-#' it does not extrapolate.
+#' double bootstrap for the full-cohort point, but do not read it as the next
+#' step of the subsample curve: two bootstrap samples of the cohort share about
+#' 63 percent of each other's distinct cases, more than two half-samples
+#' share, which pushes agreement up, while each holds only about 63 percent of
+#' the cohort's distinct cases, which pushes it down. The net direction is
+#' unknown. OOB error from a forest grown on fewer than about 50 events rests
+#' on few comparable pairs and small risk sets, so it is noisy, and it can sit
+#' above or below its large-sample value; those fractions are flagged
+#' `low_events`. The curve covers cohort sizes up to the one observed; it does
+#' not extrapolate.
 #'
 #' Provenance is stored in the `provenance` attribute: `family`, `n` and
 #' `events` of the full cohort, `ntree`, `top_k`, `min_events`, `fractions`,

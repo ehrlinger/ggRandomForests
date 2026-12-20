@@ -148,7 +148,7 @@ detects the regression family from the continuous response.
 ```{r rfsrc-fit}
 set.seed(42)
 rfsrc_Boston <- rfsrc(medv ~ ., data = Boston, # nolint: object_name_linter
-                      ntree = 100, importance = "permute",
+                      ntree = 100, importance = "anti",
                       err.block = 5)
 rfsrc_Boston
 ```
@@ -160,10 +160,7 @@ stopping at a minimum terminal node size of `r rfsrc_Boston$nodesize`.
 ## OOB error convergence
 
 ```{r error-plot, fig.height=4, fig.cap="OOB mean squared error vs. number of trees."}
-gg_e <- gg_error(rfsrc_Boston)
-gg_e <- gg_e |> filter(!is.na(error))
-class(gg_e) <- c("gg_error", class(gg_e))
-plot(gg_e)
+plot(gg_error(rfsrc_Boston))
 ```
 
 The error falls steeply over the first 20 trees and changes little after that,
@@ -184,10 +181,19 @@ check; we are more interested in the *why* behind these predictions.
 ## Variable importance (VIMP)
 
 VIMP, computed by [randomForestSRC](https://www.randomforestsrc.org), measures
-the increase in OOB prediction error when a variable's values are randomly
-permuted across the out-of-bag observations [@Breiman:2001]. Permutation severs
-the variable's link to the response on purpose: if breaking that link hurts
-accuracy, the variable is carrying real signal. Large positive values mean the
+the increase in OOB prediction error when a variable's link to the response is
+broken on purpose. The forest here stores anti-split VIMP, the method `randomForestSRC` uses for `importance = TRUE`
+and for `vimp()`. Where a tree splits on the variable, anti-split VIMP sends
+each out-of-bag case down the opposite branch from the one its value picks,
+and the rise in OOB error is the variable's score. Permutation VIMP
+(`importance = "permute"`) shuffles the variable's values among the OOB cases
+instead [@Breiman:2001]. Anti-split VIMP is faster, and the two usually rank
+variables alike; the
+`randomForestSRC` documentation notes that anti-split VIMP may be less
+accurate for highly imbalanced classification, where permutation is the
+better choice. Every vignette in this package uses anti-split VIMP, so their
+rankings can be compared.
+If breaking the link hurts accuracy, the variable is carrying real signal. Large positive values mean the
 variable is essential; negative values suggest it is no more informative than
 noise.
 
@@ -199,7 +205,7 @@ plot(gg_vimp(rfsrc_Boston), labels = st_labs)
 VIMP values are positive, so every predictor contributes at least
 marginally.
 
-The permutation approach contrasts with varPro release-rule importance
+VIMP contrasts with varPro release-rule importance
 [@Lu2024varpro], available through `gg_varpro()`. Rather than perturbing data
 synthetically, varPro compares local estimators on the observed data directly.
 Because the two methods measure different things, a variable can rank high under one and low under
@@ -352,7 +358,7 @@ plot(gg_v, xvar = "chas", alpha = 0.4) +
 ```
 
 Most tracts do not border the Charles River, and the predicted value
-distributions largely overlap, consistent with `chas` ranking next to last by
+distributions largely overlap, consistent with `chas` ranking near the bottom by
 both minimal depth and VIMP.
 
 ## Partial dependence

@@ -289,7 +289,7 @@ rfsrc_pbc <- rfsrc(Surv(years, status) ~ .,
                    ntree     = 100,
                    nsplit    = 10,
                    tree.err  = TRUE,
-                   importance = "permute")
+                   importance = "anti")
 ```
 
 The forest grew `r rfsrc_pbc$ntree` trees, splitting on
@@ -359,11 +359,22 @@ examine variable importance (VIMP) and minimal depth.
 
 ## Variable importance (VIMP)
 
-VIMP measures the increase in prediction error when a variable's values are
-randomly permuted across the out-of-bag sample. For survival forests the
+VIMP measures the increase in prediction error when a variable's link to the
+response is broken on purpose. The forest here stores anti-split VIMP, the method `randomForestSRC` uses for `importance = TRUE`
+and for `vimp()`. Where a tree splits on the variable, anti-split VIMP sends
+each out-of-bag case down the opposite branch from the one its value picks,
+and the rise in OOB error is the variable's score. Permutation VIMP
+(`importance = "permute"`) shuffles the variable's values among the OOB cases
+instead [@Breiman:2001]. Anti-split VIMP is faster, and the two usually rank
+variables alike; the
+`randomForestSRC` documentation notes that anti-split VIMP may be less
+accurate for highly imbalanced classification, where permutation is the
+better choice. Every vignette in this package uses anti-split VIMP, so their
+rankings can be compared.
+For survival forests the
 prediction error is the concordance complement (1 − C), where C is Uno's
 inverse-probability-of-censoring weighted concordance by default (`use.uno`),
-so permuting an important variable hurts C and yields a large positive VIMP.
+so breaking the link of an important variable hurts C and yields a large positive VIMP.
 A negative VIMP means the variable is adding noise: the forest would predict better without it.
 See the [randomForestSRC](https://www.randomforestsrc.org) documentation for
 details on the VIMP calculation for censored outcomes [@Ishwaran:2007a].
@@ -376,8 +387,7 @@ plot(gg_vimp(rfsrc_pbc), labels = st_labs) +
 
 Bilirubin dominates. The other variables in the @fleming:1991 proportional
 hazards model (albumin, edema, age, and prothrombin time) all rank in the top
-eight, alongside ascites and copper, which that model did not keep. Stage and
-prothrombin time are effectively tied.
+eight, alongside ascites and copper, which that model did not keep.
 
 ## Minimal depth
 

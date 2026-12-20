@@ -77,7 +77,7 @@ plot(err_df)
 set.seed(99)
 boston <- MASS::Boston
 rf_boston <- randomForest(medv ~ ., data = boston, ntree = 100,
-                          importance = TRUE)
+                          importance = "anti")
 var_df <- ggRandomForests::gg_variable(rf_boston)
 str(var_df[, c("lstat", "yhat")])
 ```
@@ -105,8 +105,19 @@ head(vimp_df)
 plot(vimp_df)
 ```
 
-`gg_vimp()` measures permutation importance: each predictor is permuted in
-turn, and the drop in OOB accuracy gives its score. This contrasts with the
+`gg_vimp()` reports the importance the forest stored, here
+anti-split VIMP, the method `randomForestSRC` uses for `importance = TRUE`
+and for `vimp()`. Where a tree splits on the variable, anti-split VIMP sends
+each out-of-bag case down the opposite branch from the one its value picks,
+and the rise in OOB error is the variable's score. Permutation VIMP
+(`importance = "permute"`) shuffles the variable's values among the OOB cases
+instead [@Breiman:2001]. Anti-split VIMP is faster, and the two usually rank
+variables alike; the
+`randomForestSRC` documentation notes that anti-split VIMP may be less
+accurate for highly imbalanced classification, where permutation is the
+better choice. Every vignette in this package uses anti-split VIMP, so their
+rankings can be compared.
+Both kinds of VIMP contrast with the
 `gg_varpro` family, which uses release-rule importance from the `varPro`
 engine. Variable importance is not always stored on the fitted object. If a
 `randomForest` fit is missing its importance scores, `gg_vimp()` will try to

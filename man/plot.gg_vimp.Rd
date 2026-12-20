@@ -42,11 +42,19 @@ are sorted in descending order of importance so the most influential
 variables appear at the top.
 }
 \details{
-Bars are colored by the \code{positive} flag: a bar at or below zero
-(non-positive VIMP) is color-coded differently to flag predictors that
-\emph{hurt} OOB accuracy when their signal is removed, usually a sign of
-collinearity or a very noisy variable.  In a well-behaved forest most bars
-are positive; the color distinction matters when a handful are not.
+Bars are colored by the \code{positive} flag: blue (\code{"steelblue"})
+for positive VIMP and red (\code{"firebrick"}) for VIMP at or below zero,
+which flags predictors that \emph{hurt} OOB accuracy when their signal is
+removed, usually a sign of collinearity or a very noisy variable.  In a
+well-behaved forest most bars are positive; the legend is drawn only when
+both signs are present.  Add your own \code{scale_fill_manual()} (with
+\code{aesthetics = c("fill", "colour")}) to change the colors.
+
+When \code{x} carries \code{lower} and \code{upper} columns, as
+\code{\link{gg_vimp}} returns for a
+\code{\link[randomForestSRC]{subsample}} result, each bar gets an error
+bar for its 95\\% delete-d jackknife interval.  With \code{relative = TRUE}
+the interval is scaled with the bar.
 }
 \examples{
 ## ------------------------------------------------------------

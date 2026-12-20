@@ -427,6 +427,12 @@ test_that("plot.gg_partial_rfsrc labels mortality in both panels", {
   cat_only$continuous <- cat_only$continuous[0, ]
   expect_equal(plot(cat_only)$labels$y, "Predicted Mortality")
 
+  # Both panels: continuous gets three quarters of the height, and the
+  # categorical boxes draw no outliers.
+  both <- plot(result)
+  expect_equal(both$patches$layout$heights, c(3, 1))
+  expect_false(both[[2]]$layers[[1]]$geom_params$outliers)
+
   # With xvar2.name the panels take the grp branch; the label must follow.
   grouped <- gg_partial_rfsrc(rf, xvar.names = "age", xvar2.name = "trt",
                               partial.type = "mort", n_eval = 6)
@@ -706,4 +712,10 @@ test_that("gg_partial_rfsrc labels factor levels by the model's coding, not newx
   unseen$g <- factor(ifelse(unseen$g == "hi", "mid", "lo"))
   expect_error(gg_partial_rfsrc(rf, xvar.names = "g", newx = unseen),
                "not trained on")
+})
+
+test_that("plot.gg_partial gives continuous panels 3:1 height, no outliers", {
+  gg <- plot(gg_partial(make_mock_partial_data()))
+  expect_equal(gg$patches$layout$heights, c(3, 1))
+  expect_false(gg[[2]]$layers[[1]]$geom_params$outliers)
 })

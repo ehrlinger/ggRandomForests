@@ -40,7 +40,7 @@ Boston$chas <- as.logical(Boston$chas) # nolint: object_name_linter
 
 set.seed(42)
 rfsrc_Boston <- randomForestSRC::rfsrc(medv ~ ., data = Boston, # nolint: object_name_linter
-                                       ntree = 100, importance = "permute",
+                                       ntree = 100, importance = "anti",
                                        err.block = 5)
 
 set.seed(42)

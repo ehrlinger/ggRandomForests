@@ -4,7 +4,7 @@
 \alias{plot.gg_error}
 \title{Plot a \code{\link{gg_error}} object}
 \usage{
-\method{plot}{gg_error}(x, ...)
+\method{plot}{gg_error}(x, min_trees = 1, ...)
 }
 \arguments{
 \item{x}{A \code{\link{gg_error}} object created from either a
@@ -12,6 +12,11 @@
 \code{\link[randomForest]{randomForest}} object.  A raw forest object
 may also be supplied and will be passed through \code{\link{gg_error}}
 automatically before plotting.}
+
+\item{min_trees}{Draw the curve from this number of trees on.  The error
+of the first few trees rests on few out-of-bag cases and swings widely,
+and that swing sets the y-axis; starting at, say, 25 trees shows the
+convergence that matters.  Defaults to \code{1}, the whole curve.}
 
 \item{...}{Extra arguments forwarded to the underlying \code{ggplot2}
 geometry calls (e.g. \code{size}, \code{linetype}).}
@@ -43,6 +48,7 @@ rfsrc_iris <- randomForestSRC::rfsrc(Species ~ ., data = iris,
   forest = TRUE,
   importance = TRUE,
   tree.err = TRUE,
+  block.size = 1,
   save.memory = TRUE)
 
 # Get a data.frame containing error rates
@@ -50,6 +56,8 @@ gg_dta <- gg_error(rfsrc_iris)
 
 # Plot the gg_error object
 plot(gg_dta)
+# Start the curve at 25 trees, past the noisy first few
+plot(gg_dta, min_trees = 25)
 
 ## RandomForest example
 rf_iris <- randomForest::randomForest(Species ~ .,

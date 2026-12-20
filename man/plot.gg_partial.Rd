@@ -21,8 +21,10 @@ name.  Defaults to \code{NULL} (raw names).}
 A \code{ggplot} (or \code{patchwork}) object.  When only one
 variable type is present a single \code{ggplot} is returned.  When both
 continuous and categorical variables are present the two panels are
-combined vertically via \code{patchwork::wrap_plots()}, which also
-satisfies \code{inherits(p, "ggplot")}.
+combined vertically via \code{patchwork::wrap_plots()}, the continuous
+panel taking three quarters of the height; the result also satisfies
+\code{inherits(p, "ggplot")}.  The categorical boxes draw no outlier
+points.
 }
 \description{
 Turns a \code{\link{gg_partial}} object into a ggplot2 figure.  Each curve

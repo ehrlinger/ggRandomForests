@@ -115,8 +115,10 @@ partial_rug_layer <- function(observed, cont) {
 #' @return A \code{ggplot} (or \code{patchwork}) object.  When only one
 #'   variable type is present a single \code{ggplot} is returned.  When both
 #'   continuous and categorical variables are present the two panels are
-#'   combined vertically via \code{patchwork::wrap_plots()}, which also
-#'   satisfies \code{inherits(p, "ggplot")}.
+#'   combined vertically via \code{patchwork::wrap_plots()}, the continuous
+#'   panel taking three quarters of the height; the result also satisfies
+#'   \code{inherits(p, "ggplot")}.  The categorical boxes draw no outlier
+#'   points.
 #'
 #' @seealso \code{\link{gg_partial}}, \code{\link{plot.gg_variable}}
 #'
@@ -175,7 +177,10 @@ plot.gg_partial <- function(x, labels = NULL, ...) {
       cat_dta,
       ggplot2::aes(x = factor(.data$x), y = .data$yhat)
     ) +
-      ggplot2::geom_boxplot()
+      ## No outlier points, and no axis stretched to reach them: each box
+      ## summarizes predictions, and the points draw the eye without saying
+      ## anything new. (`outliers` needs ggplot2 3.5.0.)
+      ggplot2::geom_boxplot(outliers = FALSE)
 
     if ("model" %in% colnames(cat_dta)) {
       ## factor(): a numeric model label would otherwise be a continuous fill,
@@ -191,7 +196,9 @@ plot.gg_partial <- function(x, labels = NULL, ...) {
   }
 
   if (!is.null(gg_cont) && !is.null(gg_cat)) {
-    wrap_plots(gg_cont, gg_cat, ncol = 1)
+    ## The continuous curves carry the detail, so they get three quarters
+    ## of the height.
+    wrap_plots(gg_cont, gg_cat, ncol = 1, heights = c(3, 1))
   } else if (!is.null(gg_cont)) {
     gg_cont
   } else {
@@ -251,7 +258,9 @@ plot.gg_partial <- function(x, labels = NULL, ...) {
 #'
 #' @return A \code{ggplot} (or \code{patchwork}) object.  When both continuous
 #'   and categorical variables are present the two panels are combined
-#'   vertically via \code{patchwork::wrap_plots()}.
+#'   vertically via \code{patchwork::wrap_plots()}, the continuous panel
+#'   taking three quarters of the height.  The categorical boxes draw no
+#'   outlier points.
 #'
 #' @seealso \code{\link{gg_partial_rfsrc}}, \code{\link{plot.gg_partial}}
 #'
@@ -386,7 +395,10 @@ plot.gg_partial_rfsrc <- function(x, labels = NULL, rug = TRUE, ...) {
       cat_dta,
       ggplot2::aes(x = factor(.data$x), y = .data$yhat)
     ) +
-      ggplot2::geom_boxplot()
+      ## No outlier points, and no axis stretched to reach them: each box
+      ## summarizes predictions, and the points draw the eye without saying
+      ## anything new. (`outliers` needs ggplot2 3.5.0.)
+      ggplot2::geom_boxplot(outliers = FALSE)
 
     if (by_time) {
       ## Survival forest: one box per level per time point, as the continuous
@@ -412,7 +424,9 @@ plot.gg_partial_rfsrc <- function(x, labels = NULL, rug = TRUE, ...) {
   }
 
   if (!is.null(gg_cont) && !is.null(gg_cat)) {
-    wrap_plots(gg_cont, gg_cat, ncol = 1)
+    ## The continuous curves carry the detail, so they get three quarters
+    ## of the height.
+    wrap_plots(gg_cont, gg_cat, ncol = 1, heights = c(3, 1))
   } else if (!is.null(gg_cont)) {
     gg_cont
   } else {

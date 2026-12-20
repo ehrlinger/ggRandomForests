@@ -675,3 +675,67 @@ test_that("gg_vimp: vimp_type is NULL when the method is not recorded", {
                                    importance = TRUE)
   expect_null(attr(gg_vimp(rf), "vimp_type"))
 })
+
+test_that("gg_vimp adds jackknife intervals for a subsample() result", {
+  skip_on_cran()
+  set.seed(7)
+  airq <- na.omit(airquality)
+  rf <- randomForestSRC::rfsrc(Ozone ~ ., airq, ntree = 30, importance = TRUE)
+  smp <- randomForestSRC::subsample(rf, B = 5, verbose = FALSE)
+  gg_dta <- gg_vimp(smp)
+
+  expect_s3_class(gg_dta, "gg_vimp")
+  expect_true(all(c("se", "lower", "upper") %in% colnames(gg_dta)))
+  # The bars are the full forest's VIMP, unchanged.
+  expect_equal(gg_dta$vimp, unname(sort(rf$importance, decreasing = TRUE)))
+  # The interval is randomForestSRC's own.
+  ref <- randomForestSRC::extract.subsample(smp,
+                                            standardize = FALSE)$var.jk.sel.Z
+  ref <- ref[as.character(gg_dta$vars), ]
+  expect_equal(gg_dta$lower, ref$lower, ignore_attr = TRUE)
+  expect_equal(gg_dta$upper, ref$upper, ignore_attr = TRUE)
+  expect_equal(nrow(gg_vimp(smp, nvar = 2)), 2L)
+
+  gg_plt <- plot(gg_dta)
+  geoms <- vapply(gg_plt$layers, function(l) class(l$geom)[1], character(1))
+  expect_true("GeomErrorbar" %in% geoms)
+  # Relative VIMP scales the interval with the bar.
+  rel <- ggplot2::layer_data(plot(gg_dta, relative = TRUE), 2)
+  expect_equal(max(rel$ymax), max(gg_dta$upper) / max(gg_dta$vimp))
+
+  expect_equal(attr(gg_dta, "vimp_type"), "anti")
+
+  # subsample() computes importance for a forest grown without it, but does
+  # not record the method; gg_vimp() then names none.
+  rf0 <- randomForestSRC::rfsrc(Ozone ~ ., airq, ntree = 10)
+  smp0 <- randomForestSRC::subsample(rf0, B = 2, verbose = FALSE)
+  gg0 <- gg_vimp(smp0)
+  expect_false(anyNA(gg0$se))
+  expect_null(attr(gg0, "vimp_type"))
+})
+
+test_that("gg_vimp subsample intervals cover only the overall class set", {
+  skip_on_cran()
+  set.seed(7)
+  rf <- randomForestSRC::rfsrc(Species ~ ., iris, ntree = 30,
+                               importance = TRUE)
+  smp <- randomForestSRC::subsample(rf, B = 3, verbose = FALSE)
+  gg_dta <- gg_vimp(smp)
+  expect_false(anyNA(gg_dta$se[gg_dta$set == "all"]))
+  expect_true(all(is.na(gg_dta$se[gg_dta$set != "all"])))
+  expect_s3_class(plot(gg_dta), "ggplot")
+})
+
+test_that("plot.gg_vimp colors positive VIMP blue and the rest red", {
+  gg_dta <- structure(
+    data.frame(vars = factor(c("a", "b", "c"), levels = c("c", "b", "a")),
+               set = "VIMP", vimp = c(2, 1, -0.5),
+               positive = c(TRUE, TRUE, FALSE)),
+    class = c("gg_vimp", "data.frame"))
+  fills <- ggplot2::layer_data(plot(gg_dta))$fill
+  expect_equal(fills, ifelse(gg_dta$positive, "steelblue", "firebrick"))
+  # One sign only: no legend.
+  gg_pos <- gg_dta[1:2, ]
+  built <- ggplot2::ggplot_build(plot(gg_pos))
+  expect_identical(built$plot$scales$get_scales("fill")$guide, "none")
+})

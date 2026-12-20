@@ -18,7 +18,8 @@
 #' object and reshapes it into a tidy data set.
 #'
 #' @param object A \code{\link[randomForestSRC]{rfsrc}} object, the output from
-#' \code{\link[randomForestSRC]{vimp}}, or a fitted
+#' \code{\link[randomForestSRC]{vimp}} or
+#' \code{\link[randomForestSRC]{subsample}}, or a fitted
 #' \code{\link[randomForest]{randomForest}}.
 #' @param nvar Number of variables to include in the output.
 #' @param ... arguments passed to the \code{\link[randomForestSRC]{vimp.rfsrc}}
@@ -103,12 +104,26 @@
 #'   fit grown with \code{forest = FALSE} (the method is read from
 #'   \code{object$forest$importance}).
 #'
+#'   For a \code{\link[randomForestSRC]{subsample}} result the frame also has
+#'   columns \code{se}, \code{lower} and \code{upper}: the delete-d
+#'   jackknife standard error of each VIMP (Ishwaran and Lu, 2019), from
+#'   \code{extract.subsample(object, standardize = FALSE)$se.jk.Z}, and the
+#'   VIMP plus or minus \code{qnorm(0.975)} of them, a nominal 95\%
+#'   interval.  The VIMP itself is the full forest's, unchanged.
+#'   \code{randomForestSRC} gives the standard error for the overall measure
+#'   only, so a classification forest's class-wise sets carry \code{NA}
+#'   there.  \code{\link{plot.gg_vimp}} draws the interval as an error bar.
+#'
 #' @seealso \code{\link{plot.gg_vimp}} \code{\link[randomForestSRC]{rfsrc}}
 #' @seealso \code{\link[randomForestSRC]{vimp}} \code{\link{gg_varpro}}
 #'
 #' @references
 #' Ishwaran H. (2007). Variable importance in binary regression trees and
 #' forests, \emph{Electronic J. Statist.}, 1:519-537.
+#'
+#' Ishwaran H. and Lu M. (2019). Standard errors and confidence intervals for
+#' variable importance in random forest regression, classification, and
+#' survival. \emph{Statistics in Medicine}, 38:558-582.
 #'
 #' @importFrom randomForestSRC vimp
 #'
@@ -206,6 +221,15 @@
 #' gg_dta <- gg_vimp(rfsrc_pbc, nvar = 10)
 #' plot(gg_dta)
 #'
+#' \donttest{
+#' ## VIMP with 95% delete-d jackknife intervals from subsample()
+#' rfsrc_airq <- randomForestSRC::rfsrc(Ozone ~ ., na.omit(airquality),
+#'                                      ntree = 50, importance = TRUE)
+#' smp_airq <- randomForestSRC::subsample(rfsrc_airq, B = 25,
+#'                                        verbose = FALSE)
+#' plot(gg_vimp(smp_airq))
+#' }
+#'
 #' @aliases gg_vimp gg_vimp.rfsrc gg_vimp.randomForest
 #' @aliases gg_vimp.randomForest.formula
 #' @export
@@ -221,12 +245,13 @@ gg_vimp.default <- function(object, nvar, ...) {
 }
 #' @export
 gg_vimp.rfsrc <- function(object, nvar, ...) {
-  # Validate that the object is an rfsrc grow or predict result.
-  if (sum(inherits(object, c("rfsrc", "grow"), TRUE) == c(1, 2)) != 2 &&
-    sum(inherits(object, c("rfsrc", "predict"), TRUE) == c(1, 2)) != 2) {
-    stop("This function only works for objects of class `(rfsrc, grow)' or
-         '(rfsrc, predict)'.")
+  # A subsample() result is class (rfsrc, predict, <family>, subsample); its
+  # $rf is the full forest. Extract that, then add the jackknife intervals.
+  if (inherits(object, "subsample")) {
+    return(.gg_vimp_subsample(object, nvar, ...))
   }
+
+  .check_rfsrc_grow_or_predict(object)
 
   # If the forest was grown without importance, compute permutation VIMP now
   # via a separate vimp() call. vimp() itself defaults to anti-split VIMP, so
@@ -370,6 +395,54 @@ gg_vimp.rfsrc <- function(object, nvar, ...) {
     attr(gg_dta, "vimp_type") <- vimp_type
   }
   invisible(gg_dta)
+}
+
+# Validate that the object is an rfsrc grow or predict result.
+.check_rfsrc_grow_or_predict <- function(object) {
+  if (sum(inherits(object, c("rfsrc", "grow"), TRUE) == c(1, 2)) != 2 &&
+    sum(inherits(object, c("rfsrc", "predict"), TRUE) == c(1, 2)) != 2) {
+    stop("This function only works for objects of class `(rfsrc, grow)' or
+         '(rfsrc, predict)'.")
+  }
+  invisible(TRUE)
+}
+
+# gg_vimp() for a randomForestSRC::subsample() result: the full forest's VIMP,
+# with the delete-d jackknife standard error, and a nominal 95% interval, on
+# the overall measure. rfsrc gives no class-wise standard error, so class
+# sets keep NA there.
+.gg_vimp_subsample <- function(object, nvar, ...) {
+  fit <- object$rf
+  if (is.null(fit) || is.null(fit$importance)) {
+    stop("gg_vimp: this subsample() result holds no forest importance. ",
+         "Grow the forest with importance = TRUE (or \"anti\" or ",
+         "\"permute\") before calling subsample().", call. = FALSE)
+  }
+  if (length(object$vmp) != 1L) {
+    stop("gg_vimp: intervals for a multivariate forest's subsample() ",
+         "result are not supported.", call. = FALSE)
+  }
+  se <- randomForestSRC::extract.subsample(object,
+                                           standardize = FALSE)$se.jk.Z
+  if (is.matrix(se)) {
+    se <- stats::setNames(se[, 1], rownames(se))
+  }
+
+  gg_dta <- if (missing(nvar)) gg_vimp(fit, ...) else gg_vimp(fit, nvar, ...)
+
+  overall <- as.character(gg_dta$set) %in% c("VIMP", "all")
+  gg_dta$se <- NA_real_
+  gg_dta$se[overall] <- unname(se[as.character(gg_dta$vars[overall])])
+  vimp_col <- intersect(c("vimp", "VIMP"), colnames(gg_dta))[1]
+  z <- stats::qnorm(0.975)
+  gg_dta$lower <- gg_dta[[vimp_col]] - z * gg_dta$se
+  gg_dta$upper <- gg_dta[[vimp_col]] + z * gg_dta$se
+  # subsample() computes importance for a forest grown without it but leaves
+  # the forest's method at "none"; the method used is then not recorded.
+  if (identical(attr(gg_dta, "vimp_type"), "none")) {
+    attr(gg_dta, "vimp_type") <- NULL
+  }
+  gg_dta
 }
 
 # Resolve a which.outcome request against the columns of a randomForest
