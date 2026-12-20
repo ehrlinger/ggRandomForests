@@ -49,7 +49,9 @@ present a single `ggplot` is returned. When both continuous and
 categorical variables are present the two panels are combined vertically
 via
 [`patchwork::wrap_plots()`](https://patchwork.data-imaginist.com/reference/wrap_plots.html),
-which also satisfies `inherits(p, "ggplot")`.
+the continuous panel taking three quarters of the height; the result
+also satisfies `inherits(p, "ggplot")`. The categorical boxes draw no
+outlier points.
 
 ## Details
 

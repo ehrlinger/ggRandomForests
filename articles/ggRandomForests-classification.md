@@ -115,7 +115,7 @@ function detects the classification family from the factor response.
 
 set.seed(42)
 rfsrc_iris <- rfsrc(Species ~ ., data = iris,
-                    ntree = 100, importance = "permute",
+                    ntree = 100, importance = "anti",
                     err.block = 5)
 rfsrc_iris
 ```
@@ -197,9 +197,21 @@ are.
 ### Variable importance (VIMP)
 
 VIMP, computed by [randomForestSRC](https://www.randomforestsrc.org),
-measures the increase in OOB prediction error when a variable’s values
-are randomly permuted across the out-of-bag observations ([Breiman
-2001](#ref-Breiman:2001)). For a classification forest,
+measures the increase in OOB prediction error when a variable’s link to
+the response is broken on purpose. The forest here stores anti-split
+VIMP, the method `randomForestSRC` uses for `importance = TRUE` and for
+[`vimp()`](https://www.randomforestsrc.org//reference/vimp.rfsrc.html).
+Where a tree splits on the variable, anti-split VIMP sends each
+out-of-bag case down the opposite branch from the one its value picks,
+and the rise in OOB error is the variable’s score. Permutation VIMP
+(`importance = "permute"`) shuffles the variable’s values among the OOB
+cases instead ([Breiman 2001](#ref-Breiman:2001)). Anti-split VIMP is
+faster, and the two usually rank variables alike; the `randomForestSRC`
+documentation notes that anti-split VIMP may be less accurate for highly
+imbalanced classification, where permutation is the better choice. The
+regression, classification and survival vignettes all use anti-split
+VIMP, so their rankings can be compared. The three iris classes are
+balanced, so the caveat does not apply. For a classification forest,
 [`gg_vimp()`](https://ehrlinger.github.io/ggRandomForests/reference/gg_vimp.md)
 returns one column per class alongside the overall score, and
 [`plot()`](https://rdrr.io/r/graphics/plot.default.html) facets on that
@@ -215,13 +227,15 @@ plot(gg_vimp(rfsrc_iris))
 VIMP ranking, overall and per class.
 
 `Petal.Length` and `Petal.Width` dominate every facet; `Sepal.Length`
-and `Sepal.Width` barely register, consistent with the EDA. Look closely
-at the *versicolor* facet: `Sepal.Length` and `Sepal.Width` have small
-negative VIMP there (colored differently), meaning permuting them very
-slightly *helped* versicolor predictions in this fit. That kind of
-disagreement across facets is exactly what a per-class VIMP breakdown is
-for; a single overall score would have hidden it. (This is a distinct
-question from the permutation-vs-varPro comparison covered in
+and `Sepal.Width` score far lower, consistent with the EDA. The facets
+do not agree on the order of those two, though: overall and for
+*versicolor*, `Sepal.Length` ranks above `Sepal.Width`, while for
+*setosa* the order is reversed. A bar at or below zero would be drawn in
+red, marking a variable whose broken link did not hurt that class’s
+predictions in this fit. That kind of disagreement across facets is
+exactly what a per-class VIMP breakdown is for; a single overall score
+would have hidden it. (This is a distinct question from the
+VIMP-vs-varPro comparison covered in
 [`vignette("varpro", package = "ggRandomForests")`](https://ehrlinger.github.io/ggRandomForests/articles/varpro.md),
 which contrasts *how* importance is measured rather than *for which
 class*.)
@@ -275,10 +289,11 @@ plot(gg_shp, type = "importance")
 
 Mean absolute SHAP value per predictor, virginica probability.
 
-Same two variables on top as VIMP and minimal depth, `Petal.Length`
-ahead of `Petal.Width`. Three different mechanisms, one answer for the
-dominant variables. The disagreement worth watching for is further down
-the ranking, not at the top.
+Same two variables on top as VIMP and minimal depth, though for
+*virginica* SHAP puts `Petal.Length` ahead of `Petal.Width`. Three
+different mechanisms, one answer for the dominant variables. The
+disagreement worth watching for is further down the ranking, not at the
+top.
 
 ### SHAP beeswarm
 

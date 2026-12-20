@@ -7,7 +7,7 @@ function of number of trees.
 
 ``` r
 # S3 method for class 'gg_error'
-plot(x, ...)
+plot(x, min_trees = 1, ...)
 ```
 
 ## Arguments
@@ -23,6 +23,13 @@ plot(x, ...)
   through
   [`gg_error`](https://ehrlinger.github.io/ggRandomForests/reference/gg_error.md)
   automatically before plotting.
+
+- min_trees:
+
+  Draw the curve from this number of trees on. The error of the first
+  few trees rests on few out-of-bag cases and swings widely, and that
+  swing sets the y-axis; starting at, say, 25 trees shows the
+  convergence that matters. Defaults to `1`, the whole curve.
 
 - ...:
 
@@ -74,6 +81,7 @@ rfsrc_iris <- randomForestSRC::rfsrc(Species ~ ., data = iris,
   forest = TRUE,
   importance = TRUE,
   tree.err = TRUE,
+  block.size = 1,
   save.memory = TRUE)
 
 # Get a data.frame containing error rates
@@ -81,6 +89,9 @@ gg_dta <- gg_error(rfsrc_iris)
 
 # Plot the gg_error object
 plot(gg_dta)
+
+# Start the curve at 25 trees, past the noisy first few
+plot(gg_dta, min_trees = 25)
 
 
 ## RandomForest example

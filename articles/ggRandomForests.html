@@ -86,7 +86,7 @@
       <h1>Exploring Random Forests with ggRandomForests</h1>
 
       <p class="author">John Ehrlinger</p>
-      <p class="date">2026-12-18</p>
+      <p class="date">2026-12-20</p>
 
       <small class="dont-index">Source: <a href="https://github.com/ehrlinger/ggRandomForests/blob/main/vignettes/ggRandomForests.qmd" class="external-link"><code>vignettes/ggRandomForests.qmd</code></a></small>
       <div class="d-none name"><code></code></div>
@@ -182,7 +182,7 @@
 </div>
 </div>
 </div>
-<p><code><a href="../reference/gg_vimp.html">gg_vimp()</a></code> measures permutation importance: each predictor is permuted in turn, and the drop in OOB accuracy gives its score. This contrasts with the <code>gg_varpro</code> family, which uses release-rule importance from the <code>varPro</code> engine. Variable importance is not always stored on the fitted object. If a <code>randomForest</code> fit is missing its importance scores, <code><a href="../reference/gg_vimp.html">gg_vimp()</a></code> will try to compute them for you. When even that is not possible (the forest was grown with <code>importance = FALSE</code> and the predictors are no longer reachable), the function warns and returns <code>NA</code> in place of the scores, so a plot still draws rather than failing outright.</p>
+<p><code><a href="../reference/gg_vimp.html">gg_vimp()</a></code> reports the importance the forest stored. This forest comes from <code>randomForest</code>, where <code>importance = TRUE</code> gives permutation VIMP (<code>%IncMSE</code>): each predictor’s values are shuffled among the out-of-bag cases in turn, and the rise in OOB error is its score <span class="citation" data-cites="Breiman:2001">(<a href="#ref-Breiman:2001" role="doc-biblioref">Breiman 2001</a>)</span>. The regression, classification and survival vignettes grow <code>randomForestSRC</code> forests with anti-split VIMP (<code>importance = "anti"</code>, what <code>importance = TRUE</code> means there), which sends each out-of-bag case down the opposite branch wherever a tree splits on the variable. It is faster than permutation and usually ranks variables alike, so all three use it and their rankings can be compared; the <code>randomForestSRC</code> documentation notes that it may be less accurate for highly imbalanced classification, where <code>importance = "permute"</code> is the better choice. <code>randomForest</code> offers permutation only. Both kinds of VIMP contrast with the <code>gg_varpro</code> family, which uses release-rule importance from the <code>varPro</code> engine. Variable importance is not always stored on the fitted object. If a <code>randomForest</code> fit is missing its importance scores, <code><a href="../reference/gg_vimp.html">gg_vimp()</a></code> will try to compute them for you. When even that is not possible (the forest was grown with <code>importance = FALSE</code> and the predictors are no longer reachable), the function warns and returns <code>NA</code> in place of the scores, so a plot still draws rather than failing outright.</p>
 </section><section class="level2"><h2 id="balanced-conditioning-cuts-with-quantile_pts">Balanced conditioning cuts with <code>quantile_pts()</code>
 <a class="anchor" aria-label="anchor" href="#balanced-conditioning-cuts-with-quantile_pts"></a>
 </h2>
@@ -208,6 +208,9 @@
 <li>For the full varPro toolkit (release-rule importance, lasso-refined importance, per-observation local importance, anomaly scores, and the dependency graph) walked across regression, classification, and survival examples, see <code><a href="../articles/varpro.html">vignette("varpro", package = "ggRandomForests")</a></code>.</li>
 </ul>
 <div id="refs" class="references csl-bib-body hanging-indent" role="list">
+<div id="ref-Breiman:2001" class="csl-entry" role="listitem">
+Breiman, Leo. 2001. <span>“Random Forests.”</span> <em>Machine Learning</em> 45 (1): 5–32. <a href="https://doi.org/10.1023/A:1010933404324" class="external-link">https://doi.org/10.1023/A:1010933404324</a>.
+</div>
 <div id="ref-Ishwaran:varPro:software:2026" class="csl-entry" role="listitem">
 Ishwaran, Hemant, and Udaya B. Kogalur. 2026. <em>Model-Independent Variable Selection via the Rule-Based Variable Priority</em>. <a href="https://cran.r-project.org/package=varPro" class="external-link">https://cran.r-project.org/package=varPro</a>.
 </div>

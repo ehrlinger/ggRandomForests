@@ -113,11 +113,23 @@ plot(vimp_df)
 ![](ggRandomForests_files/figure-html/vimp-demo-1.png)
 
 [`gg_vimp()`](https://ehrlinger.github.io/ggRandomForests/reference/gg_vimp.md)
-measures permutation importance: each predictor is permuted in turn, and
-the drop in OOB accuracy gives its score. This contrasts with the
-`gg_varpro` family, which uses release-rule importance from the `varPro`
-engine. Variable importance is not always stored on the fitted object.
-If a `randomForest` fit is missing its importance scores,
+reports the importance the forest stored. This forest comes from
+`randomForest`, where `importance = TRUE` gives permutation VIMP
+(`%IncMSE`): each predictor’s values are shuffled among the out-of-bag
+cases in turn, and the rise in OOB error is its score ([Breiman
+2001](#ref-Breiman:2001)). The regression, classification and survival
+vignettes grow `randomForestSRC` forests with anti-split VIMP
+(`importance = "anti"`, what `importance = TRUE` means there), which
+sends each out-of-bag case down the opposite branch wherever a tree
+splits on the variable. It is faster than permutation and usually ranks
+variables alike, so all three use it and their rankings can be compared;
+the `randomForestSRC` documentation notes that it may be less accurate
+for highly imbalanced classification, where `importance = "permute"` is
+the better choice. `randomForest` offers permutation only. Both kinds of
+VIMP contrast with the `gg_varpro` family, which uses release-rule
+importance from the `varPro` engine. Variable importance is not always
+stored on the fitted object. If a `randomForest` fit is missing its
+importance scores,
 [`gg_vimp()`](https://ehrlinger.github.io/ggRandomForests/reference/gg_vimp.md)
 will try to compute them for you. When even that is not possible (the
 forest was grown with `importance = FALSE` and the predictors are no
@@ -165,6 +177,9 @@ labels.
   dependency graph) walked across regression, classification, and
   survival examples, see
   [`vignette("varpro", package = "ggRandomForests")`](https://ehrlinger.github.io/ggRandomForests/articles/varpro.md).
+
+Breiman, Leo. 2001. “Random Forests.” *Machine Learning* 45 (1): 5–32.
+<https://doi.org/10.1023/A:1010933404324>.
 
 Ishwaran, Hemant, and Udaya B. Kogalur. 2026. *Model-Independent
 Variable Selection via the Rule-Based Variable Priority*.

@@ -125,10 +125,16 @@ any two at 0.75 share about three quarters of each other's.
 Between-replicate agreement there overstates the stability a fresh
 cohort of that size would show, so fractions above 0.5 and below 1 are
 flagged `optimistic`. Use the double bootstrap for the full-cohort
-point. OOB error from a forest grown on fewer than about 50 events is
-pessimistic and noisy, so those fractions are flagged `low_events`. The
-curve covers cohort sizes up to the one observed; it does not
-extrapolate.
+point, but do not read it as the next step of the subsample curve: two
+bootstrap samples of the cohort share about 63 percent of each other's
+distinct cases, more than two half-samples share, which pushes agreement
+up, while each holds only about 63 percent of the cohort's distinct
+cases, which pushes it down. The net direction is unknown. OOB error
+from a forest grown on fewer than about 50 events rests on few
+comparable pairs and small risk sets, so it is noisy, and it can sit
+above or below its large-sample value; those fractions are flagged
+`low_events`. The curve covers cohort sizes up to the one observed; it
+does not extrapolate.
 
 Provenance is stored in the `provenance` attribute: `family`, `n` and
 `events` of the full cohort, `ntree`, `top_k`, `min_events`,
@@ -162,10 +168,10 @@ subsamples <- learning_subsample(fit, fractions = c(0.25, 0.5),
                                  replicates = 5)
 curve <- gg_learning(subsamples, top_k = 3, min_events = 10)
 summary(curve)
-#>   fraction  n events   counts B error_mean  error_sd jaccard      kendall
-#> 1     0.25  8      8    exact 5   35.78079 22.852897    0.56  0.577350269
-#> 2     0.50 16     16    exact 5   13.80185  4.501053    0.49 -0.006666667
-#> 3     1.00 32     32 expected 5   10.88033  1.889053    0.65  0.100000000
+#>   fraction  n events   counts B error_mean  error_sd jaccard     kendall
+#> 1     0.25  8      8    exact 5   35.78079 22.852897    0.36          NA
+#> 2     0.50 16     16    exact 5   13.80185  4.501053    0.38 -0.22000000
+#> 3     1.00 32     32 expected 5   10.88033  1.889053    0.65  0.03333333
 #>   low_events optimistic
 #> 1       TRUE      FALSE
 #> 2      FALSE      FALSE

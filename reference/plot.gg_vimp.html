@@ -131,11 +131,18 @@ name.  Defaults to <code>NULL</code> (raw names).</p></dd>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-    <p>Bars are colored by the <code>positive</code> flag: a bar at or below zero
-(non-positive VIMP) is color-coded differently to flag predictors that
-<em>hurt</em> OOB accuracy when their signal is removed, usually a sign of
-collinearity or a very noisy variable.  In a well-behaved forest most bars
-are positive; the color distinction matters when a handful are not.</p>
+    <p>Bars are colored by the <code>positive</code> flag: blue (<code>"steelblue"</code>)
+for positive VIMP and red (<code>"firebrick"</code>) for VIMP at or below zero,
+which flags predictors that <em>hurt</em> OOB accuracy when their signal is
+removed, usually a sign of collinearity or a very noisy variable.  In a
+well-behaved forest most bars are positive; the legend is drawn only when
+both signs are present.  Add your own <code><a href="https://ggplot2.tidyverse.org/reference/scale_manual.html" class="external-link">scale_fill_manual()</a></code> (with
+<code>aesthetics = c("fill", "colour")</code>) to change the colors.</p>
+<p>When <code>x</code> carries <code>lower</code> and <code>upper</code> columns, as
+<code><a href="gg_vimp.html">gg_vimp</a></code> returns for a
+<code><a href="https://www.randomforestsrc.org//reference/subsample.rfsrc.html" class="external-link">subsample</a></code> result, each bar gets an error
+bar for its 95\<!-- % delete-d jackknife interval.  With \code{relative = TRUE} -->
+the interval is scaled with the bar.</p>
     </div>
     <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>

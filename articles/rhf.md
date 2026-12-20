@@ -284,6 +284,18 @@ dropping `auct_fit` and letting
 compute leaves the chunk asking for the same estimand instead of falling
 back to the `"cumulative"` default.
 
+Neither curve measures a prospective prediction. Each subject’s marker
+at time $`t`$ is the forest’s estimate along that subject’s own
+covariate path up to $`t`$, and in this simulation `xtd` grows with
+follow-up time itself. A subject who fails at $`t`$ is scored with the
+covariate value it carried at $`t`$, which no one could have known at
+baseline or at any earlier landmark. So these AUC values say how well
+the fitted hazard separates subjects given their covariate history
+through $`t`$, not how well a risk score computed earlier would have
+ranked them. A prospective claim needs a landmark design: fix each
+subject’s covariates at a landmark time and score only the events that
+come after it.
+
 ### Cumulative/dynamic AUC uses cumulative hazard
 
 Suppose the question is whether a subject who has experienced the event

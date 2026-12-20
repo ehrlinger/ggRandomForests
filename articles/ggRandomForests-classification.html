@@ -86,7 +86,7 @@
       <h1>Random Forest Classification with ggRandomForests</h1>
 
       <p class="author">John Ehrlinger</p>
-      <p class="date">2026-12-18</p>
+      <p class="date">2026-12-20</p>
 
       <small class="dont-index">Source: <a href="https://github.com/ehrlinger/ggRandomForests/blob/main/vignettes/ggRandomForests-classification.qmd" class="external-link"><code>vignettes/ggRandomForests-classification.qmd</code></a></small>
       <div class="d-none name"><code></code></div>
@@ -184,7 +184,7 @@
 <div class="sourceCode cell-code" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">42</span><span class="op">)</span></span>
 <span><span class="va">rfsrc_iris</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://www.randomforestsrc.org//reference/rfsrc.html" class="external-link">rfsrc</a></span><span class="op">(</span><span class="va">Species</span> <span class="op">~</span> <span class="va">.</span>, data <span class="op">=</span> <span class="va">iris</span>,</span>
-<span>                    ntree <span class="op">=</span> <span class="fl">100</span>, importance <span class="op">=</span> <span class="st">"permute"</span>,</span>
+<span>                    ntree <span class="op">=</span> <span class="fl">100</span>, importance <span class="op">=</span> <span class="st">"anti"</span>,</span>
 <span>                    err.block <span class="op">=</span> <span class="fl">5</span><span class="op">)</span></span>
 <span><span class="va">rfsrc_iris</span></span></code></pre></div>
 <div class="cell-output cell-output-stdout">
@@ -252,7 +252,7 @@
 </h2>
 <section class="level2"><h3 id="variable-importance-vimp">Variable importance (VIMP)<a class="anchor" aria-label="anchor" href="#variable-importance-vimp"></a>
 </h3>
-<p>VIMP, computed by <a href="https://www.randomforestsrc.org" class="external-link">randomForestSRC</a>, measures the increase in OOB prediction error when a variable’s values are randomly permuted across the out-of-bag observations <span class="citation" data-cites="Breiman:2001">(<a href="#ref-Breiman:2001" role="doc-biblioref">Breiman 2001</a>)</span>. For a classification forest, <code><a href="../reference/gg_vimp.html">gg_vimp()</a></code> returns one column per class alongside the overall score, and <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> facets on that automatically.</p>
+<p>VIMP, computed by <a href="https://www.randomforestsrc.org" class="external-link">randomForestSRC</a>, measures the increase in OOB prediction error when a variable’s link to the response is broken on purpose. The forest here stores anti-split VIMP, the method <code>randomForestSRC</code> uses for <code>importance = TRUE</code> and for <code><a href="https://www.randomforestsrc.org//reference/vimp.rfsrc.html" class="external-link">vimp()</a></code>. Where a tree splits on the variable, anti-split VIMP sends each out-of-bag case down the opposite branch from the one its value picks, and the rise in OOB error is the variable’s score. Permutation VIMP (<code>importance = "permute"</code>) shuffles the variable’s values among the OOB cases instead <span class="citation" data-cites="Breiman:2001">(<a href="#ref-Breiman:2001" role="doc-biblioref">Breiman 2001</a>)</span>. Anti-split VIMP is faster, and the two usually rank variables alike; the <code>randomForestSRC</code> documentation notes that anti-split VIMP may be less accurate for highly imbalanced classification, where permutation is the better choice. The regression, classification and survival vignettes all use anti-split VIMP, so their rankings can be compared. The three iris classes are balanced, so the caveat does not apply. For a classification forest, <code><a href="../reference/gg_vimp.html">gg_vimp()</a></code> returns one column per class alongside the overall score, and <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> facets on that automatically.</p>
 <div class="cell" data-layout-align="center">
 <div class="sourceCode cell-code" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="fu"><a href="../reference/gg_vimp.html">gg_vimp</a></span><span class="op">(</span><span class="va">rfsrc_iris</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
@@ -263,7 +263,7 @@
 </div>
 </div>
 </div>
-<p><code>Petal.Length</code> and <code>Petal.Width</code> dominate every facet; <code>Sepal.Length</code> and <code>Sepal.Width</code> barely register, consistent with the EDA. Look closely at the <em>versicolor</em> facet: <code>Sepal.Length</code> and <code>Sepal.Width</code> have small negative VIMP there (colored differently), meaning permuting them very slightly <em>helped</em> versicolor predictions in this fit. That kind of disagreement across facets is exactly what a per-class VIMP breakdown is for; a single overall score would have hidden it. (This is a distinct question from the permutation-vs-varPro comparison covered in <code><a href="../articles/varpro.html">vignette("varpro", package = "ggRandomForests")</a></code>, which contrasts <em>how</em> importance is measured rather than <em>for which class</em>.)</p>
+<p><code>Petal.Length</code> and <code>Petal.Width</code> dominate every facet; <code>Sepal.Length</code> and <code>Sepal.Width</code> score far lower, consistent with the EDA. The facets do not agree on the order of those two, though: overall and for <em>versicolor</em>, <code>Sepal.Length</code> ranks above <code>Sepal.Width</code>, while for <em>setosa</em> the order is reversed. A bar at or below zero would be drawn in red, marking a variable whose broken link did not hurt that class’s predictions in this fit. That kind of disagreement across facets is exactly what a per-class VIMP breakdown is for; a single overall score would have hidden it. (This is a distinct question from the VIMP-vs-varPro comparison covered in <code><a href="../articles/varpro.html">vignette("varpro", package = "ggRandomForests")</a></code>, which contrasts <em>how</em> importance is measured rather than <em>for which class</em>.)</p>
 </section><section class="level2"><h3 id="minimal-depth">Minimal depth<a class="anchor" aria-label="anchor" href="#minimal-depth"></a>
 </h3>
 <p>Minimal depth <span class="citation" data-cites="Ishwaran:2010">(<a href="#ref-Ishwaran:2010" role="doc-biblioref">Ishwaran et al. 2010</a>)</span> ranks variables by how close to the root node they first split, on average.</p>
@@ -293,7 +293,7 @@
 </div>
 </div>
 </div>
-<p>Same two variables on top as VIMP and minimal depth, <code>Petal.Length</code> ahead of <code>Petal.Width</code>. Three different mechanisms, one answer for the dominant variables. The disagreement worth watching for is further down the ranking, not at the top.</p>
+<p>Same two variables on top as VIMP and minimal depth, though for <em>virginica</em> SHAP puts <code>Petal.Length</code> ahead of <code>Petal.Width</code>. Three different mechanisms, one answer for the dominant variables. The disagreement worth watching for is further down the ranking, not at the top.</p>
 </section><section class="level2"><h3 id="shap-beeswarm">SHAP beeswarm<a class="anchor" aria-label="anchor" href="#shap-beeswarm"></a>
 </h3>
 <div class="cell" data-layout-align="center">

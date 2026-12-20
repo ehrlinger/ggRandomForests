@@ -17,7 +17,9 @@ gg_vimp(object, nvar, ...)
 
   A [`rfsrc`](https://www.randomforestsrc.org//reference/rfsrc.html)
   object, the output from
-  [`vimp`](https://www.randomforestsrc.org//reference/vimp.rfsrc.html),
+  [`vimp`](https://www.randomforestsrc.org//reference/vimp.rfsrc.html)
+  or
+  [`subsample`](https://www.randomforestsrc.org//reference/subsample.rfsrc.html),
   or a fitted
   [`randomForest`](https://rdrr.io/pkg/randomForest/man/randomForest.html).
 
@@ -47,6 +49,19 @@ fit, the `vimp_type` attribute names the VIMP method (for example
 `"anti"` or `"permute"`). It is `NULL` for a `randomForest` fit and for
 an `rfsrc` fit grown with `forest = FALSE` (the method is read from
 `object$forest$importance`).
+
+For a
+[`subsample`](https://www.randomforestsrc.org//reference/subsample.rfsrc.html)
+result the frame also has columns `se`, `lower` and `upper`: the
+delete-d jackknife standard error of each VIMP (Ishwaran and Lu, 2019),
+from `extract.subsample(object, standardize = FALSE)$se.jk.Z`, and the
+VIMP plus or minus `qnorm(0.975)` of them, a nominal 95\\ interval. The
+VIMP itself is the full forest's, unchanged. `randomForestSRC` gives the
+standard error for the overall measure only, so a classification
+forest's class-wise sets carry `NA` there, as does the single class a
+`which.outcome` call selects.
+[`plot.gg_vimp`](https://ehrlinger.github.io/ggRandomForests/reference/plot.gg_vimp.md)
+draws the interval as an error bar.
 
 ## Details
 
@@ -116,6 +131,10 @@ index (C-statistic). Variables with non-positive VIMP are flagged in the
 
 Ishwaran H. (2007). Variable importance in binary regression trees and
 forests, *Electronic J. Statist.*, 1:519-537.
+
+Ishwaran H. and Lu M. (2019). Standard errors and confidence intervals
+for variable importance in random forest regression, classification, and
+survival. *Statistics in Medicine*, 38:558-582.
 
 ## See also
 
@@ -260,4 +279,14 @@ plot(gg_dta)
 gg_dta <- gg_vimp(rfsrc_pbc, nvar = 10)
 plot(gg_dta)
 
+
+# \donttest{
+## VIMP with 95% delete-d jackknife intervals from subsample()
+rfsrc_airq <- randomForestSRC::rfsrc(Ozone ~ ., na.omit(airquality),
+                                     ntree = 50, importance = TRUE)
+smp_airq <- randomForestSRC::subsample(rfsrc_airq, B = 25,
+                                       verbose = FALSE)
+plot(gg_vimp(smp_airq))
+
+# }
 ```

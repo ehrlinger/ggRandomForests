@@ -122,8 +122,10 @@ name.  Defaults to <code>NULL</code> (raw names).</p></dd>
     <p>A <code>ggplot</code> (or <code>patchwork</code>) object.  When only one
 variable type is present a single <code>ggplot</code> is returned.  When both
 continuous and categorical variables are present the two panels are
-combined vertically via <code><a href="https://patchwork.data-imaginist.com/reference/wrap_plots.html" class="external-link">patchwork::wrap_plots()</a></code>, which also
-satisfies <code>inherits(p, "ggplot")</code>.</p>
+combined vertically via <code><a href="https://patchwork.data-imaginist.com/reference/wrap_plots.html" class="external-link">patchwork::wrap_plots()</a></code>, the continuous
+panel taking three quarters of the height; the result also satisfies
+<code>inherits(p, "ggplot")</code>.  The categorical boxes draw no outlier
+points.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>

@@ -2,6 +2,8 @@
 
 ## ggRandomForests 4.1.0
 
+CRAN release: 2026-12-18
+
 - [`gg_partial_rfsrc()`](https://ehrlinger.github.io/ggRandomForests/reference/gg_partial_rfsrc.md)
   gains `band = TRUE`, a pointwise, nominal 95% confidence band around
   each continuous partial dependence curve. The forest is grown again on

@@ -44,7 +44,9 @@ plot(x, labels = NULL, rug = TRUE, ...)
 
 A `ggplot` (or `patchwork`) object. When both continuous and categorical
 variables are present the two panels are combined vertically via
-[`patchwork::wrap_plots()`](https://patchwork.data-imaginist.com/reference/wrap_plots.html).
+[`patchwork::wrap_plots()`](https://patchwork.data-imaginist.com/reference/wrap_plots.html),
+the continuous panel taking three quarters of the height. The
+categorical boxes draw no outlier points.
 
 ## Details
 

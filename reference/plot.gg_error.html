@@ -70,7 +70,7 @@ function of number of trees.</p>
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="co"># S3 method for class 'gg_error'</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">x</span>, <span class="va">...</span><span class="op">)</span></span></code></pre></div>
+<span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">x</span>, min_trees <span class="op">=</span> <span class="fl">1</span>, <span class="va">...</span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -83,6 +83,13 @@ function of number of trees.</p>
 <code><a href="https://rdrr.io/pkg/randomForest/man/randomForest.html" class="external-link">randomForest</a></code> object.  A raw forest object
 may also be supplied and will be passed through <code><a href="gg_error.html">gg_error</a></code>
 automatically before plotting.</p></dd>
+
+
+<dt id="arg-min-trees">min_trees<a class="anchor" aria-label="anchor" href="#arg-min-trees"></a></dt>
+<dd><p>Draw the curve from this number of trees on.  The error
+of the first few trees rests on few out-of-bag cases and swings widely,
+and that swing sets the y-axis; starting at, say, 25 trees shows the
+convergence that matters.  Defaults to <code>1</code>, the whole curve.</p></dd>
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
@@ -131,6 +138,7 @@ Regression, and Classification (RF-SRC). R package version 3.6.2.
 <span class="r-in"><span>  forest <span class="op">=</span> <span class="cn">TRUE</span>,</span></span>
 <span class="r-in"><span>  importance <span class="op">=</span> <span class="cn">TRUE</span>,</span></span>
 <span class="r-in"><span>  tree.err <span class="op">=</span> <span class="cn">TRUE</span>,</span></span>
+<span class="r-in"><span>  block.size <span class="op">=</span> <span class="fl">1</span>,</span></span>
 <span class="r-in"><span>  save.memory <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># Get a data.frame containing error rates</span></span></span>
@@ -139,6 +147,9 @@ Regression, and Classification (RF-SRC). R package version 3.6.2.
 <span class="r-in"><span><span class="co"># Plot the gg_error object</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">gg_dta</span><span class="op">)</span></span></span>
 <span class="r-plt img"><img src="plot.gg_error-1.png" alt="" width="700" height="433"></span>
+<span class="r-in"><span><span class="co"># Start the curve at 25 trees, past the noisy first few</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">gg_dta</span>, min_trees <span class="op">=</span> <span class="fl">25</span><span class="op">)</span></span></span>
+<span class="r-plt img"><img src="plot.gg_error-2.png" alt="" width="700" height="433"></span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co">## RandomForest example</span></span></span>
 <span class="r-in"><span><span class="va">rf_iris</span> <span class="op">&lt;-</span> <span class="fu">randomForest</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/randomForest/man/randomForest.html" class="external-link">randomForest</a></span><span class="op">(</span><span class="va">Species</span> <span class="op">~</span> <span class="va">.</span>,</span></span>
@@ -150,11 +161,11 @@ Regression, and Classification (RF-SRC). R package version 3.6.2.
 <span class="r-in"><span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">gg_dta</span> <span class="op">&lt;-</span> <span class="fu"><a href="gg_error.html">gg_error</a></span><span class="op">(</span><span class="va">rf_iris</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">gg_dta</span><span class="op">)</span></span></span>
-<span class="r-plt img"><img src="plot.gg_error-2.png" alt="" width="700" height="433"></span>
+<span class="r-plt img"><img src="plot.gg_error-3.png" alt="" width="700" height="433"></span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="va">gg_dta</span> <span class="op">&lt;-</span> <span class="fu"><a href="gg_error.html">gg_error</a></span><span class="op">(</span><span class="va">rf_iris</span>, training <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">gg_dta</span><span class="op">)</span></span></span>
-<span class="r-plt img"><img src="plot.gg_error-3.png" alt="" width="700" height="433"></span>
+<span class="r-plt img"><img src="plot.gg_error-4.png" alt="" width="700" height="433"></span>
 <span class="r-in"><span><span class="co">## ------------------------------------------------------------</span></span></span>
 <span class="r-in"><span><span class="co">## Regression example</span></span></span>
 <span class="r-in"><span><span class="co">## ------------------------------------------------------------</span></span></span>
@@ -174,7 +185,7 @@ Regression, and Classification (RF-SRC). R package version 3.6.2.
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># Plot the gg_error object</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">gg_dta</span><span class="op">)</span></span></span>
-<span class="r-plt img"><img src="plot.gg_error-4.png" alt="" width="700" height="433"></span>
+<span class="r-plt img"><img src="plot.gg_error-5.png" alt="" width="700" height="433"></span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co">## ------------- Boston data</span></span></span>
@@ -196,7 +207,7 @@ Regression, and Classification (RF-SRC). R package version 3.6.2.
 <span class="r-in"><span>  <span class="co"># Plot the gg_error object</span></span></span>
 <span class="r-in"><span>  <span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">gg_dta</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="op">}</span></span></span>
-<span class="r-plt img"><img src="plot.gg_error-5.png" alt="" width="700" height="433"></span>
+<span class="r-plt img"><img src="plot.gg_error-6.png" alt="" width="700" height="433"></span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co">## ------------- mtcars data</span></span></span>
 <span class="r-in"><span><span class="va">rfsrc_mtcars</span> <span class="op">&lt;-</span> <span class="fu">randomForestSRC</span><span class="fu">::</span><span class="fu"><a href="https://www.randomforestsrc.org//reference/rfsrc.html" class="external-link">rfsrc</a></span><span class="op">(</span><span class="va">mpg</span> <span class="op">~</span> <span class="va">.</span>, data <span class="op">=</span> <span class="va">mtcars</span>,</span></span>
@@ -211,7 +222,7 @@ Regression, and Classification (RF-SRC). R package version 3.6.2.
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># Plot the gg_error object</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">gg_dta</span><span class="op">)</span></span></span>
-<span class="r-plt img"><img src="plot.gg_error-6.png" alt="" width="700" height="433"></span>
+<span class="r-plt img"><img src="plot.gg_error-7.png" alt="" width="700" height="433"></span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co">## ------------------------------------------------------------</span></span></span>
@@ -225,7 +236,7 @@ Regression, and Classification (RF-SRC). R package version 3.6.2.
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="va">gg_dta</span> <span class="op">&lt;-</span> <span class="fu"><a href="gg_error.html">gg_error</a></span><span class="op">(</span><span class="va">rfsrc_veteran</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">gg_dta</span><span class="op">)</span></span></span>
-<span class="r-plt img"><img src="plot.gg_error-7.png" alt="" width="700" height="433"></span>
+<span class="r-plt img"><img src="plot.gg_error-8.png" alt="" width="700" height="433"></span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co">## ------------- pbc data</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="va">pbc</span>, package <span class="op">=</span> <span class="st">"randomForestSRC"</span>, envir <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/environment.html" class="external-link">environment</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span></span>
@@ -281,7 +292,7 @@ Regression, and Classification (RF-SRC). R package version 3.6.2.
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="va">gg_dta</span> <span class="op">&lt;-</span> <span class="fu"><a href="gg_error.html">gg_error</a></span><span class="op">(</span><span class="va">rfsrc_pbc</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">gg_dta</span><span class="op">)</span></span></span>
-<span class="r-plt img"><img src="plot.gg_error-8.png" alt="" width="700" height="433"></span>
+<span class="r-plt img"><img src="plot.gg_error-9.png" alt="" width="700" height="433"></span>
 <span class="r-in"><span></span></span>
 </code></pre></div>
     </div>

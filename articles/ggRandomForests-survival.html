@@ -86,7 +86,7 @@
       <h1>Random Forest Survival Analysis with ggRandomForests</h1>
 
       <p class="author">John Ehrlinger</p>
-      <p class="date">2026-12-18</p>
+      <p class="date">2026-12-20</p>
 
       <small class="dont-index">Source: <a href="https://github.com/ehrlinger/ggRandomForests/blob/main/vignettes/ggRandomForests-survival.qmd" class="external-link"><code>vignettes/ggRandomForests-survival.qmd</code></a></small>
       <div class="d-none name"><code></code></div>
@@ -336,7 +336,7 @@
 <span>                   ntree     <span class="op">=</span> <span class="fl">100</span>,</span>
 <span>                   nsplit    <span class="op">=</span> <span class="fl">10</span>,</span>
 <span>                   tree.err  <span class="op">=</span> <span class="cn">TRUE</span>,</span>
-<span>                   importance <span class="op">=</span> <span class="st">"permute"</span><span class="op">)</span></span></code></pre></div>
+<span>                   importance <span class="op">=</span> <span class="st">"anti"</span><span class="op">)</span></span></code></pre></div>
 </div>
 <p>The forest grew 100 trees, splitting on 5 randomly selected candidate variables at each node, and stopping at a minimum terminal node size of 15.</p>
 <section class="level2"><h3 id="oob-error-convergence">OOB error convergence<a class="anchor" aria-label="anchor" href="#oob-error-convergence"></a>
@@ -409,7 +409,7 @@
 <p>Random forest uses all available predictors. To understand which matter most, we examine variable importance (VIMP) and minimal depth.</p>
 <section class="level2"><h3 id="variable-importance-vimp">Variable importance (VIMP)<a class="anchor" aria-label="anchor" href="#variable-importance-vimp"></a>
 </h3>
-<p>VIMP measures the increase in prediction error when a variable’s values are randomly permuted across the out-of-bag sample. For survival forests the prediction error is the concordance complement (1 − C), where C is Uno’s inverse-probability-of-censoring weighted concordance by default (<code>use.uno</code>), so permuting an important variable hurts C and yields a large positive VIMP. A negative VIMP means the variable is adding noise: the forest would predict better without it. See the <a href="https://www.randomforestsrc.org" class="external-link">randomForestSRC</a> documentation for details on the VIMP calculation for censored outcomes <span class="citation" data-cites="Ishwaran:2007a">(<a href="#ref-Ishwaran:2007a" role="doc-biblioref">Ishwaran et al. 2008</a>)</span>.</p>
+<p>VIMP measures the increase in prediction error when a variable’s link to the response is broken on purpose. The forest here stores anti-split VIMP, the method <code>randomForestSRC</code> uses for <code>importance = TRUE</code> and for <code><a href="https://www.randomforestsrc.org//reference/vimp.rfsrc.html" class="external-link">vimp()</a></code>. Where a tree splits on the variable, anti-split VIMP sends each out-of-bag case down the opposite branch from the one its value picks, and the rise in OOB error is the variable’s score. Permutation VIMP (<code>importance = "permute"</code>) shuffles the variable’s values among the OOB cases instead <span class="citation" data-cites="Breiman:2001">(<a href="#ref-Breiman:2001" role="doc-biblioref">Breiman 2001</a>)</span>. Anti-split VIMP is faster, and the two usually rank variables alike; the <code>randomForestSRC</code> documentation notes that anti-split VIMP may be less accurate for highly imbalanced classification, where permutation is the better choice. The regression, classification and survival vignettes all use anti-split VIMP, so their rankings can be compared. For survival forests the prediction error is the concordance complement (1 − C), where C is Uno’s inverse-probability-of-censoring weighted concordance by default (<code>use.uno</code>), so breaking the link of an important variable hurts C and yields a large positive VIMP. A negative VIMP means the variable is adding noise: the forest would predict better without it. See the <a href="https://www.randomforestsrc.org" class="external-link">randomForestSRC</a> documentation for details on the VIMP calculation for censored outcomes <span class="citation" data-cites="Ishwaran:2007a">(<a href="#ref-Ishwaran:2007a" role="doc-biblioref">Ishwaran et al. 2008</a>)</span>.</p>
 <div class="cell" data-layout-align="center">
 <div class="sourceCode cell-code" id="cb15"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="fu"><a href="../reference/gg_vimp.html">gg_vimp</a></span><span class="op">(</span><span class="va">rfsrc_pbc</span><span class="op">)</span>, labels <span class="op">=</span> <span class="va">st_labs</span><span class="op">)</span> <span class="op">+</span></span>
@@ -422,7 +422,7 @@
 </div>
 </div>
 </div>
-<p>Bilirubin dominates. The other variables in the <span class="citation" data-cites="fleming:1991">Fleming and Harrington (<a href="#ref-fleming:1991" role="doc-biblioref">1991</a>)</span> proportional hazards model (albumin, edema, age, and prothrombin time) all rank in the top eight, alongside ascites and copper, which that model did not keep. Stage and prothrombin time are effectively tied.</p>
+<p>Bilirubin dominates. The other variables in the <span class="citation" data-cites="fleming:1991">Fleming and Harrington (<a href="#ref-fleming:1991" role="doc-biblioref">1991</a>)</span> proportional hazards model (albumin, edema, age, and prothrombin time) all rank in the top eight, alongside ascites and copper, which that model did not keep.</p>
 </section><section class="level2"><h3 id="minimal-depth">Minimal depth<a class="anchor" aria-label="anchor" href="#minimal-depth"></a>
 </h3>
 <p>Minimal depth <span class="citation" data-cites="Ishwaran:2010">(<a href="#ref-Ishwaran:2010" role="doc-biblioref">Ishwaran et al. 2010</a>)</span> ranks variables by how close to the root node they first split, on average. Variables that partition large portions of the population early are considered most important.</p>
