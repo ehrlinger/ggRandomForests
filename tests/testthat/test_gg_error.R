@@ -292,3 +292,37 @@ test_that("plot.gg_error direct: point geometry used when only one valid row", {
   geom_classes <- sapply(gg_plt$layers, function(l) class(l$geom)[1])
   expect_true(any(grepl("GeomPoint", geom_classes)))
 })
+
+test_that("gg_error drops only trees with no error recorded", {
+  set.seed(3)
+  rf <- randomForestSRC::rfsrc(Species ~ ., iris, ntree = 40, block.size = 5)
+  gg_dta <- gg_error(rf)
+  expect_s3_class(gg_dta, "gg_error")
+  expect_null(attr(gg_dta, "na.action"))
+  expect_equal(gg_dta$ntree, seq(5, 40, by = 5))
+  # Plotting needs no hand cleanup.
+  expect_s3_class(plot(gg_dta), "ggplot")
+
+  # A row with only some columns missing is kept.
+  frm <- data.frame(all = c(NA, 0.2, 0.1), a = c(NA, NA, 0.1), ntree = 1:3)
+  expect_equal(.drop_unrecorded_trees(frm)$ntree, 2:3)
+})
+
+test_that("plot.gg_error starts the curve at min_trees", {
+  set.seed(3)
+  rf <- randomForestSRC::rfsrc(Ozone ~ ., na.omit(airquality), ntree = 40,
+                               block.size = 1)
+  gg_dta <- gg_error(rf)
+  expect_equal(min(plot(gg_dta)$data$ntree), 1)
+  expect_equal(min(plot(gg_dta, min_trees = 25)$data$ntree), 25)
+  expect_error(plot(gg_dta, min_trees = 0), "at least 1")
+  expect_error(plot(gg_dta, min_trees = c(2, 3)), "single number")
+  expect_error(plot(gg_dta, min_trees = 100), "no error is recorded")
+})
+
+test_that("plot.gg_error draws lines when one column is sparse", {
+  frm <- data.frame(error = c(0.3, 0.2, 0.1), ntree = 1:3,
+                    train = c(NA, NA, 0.05))
+  class(frm) <- c("gg_error", "data.frame")
+  expect_s3_class(plot(frm)$layers[[1]]$geom, "GeomLine")
+})

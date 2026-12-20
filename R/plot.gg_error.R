@@ -22,6 +22,10 @@
 #'   \code{\link[randomForest]{randomForest}} object.  A raw forest object
 #'   may also be supplied and will be passed through \code{\link{gg_error}}
 #'   automatically before plotting.
+#' @param min_trees Draw the curve from this number of trees on.  The error
+#'   of the first few trees rests on few out-of-bag cases and swings widely,
+#'   and that swing sets the y-axis; starting at, say, 25 trees shows the
+#'   convergence that matters.  Defaults to \code{1}, the whole curve.
 #' @param ... Extra arguments forwarded to the underlying \code{ggplot2}
 #'   geometry calls (e.g. \code{size}, \code{linetype}).
 #'
@@ -59,6 +63,7 @@
 #'   forest = TRUE,
 #'   importance = TRUE,
 #'   tree.err = TRUE,
+#'   block.size = 1,
 #'   save.memory = TRUE)
 #'
 #' # Get a data.frame containing error rates
@@ -66,6 +71,8 @@
 #'
 #' # Plot the gg_error object
 #' plot(gg_dta)
+#' # Start the curve at 25 trees, past the noisy first few
+#' plot(gg_dta, min_trees = 25)
 #'
 #' ## RandomForest example
 #' rf_iris <- randomForest::randomForest(Species ~ .,
@@ -173,7 +180,7 @@
 #' @importFrom ggplot2 ggplot geom_line theme labs
 #' @importFrom tidyr pivot_longer
 #' @export
-plot.gg_error <- function(x, ...) {
+plot.gg_error <- function(x, min_trees = 1, ...) {
   gg_dta <- x
 
   # Accept a raw rfsrc object and extract error rates on the fly
@@ -184,14 +191,15 @@ plot.gg_error <- function(x, ...) {
   if (!inherits(gg_dta, "gg_error")) {
     stop("Incorrect object type: Expects a gg_error object")
   }
+  gg_dta <- .from_min_trees(gg_dta, min_trees)
 
   # Use points instead of lines when there is only one non-NA row (e.g. a
   # forest built with a single tree, or one where only ntree=1 has an error
   # rate recorded).  A line plot with one point renders nothing visible.
-  point <- FALSE
-  if (nrow(na.omit(gg_dta)) < 2) {
-    point <- TRUE
-  }
+  # Count per line: a row may be missing one column (a train curve recorded
+  # only at the last tree) while the other lines have many points.
+  err_cols <- gg_dta[, setdiff(colnames(gg_dta), "ntree"), drop = FALSE]
+  point <- max(colSums(!is.na(err_cols))) < 2
 
   multi_outcome <- ncol(gg_dta) > 2
   if (multi_outcome) {
@@ -235,4 +243,21 @@ plot.gg_error <- function(x, ...) {
     gg_plt <- gg_plt + ggplot2::theme(legend.position = "none")
   }
   return(gg_plt)
+}
+
+# Keep the trees from min_trees on; plot.gg_error()'s min_trees argument.
+.from_min_trees <- function(gg_dta, min_trees) {
+  if (!is.numeric(min_trees) || length(min_trees) != 1L ||
+      is.na(min_trees) || min_trees < 1) {
+    stop("plot.gg_error: 'min_trees' must be a single number of at least 1.",
+         call. = FALSE)
+  }
+  if (min_trees > 1) {
+    gg_dta <- gg_dta[gg_dta$ntree >= min_trees, , drop = FALSE]
+    if (nrow(gg_dta) == 0L) {
+      stop("plot.gg_error: no error is recorded at or after ",
+           min_trees, " trees.", call. = FALSE)
+    }
+  }
+  gg_dta
 }

@@ -239,7 +239,7 @@ gg_error.rfsrc <- function(object, ...) {
     )
     gg_dta$train <- gg_prd$err.rate
   }
-  gg_dta <- na.omit(gg_dta)
+  gg_dta <- .drop_unrecorded_trees(gg_dta)
   class(gg_dta) <- c("gg_error", class(gg_dta))
   gg_dta <- .set_provenance(gg_dta, object)
   invisible(gg_dta)
@@ -297,6 +297,7 @@ gg_error.randomForest <- function(object, ...) {
   } else {
     stop("Performance values are not available for this forest.")
   }
+  gg_dta <- .drop_unrecorded_trees(gg_dta)
   class(gg_dta) <- c("gg_error", class(gg_dta))
   gg_dta <- .set_provenance(gg_dta, object)
   invisible(gg_dta)
@@ -304,6 +305,19 @@ gg_error.randomForest <- function(object, ...) {
 
 #' @export
 gg_error.randomForest.formula <- gg_error.randomForest
+
+# Drop the trees with no error recorded in any column: the early trees before
+# every observation has been out of bag, and the trees between block.size
+# records. A row with only some columns missing (a class with no OOB case yet)
+# is kept; plot.gg_error() drops the missing points per line. Plain row
+# indexing keeps the frame a plain data.frame, with no na.action attribute.
+.drop_unrecorded_trees <- function(gg_dta) {
+  err <- gg_dta[, setdiff(colnames(gg_dta), "ntree"), drop = FALSE]
+  keep <- rowSums(!is.na(err)) > 0
+  gg_dta <- gg_dta[keep, , drop = FALSE]
+  rownames(gg_dta) <- NULL
+  gg_dta
+}
 
 .rf_training_curve <- function(object) {
   if (is.null(object$forest)) {
