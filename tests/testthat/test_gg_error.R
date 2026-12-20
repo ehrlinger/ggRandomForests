@@ -319,3 +319,10 @@ test_that("plot.gg_error starts the curve at min_trees", {
   expect_error(plot(gg_dta, min_trees = c(2, 3)), "single number")
   expect_error(plot(gg_dta, min_trees = 100), "no error is recorded")
 })
+
+test_that("plot.gg_error draws lines when one column is sparse", {
+  frm <- data.frame(error = c(0.3, 0.2, 0.1), ntree = 1:3,
+                    train = c(NA, NA, 0.05))
+  class(frm) <- c("gg_error", "data.frame")
+  expect_s3_class(plot(frm)$layers[[1]]$geom, "GeomLine")
+})

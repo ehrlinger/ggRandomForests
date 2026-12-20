@@ -45,7 +45,8 @@ VIMP plus or minus \code{qnorm(0.975)} of them, a nominal 95\\%
 interval.  The VIMP itself is the full forest's, unchanged.
 \code{randomForestSRC} gives the standard error for the overall measure
 only, so a classification forest's class-wise sets carry \code{NA}
-there.  \code{\link{plot.gg_vimp}} draws the interval as an error bar.
+there, as does the single class a \code{which.outcome} call selects.
+\code{\link{plot.gg_vimp}} draws the interval as an error bar.
 }
 \description{
 \code{gg_vimp} extracts the variable importance (VIMP) information from a

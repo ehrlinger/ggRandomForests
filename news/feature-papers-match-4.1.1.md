@@ -13,7 +13,10 @@
 * `gg_error()` now drops only the trees with no error recorded in any column,
   for `randomForest` fits as well as `rfsrc` ones, and returns a plain frame
   with no `na.action` attribute, so `plot(gg_error(fit))` needs no cleanup.
-  A classification tree whose error is missing for one class only is kept.
+  A tree whose error is missing in one column only (one class, or the
+  `training = TRUE` curve that `rfsrc` records at the last tree) is kept, and
+  `plot.gg_error()` falls back to points only when every line has fewer than
+  two.
 * `plot.gg_partial()` and `plot.gg_partial_rfsrc()` give the continuous panel
   three quarters of the height when both panels are drawn, and the
   categorical boxes draw no outlier points. `ggplot2 (>= 3.5.0)` is now

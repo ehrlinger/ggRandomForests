@@ -196,10 +196,10 @@ plot.gg_error <- function(x, min_trees = 1, ...) {
   # Use points instead of lines when there is only one non-NA row (e.g. a
   # forest built with a single tree, or one where only ntree=1 has an error
   # rate recorded).  A line plot with one point renders nothing visible.
-  point <- FALSE
-  if (nrow(na.omit(gg_dta)) < 2) {
-    point <- TRUE
-  }
+  # Count per line: a row may be missing one column (a train curve recorded
+  # only at the last tree) while the other lines have many points.
+  err_cols <- gg_dta[, setdiff(colnames(gg_dta), "ntree"), drop = FALSE]
+  point <- max(colSums(!is.na(err_cols))) < 2
 
   multi_outcome <- ncol(gg_dta) > 2
   if (multi_outcome) {
