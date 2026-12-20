@@ -191,8 +191,8 @@ instead [@Breiman:2001]. Anti-split VIMP is faster, and the two usually rank
 variables alike; the
 `randomForestSRC` documentation notes that anti-split VIMP may be less
 accurate for highly imbalanced classification, where permutation is the
-better choice. Every vignette in this package uses anti-split VIMP, so their
-rankings can be compared.
+better choice. The regression, classification and survival vignettes all use
+anti-split VIMP, so their rankings can be compared.
 If breaking the link hurts accuracy, the variable is carrying real signal. Large positive values mean the
 variable is essential; negative values suggest it is no more informative than
 noise.

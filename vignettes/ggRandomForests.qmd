@@ -77,7 +77,7 @@ plot(err_df)
 set.seed(99)
 boston <- MASS::Boston
 rf_boston <- randomForest(medv ~ ., data = boston, ntree = 100,
-                          importance = "anti")
+                          importance = TRUE)
 var_df <- ggRandomForests::gg_variable(rf_boston)
 str(var_df[, c("lstat", "yhat")])
 ```
@@ -105,18 +105,18 @@ head(vimp_df)
 plot(vimp_df)
 ```
 
-`gg_vimp()` reports the importance the forest stored, here
-anti-split VIMP, the method `randomForestSRC` uses for `importance = TRUE`
-and for `vimp()`. Where a tree splits on the variable, anti-split VIMP sends
-each out-of-bag case down the opposite branch from the one its value picks,
-and the rise in OOB error is the variable's score. Permutation VIMP
-(`importance = "permute"`) shuffles the variable's values among the OOB cases
-instead [@Breiman:2001]. Anti-split VIMP is faster, and the two usually rank
-variables alike; the
-`randomForestSRC` documentation notes that anti-split VIMP may be less
-accurate for highly imbalanced classification, where permutation is the
-better choice. Every vignette in this package uses anti-split VIMP, so their
-rankings can be compared.
+`gg_vimp()` reports the importance the forest stored. This forest comes from
+`randomForest`, where `importance = TRUE` gives permutation VIMP (`%IncMSE`):
+each predictor's values are shuffled among the out-of-bag cases in turn, and
+the rise in OOB error is its score [@Breiman:2001]. The regression,
+classification and survival vignettes grow `randomForestSRC` forests with
+anti-split VIMP (`importance = "anti"`, what `importance = TRUE` means there),
+which sends each out-of-bag case down the opposite branch wherever a tree
+splits on the variable. It is faster than permutation and usually ranks
+variables alike, so all three use it and their rankings can be compared; the
+`randomForestSRC` documentation notes that it may be less accurate for highly
+imbalanced classification, where `importance = "permute"` is the better
+choice. `randomForest` offers permutation only.
 Both kinds of VIMP contrast with the
 `gg_varpro` family, which uses release-rule importance from the `varPro`
 engine. Variable importance is not always stored on the fitted object. If a
