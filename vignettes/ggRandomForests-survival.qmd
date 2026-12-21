@@ -36,7 +36,8 @@ old_opts <- options(mc.cores = 1, rf.cores = 1)
 # precomputed by precompute_survival.R to keep the R CMD check vignette
 # rebuild inside CRAN's time budget. The bundle is used only when it was made
 # from this same forest (equal OOB predictions, checked in
-# `use-precomputed`); otherwise every chunk runs live. Each of those chunks
+# `use-precomputed`); otherwise every chunk runs live, except on CRAN, where
+# the bundle is used anyway with a note. Each of those chunks
 # sets its own seed, so the two paths draw the same numbers.
 .pre <- tryCatch({
   .cand <- c("survival_precomputed.rds",
@@ -227,8 +228,29 @@ rfsrc_hf
 ```
 
 ```{r use-precomputed, include=FALSE}
-use_pre <- !is.null(.pre) &&
+# The bundle matches when it was made from this same forest.
+pre_match <- !is.null(.pre) &&
   isTRUE(all.equal(.pre$oob, rfsrc_hf$predicted.oob))
+# Off CRAN (NOT_CRAN=true, as devtools sets it) a mismatch reruns the slow
+# chunks live. On CRAN a rerun would cost minutes of check time, so the bundle
+# is used anyway and the note below says so.
+use_pre <- pre_match ||
+  (!is.null(.pre) && !identical(Sys.getenv("NOT_CRAN"), "true"))
+pre_mismatch <- use_pre && !pre_match
+```
+
+```{r bundle-note, echo=FALSE, results="asis"}
+if (pre_mismatch) {
+  pre_ver <- if (is.null(.pre$rfsrc_version)) "an earlier version" else
+    .pre$rfsrc_version
+  cat("\n::: {.callout-note}\n",
+      "The slow results in this vignette (seed refits, learning curve, ",
+      "subsample intervals, partial dependence, conditional curves and ",
+      "Brier score) were computed in advance with ",
+      "**randomForestSRC** ", pre_ver, ". The forest grown here differs from ",
+      "that one, so some figures and numbers may not match exactly.\n",
+      ":::\n\n", sep = "")
+}
 ```
 
 The forest has `r rfsrc_hf$ntree` trees (the companion paper grows 1,000),
@@ -494,9 +516,9 @@ one observed; it says nothing about a larger study.
 ## Variable importance (VIMP)
 
 VIMP [@Breiman:2001; @Ishwaran:2007a] is the increase in OOB error when the
-forest is denied one variable. We use anti-split VIMP, the default in
-**randomForestSRC** (`importance = "anti"`, which is also what
-`importance = TRUE` gives): each OOB patient runs down the tree as usual,
+forest is denied one variable. We use anti-split VIMP, the kind
+**randomForestSRC** computes for `importance = TRUE` (`importance = "anti"`):
+each OOB patient runs down the tree as usual,
 except that at every split on the variable they go to the opposite daughter
 node from the one their value calls for. Breiman's permutation VIMP
 (`importance = "permute"`) shuffles the variable's values among the OOB
@@ -587,9 +609,16 @@ xvar
 
 ## Variable dependence
 
+```{r follow-up, include=FALSE}
+fu_median <- unname(summary(survfit(Surv(ttodead, 1 - died) ~ 1,
+                                    data = peakVO2))$table["median"])
+check_prose(fu_median > 5)
+```
+
 A variable dependence plot draws each patient's predicted survival at a fixed
-time horizon, $\hat{S}(t_0)$, against a predictor. We use one and five years;
-median follow-up is about five years.
+time horizon, $\hat{S}(t_0)$, against a predictor. We use one and five years.
+Median follow-up, by the reverse Kaplan--Meier estimate, is
+`r round(fu_median, 1)` years, so five years is well inside it.
 
 ```{r vardep, fig.height=5.5, fig.cap="Variable dependence of survival at one and five years on the five continuous predictors with the largest VIMP. Blue points are censored patients, red points patients who died."}
 gg_v <- gg_variable(rfsrc_hf, time = c(1, 5),

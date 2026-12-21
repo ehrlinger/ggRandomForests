@@ -36,7 +36,8 @@ old_opts <- options(mc.cores = 1, rf.cores = 1)
 # precompute_regression.R to keep the R CMD check vignette rebuild inside
 # CRAN's time budget. The bundle is used only when it was made from this same
 # forest (equal OOB predictions, checked in `use-precomputed`); otherwise
-# every chunk runs live. Each of those chunks sets its own seed, so the two
+# every chunk runs live, except on CRAN, where the bundle is used anyway with
+# a note. Each of those chunks sets its own seed, so the two
 # paths draw the same numbers.
 .pre <- tryCatch({
   .cand <- c("regression_precomputed.rds",
@@ -78,6 +79,15 @@ It is the analysis of the companion paper [@Ehrlinger:2026reg], run on 100
 trees and smaller grids so that it fits inside CRAN's check budget; the
 figures differ from the paper's in detail but not in conclusion. Survival
 forests have their own vignette, `vignette("ggRandomForests-survival")`.
+
+```{r needs-modeldata, echo=FALSE, results="asis"}
+if (!requireNamespace("modeldata", quietly = TRUE)) {
+  cat("This vignette needs the **modeldata** package for the Ames housing",
+      "data. Install it with `install.packages(\"modeldata\")` to run the",
+      "analysis.\n")
+  knitr::knit_exit()
+}
+```
 
 ```{r packages}
 library(ggplot2)
@@ -208,8 +218,9 @@ ggplot(dta, aes(x = value, y = Sale_Price, color = Central_Air)) +
 ```
 
 Before any model is fitted, price rises with the living, basement, first
-floor and garage areas and with the year the house was built or remodelled, mostly for houses built since
-about 1950. Houses without central air sit at the low end of the price range.
+floor and garage areas and with the year the house was built or remodelled.
+Price changes little across houses built between about 1920 and 1970 and
+climbs for newer ones. Houses without central air sit at the low end of the price range.
 The smooths for living area and the floor areas bend down at the far right,
 but that bend is drawn by a handful of points, chiefly the five very large
 houses, so it says more about the smoother than about large houses.
@@ -228,8 +239,29 @@ rfsrc_ames
 ```
 
 ```{r use-precomputed, include=FALSE}
-use_pre <- !is.null(.pre) &&
+# The bundle matches when it was made from this same forest.
+pre_match <- !is.null(.pre) &&
   isTRUE(all.equal(.pre$oob, rfsrc_ames$predicted.oob))
+# Off CRAN (NOT_CRAN=true, as devtools sets it) a mismatch reruns the slow
+# chunks live. On CRAN a rerun would cost minutes of check time, so the bundle
+# is used anyway and the note below says so.
+use_pre <- pre_match ||
+  (!is.null(.pre) && !identical(Sys.getenv("NOT_CRAN"), "true"))
+pre_mismatch <- use_pre && !pre_match
+```
+
+```{r bundle-note, echo=FALSE, results="asis"}
+if (pre_mismatch) {
+  pre_ver <- if (is.null(.pre$rfsrc_version)) "an earlier version" else
+    .pre$rfsrc_version
+  cat("\n::: {.callout-note}\n",
+      "The slow results in this vignette (subsample intervals, minimal ",
+      "depth, SHAP values, partial dependence, ALE, the conditional curves ",
+      "and the learning curve) were computed in advance with ",
+      "**randomForestSRC** ", pre_ver, ". The forest grown here differs from ",
+      "that one, so some figures and numbers may not match exactly.\n",
+      ":::\n\n", sep = "")
+}
 ```
 
 The forest splits on `r rfsrc_ames$mtry` randomly selected candidate
@@ -279,9 +311,8 @@ something to investigate.
 ## Variable importance (VIMP)
 
 VIMP [@Breiman:2001] is the increase in OOB prediction error when the forest
-is denied one variable. We use anti-split VIMP, the default in
-**randomForestSRC** (`importance = "anti"`, which is also what
-`importance = TRUE` gives). Each OOB house runs down the tree as usual, except
+is denied one variable. We use anti-split VIMP, the kind **randomForestSRC**
+computes for `importance = TRUE` (`importance = "anti"`). Each OOB house runs down the tree as usual, except
 that at every split on the variable it goes to the opposite daughter node from
 the one its value calls for. If accuracy suffers, the forest was using that
 variable. Breiman's permutation VIMP (`importance = "permute"`) shuffles the
@@ -471,8 +502,8 @@ plot(gg_v, xvar = xvar, panel = TRUE, alpha = 0.5, labels = st_labs) +
 
 Predicted price rises steeply with living, basement and first floor area,
 and each smooth turns down at the far right, where it rests on a few houses,
-the very large ones among them. It changes little across houses built before
-about 1960 and rises for newer ones. A count with only a few values, such as
+the very large ones among them. Against the year built it follows the raw
+prices: little change between about 1920 and 1970, and a climb after. A count with only a few values, such as
 garage capacity, shows as columns of points, and the smoother draws no line
 through them.
 
