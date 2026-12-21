@@ -246,13 +246,21 @@ no better than a coin toss, and 0 is a perfect ordering.
 plot(gg_error(rfsrc_hf), min_trees = 25)
 ```
 
+```{r error-read, include=FALSE}
+err50  <- rfsrc_hf$err.rate[50]
+err100 <- tail(na.omit(rfsrc_hf$err.rate), 1)
+check_prose(err100 < err50)
+```
+
 The error at $k$ trees scores each patient on the trees, among the first $k$,
 that left them out of their sample, so the first few points rest on one or two
-trees per patient; `min_trees` starts the plot past them. The curve flattens
-well before 100 trees, at an OOB error of
-`r f2(tail(na.omit(rfsrc_hf$err.rate), 1))`, a concordance of
-`r f2(1 - tail(na.omit(rfsrc_hf$err.rate), 1))`. @Hsich:2011 report an OOB
-concordance of 0.705 for their forest and 0.698 for a Cox model.
+trees per patient; `min_trees` starts the plot past them. The curve has not
+flattened by 100 trees: the error is still drifting down, from
+`r sprintf("%.3f", err50)` at 50 trees to `r sprintf("%.3f", err100)` at 100,
+a concordance of `r f2(1 - err100)`. That drift is one reason the companion
+paper grows 1,000 trees, and it is small beside the differences the rest of
+the vignette reads. @Hsich:2011 report an OOB concordance of 0.705 for their
+forest and 0.698 for a Cox model.
 
 ```{r predicted, fig.height=4, fig.cap="OOB predicted survival for a random 300 patients, blue for censored patients and red for patients who died. The thick lines are the pointwise mean for each group over all patients, with a 95% band for the mean."}
 gg_rsf <- gg_rfsrc(rfsrc_hf)
@@ -358,7 +366,8 @@ seed_agree <- function(vimps, k) {
   top <- function(v) names(sort(v, decreasing = TRUE))[seq_len(k)]
   pr <- combn(length(vimps), 2)
   j <- apply(pr, 2, function(i) {
-    a <- top(vimps[[i[1]]]); b <- top(vimps[[i[2]]])
+    a <- top(vimps[[i[1]]])
+    b <- top(vimps[[i[2]]])
     length(intersect(a, b)) / length(union(a, b))
   })
   t <- apply(pr, 2, function(i) {
@@ -380,8 +389,8 @@ through 0 for unrelated ones. Across five seeds the top three reach a Jaccard
 index of `r f2(seed3[["jaccard"]])` and a $\tau$ of
 `r f2(seed3[["kendall"]])`, and the top five `r f2(seed5[["jaccard"]])` and
 `r f2(seed5[["kendall"]])`. Seed-to-seed variation is Monte Carlo error, and
-more trees shrink it; the paper's 1,000-tree forests agree more closely than
-these. It also sets a ceiling on the learning curve below, because every refit
+more trees shrink it; with 1,000 trees, the companion paper's five seeds agree
+exactly on the order of the top three. It also sets a ceiling on the learning curve below, because every refit
 there is a new seed as well as a new sample.
 
 ## The learning curve
@@ -523,7 +532,8 @@ check_prose(setequal(vimp_top[1:3], c("peak.vo2", "bun", "interval")))
 
 Three variables lead: `r nm(vimp_top[1])`, `r nm(vimp_top[2])` and
 `r nm(vimp_top[3])`, the three @Hsich:2011 found with their own forest. Below
-them the values fall to a long, flat tail, and the order within that tail is
+them come `r nm(vimp_top[4])` and `r nm(vimp_top[5])`, and then the values
+fall to a long, flat tail. The order within that tail is
 the part of the ranking a second cohort, or a second seed, is least likely to
 repeat. The intervals are pointwise, with no adjustment for the number of
 variables, and `r sum(gg_vimp_ci$lower > 0, na.rm = TRUE)` of the
@@ -554,9 +564,17 @@ Minimal depth selects `r length(md_top)` variables, led by
 `r nm(md_top[1])`, `r nm(md_top[2])` and `r nm(md_top[3])`. It favours
 continuous variables, which offer many split points, over binary ones, which
 offer one, so binary predictors that VIMP ranks highly can be missing from its
-list. That is worth remembering whenever the two measures part.
+list. That is worth remembering whenever the two measures part. Here they
+agree on the leading three, and every variable minimal depth selects is
+continuous.
 
 We carry forward the five continuous predictors with the largest VIMP.
+
+```{r md-read, include=FALSE}
+check_prose(setequal(md_top[1:3], vimp_top[1:3]),
+            all(vapply(peakVO2[md_top], function(v) length(unique(v)) > 2,
+                       logical(1))))
+```
 
 ```{r xvar}
 cont <- vimp_top[vapply(peakVO2[vimp_top], function(v) length(unique(v)) > 10,
@@ -589,9 +607,9 @@ plot(gg_v, xvar = xvar, panel = TRUE, alpha = 0.5, labels = short_labs) +
 ```
 
 Five-year survival rises steeply with peak VO~2~ and levels off at the high
-end, rises with exercise time and falls with BUN, steeply at first. The
-one-year panels show the same directions, compressed near the top of the
-scale.
+end, rises with exercise time and falls with BUN, steeply at first. LV
+ejection fraction and age move it less. The one-year panels show the same
+directions, compressed near the top of the scale.
 
 ## Partial dependence
 
@@ -636,8 +654,13 @@ plot(pd, labels = short_labs) +
   labs(colour = NULL)
 ```
 
-The partial dependence curves confirm those shapes once the other variables
-are averaged out, over a narrower range, and the one-year curves show the same
+Once the other variables are averaged out the directions hold, over a
+narrower range. Peak VO~2~ and exercise time rise and then level off in the
+upper part of their range. BUN changes little below its median of
+`r round(median(peakVO2$bun))` mg/dl and falls above it, so the steep early
+fall in the variable dependence plot probably reflects what else differs
+between patients with low and moderate BUN. LV ejection fraction and age move
+five-year survival by a few points at most. The one-year curves show the same
 shapes, smaller.
 
 ## Reading the edges
@@ -719,9 +742,13 @@ ggplot(surface_df, aes(x = x, y = yhat, color = factor(round(bun)))) +
 
 The lines are close to parallel, and the high-BUN lines sit lower. The forest
 carries the BUN effect as a shift, with little interaction with peak VO~2~,
-which agrees with the conditioning plot. The highest BUN value is held by few
-patients, so its distance from the others is the least certain part of the
-figure.
+which agrees with the conditioning plot. The grid runs from the lowest BUN in
+the cohort, `r round(min(peakVO2$bun), 1)` mg/dl, to the highest,
+`r round(max(peakVO2$bun))` mg/dl, and each end is held by very few
+patients. A forest cannot extrapolate, so the line for the highest BUN is the
+forest's answer for every BUN beyond its last split, and the line for the
+lowest, which sits just below the next two, is the same edge effect at the low
+end. The lines in the middle of the grid are the ones to read.
 
 # Prediction accuracy: the Brier score
 
@@ -754,14 +781,14 @@ km_brier <- function(time, status, grid) {
   s_km <- summary(survfit(Surv(time, status) ~ 1), times = grid,
                   extend = TRUE)$surv
   cens <- survfit(Surv(time, 1 - status) ~ 1)
-  G <- stepfun(cens$time, c(1, cens$surv))
-  g_minus <- G(time - 1e-8)
+  g_cens <- stepfun(cens$time, c(1, cens$surv))
+  g_minus <- g_cens(time - 1e-8)
   vapply(seq_along(grid), function(j) {
     t <- grid[j]
     case <- time <= t & status == 1
     ctrl <- time > t
     mean(ifelse(case, s_km[j]^2 / g_minus,
-                ifelse(ctrl, (1 - s_km[j])^2 / G(t), 0)))
+                ifelse(ctrl, (1 - s_km[j])^2 / g_cens(t), 0)))
   }, numeric(1))
 }
 crps_std <- function(t, b) {
@@ -784,7 +811,8 @@ plot(gg_bs, envelope = TRUE) +
 ```
 
 ```{r brier-read, include=FALSE}
-check_prose(crps["forest"] < crps["kaplan_meier"])
+check_prose(crps["forest"] < crps["kaplan_meier"],
+            last3$jaccard >= 0.8 - 1e-9, last3$kendall < 0.8)
 ```
 
 The forest's Brier score tracks the benchmark early and falls below it with
@@ -814,7 +842,9 @@ The events section changes the order in which we read those results. With
 `r n_events` events for `r n_features` candidate features, the cohort sits
 just below the floor we use in practice, and the seed refits and the learning
 curve are the evidence for or against reading its importance ranking as
-something a new cohort from the same population would reproduce. That
+something a new cohort from the same population would reproduce. Here they
+support reading `r nm(vimp_top[1])`, `r nm(vimp_top[2])` and
+`r nm(vimp_top[3])` as the leading set, and not their order within it. That
 reading is narrower than the importance plot invites, and it is the one we
 would report. In our clinical work we now run that check first.
 

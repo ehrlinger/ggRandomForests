@@ -37,7 +37,7 @@ for (pkg in c("modeldata", "randomForestSRC", "kernelshap")) {
 
 qmd <- file.path("vignettes", "ggRandomForests-regression.qmd")
 out <- file.path("vignettes", "regression_precomputed.rds")
-keep <- c("gg_vimp_ci", "gg_shp", "pd", "ale", "pd_surface", "lc")
+keep <- c("gg_vimp_ci", "md_ames", "gg_shp", "pd", "ale", "pd_surface", "lc")
 
 # The R chunks of a .qmd, named by label, without their option lines.
 read_chunks <- function(path) {
@@ -70,6 +70,9 @@ missing_obj <- setdiff(keep, ls(env))
 if (length(missing_obj)) {
   stop("The vignette made no ", paste(missing_obj, collapse = ", "), ".")
 }
+# max.subtree() keeps a trees-by-depth node count matrix that the vignette
+# never reads and that is most of its size, so drop it.
+env$md_ames$nodes.at.depth <- NULL
 saveRDS(c(list(oob = env$rfsrc_ames$predicted.oob), mget(keep, envir = env)),
         out, compress = "xz")
 message("wrote ", out, " (", round(file.size(out) / 1024), " KB)")

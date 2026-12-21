@@ -178,7 +178,9 @@ nm <- function(v) tolower(sub(" \\(.*\\)$", "", st_labs[v]))
 ## Exploratory data analysis
 
 We plot the sale price against each numeric predictor, coloured by whether
-the house has central air, with a smooth for the trend.
+the house has central air. Predictors with more than ten distinct values get a
+smooth for the trend; the counts, such as bathrooms and garage capacity, show
+as columns of points.
 
 ```{r eda, fig.height=8, fig.cap="Sale price against each numeric predictor, coloured by central air."}
 num_vars <- ames_vars[vapply(ames_df[ames_vars], is.numeric, logical(1))]
@@ -186,9 +188,13 @@ dta <- ames_df[, c("Sale_Price", "Central_Air", num_vars)] |>
   pivot_longer(all_of(num_vars), names_to = "variable", values_to = "value")
 # Draw the few houses without central air last, so they sit on top.
 dta <- dta[order(dta$Central_Air == "N"), ]
+# A smooth needs more distinct values than a count has.
+many <- num_vars[vapply(ames_df[num_vars], function(x) length(unique(x)) > 10,
+                        logical(1))]
 ggplot(dta, aes(x = value, y = Sale_Price, color = Central_Air)) +
   geom_point(alpha = 0.5, size = 0.6) +
-  geom_smooth(aes(x = value, y = Sale_Price), color = "gray30",
+  geom_smooth(data = dta[dta$variable %in% many, ],
+              aes(x = value, y = Sale_Price), color = "gray30",
               inherit.aes = FALSE, se = FALSE) +
   labs(x = "", y = st_labs["Sale_Price"]) +
   scale_color_manual(values = hv_groups[3:4], name = "Central air") +
@@ -201,8 +207,8 @@ ggplot(dta, aes(x = value, y = Sale_Price, color = Central_Air)) +
         legend.justification = c(1, 0))
 ```
 
-Before any model is fitted, price rises with every measure of size and with
-the year the house was built or remodelled, mostly for houses built since
+Before any model is fitted, price rises with the living, basement, first
+floor and garage areas and with the year the house was built or remodelled, mostly for houses built since
 about 1950. Houses without central air sit at the low end of the price range.
 The smooths for living area and the floor areas bend down at the far right,
 but that bend is drawn by a handful of points, chiefly the five very large
@@ -239,12 +245,21 @@ prediction error.
 plot(gg_error(rfsrc_ames), min_trees = 25)
 ```
 
+```{r error-read, include=FALSE}
+err <- rfsrc_ames$err.rate
+late <- err[seq_along(err) >= 50 & !is.na(err)]
+err_band <- 100 * diff(range(late)) / mean(late)
+check_prose(err_band < 2)
+```
+
 The error at $k$ trees scores each sale on the trees, among the first $k$,
 that left it out of their sample, about 37 percent of them. Below 25 trees
 each sale is scored by only a handful of trees, and those points stretch the
 vertical scale until the part that matters, where the curve flattens, cannot
-be read, so `min_trees` starts the plot past them. The curve flattens well
-before 100 trees. The companion paper grows 1,000.
+be read, so `min_trees` starts the plot past them. From 50 trees on the
+error moves up and down within a band `r round(err_band, 1)` percent of its
+mean, the Monte Carlo noise of a small forest rather than a trend. The
+companion paper grows 1,000.
 
 ```{r predicted, fig.height=3.5, fig.cap="OOB predicted sale prices, one point per sale, jittered over a boxplot."}
 plot(gg_rfsrc(rfsrc_ames), alpha = 0.5)
@@ -301,7 +316,7 @@ vs <- sort(rfsrc_ames$importance, decreasing = TRUE)
 check_prose(vimp_top[1] == "Gr_Liv_Area", vs[1] > 1.5 * vs[2])
 ```
 
-Above-ground living area leads by a wide margin, with
+Above-ground living area leads, with
 `r round(vs[[1]] / vs[[2]], 1)` times the VIMP of the
 `r nm(vimp_top[2])`, which is followed by the `r nm(vimp_top[3])`. The
 intervals are pointwise, with no adjustment for the number of variables, and
@@ -362,8 +377,15 @@ minimal depth marks an important variable, and the distribution of minimal
 depth for a variable unrelated to the response gives a selection threshold.
 Both come from `max.subtree()`.
 
-```{r varsel}
+```{r varsel, eval=!use_pre}
 md_ames <- max.subtree(rfsrc_ames)
+```
+
+```{r varsel-pre, include=FALSE}
+if (use_pre) md_ames <- .pre$md_ames
+```
+
+```{r varsel-show}
 round(md_ames$threshold, 2)
 md_top <- names(sort(md_ames$order[md_ames$topvars, 1]))
 md_top
@@ -419,12 +441,15 @@ plot(gg_shp, type = "beeswarm", labels = st_labs)
 ```{r shap-read, include=FALSE}
 shap_top <- names(sort(tapply(abs(gg_shp$shap), as.character(gg_shp$vars), mean),
                        decreasing = TRUE))
-check_prose(shap_top[1] == "Gr_Liv_Area")
+check_prose(shap_top[1] == "Gr_Liv_Area",
+            identical(shap_top[2:3], vimp_top[2:3]),
+            md_top[2] != vimp_top[2])
 ```
 
 The mean absolute SHAP value also puts living area first, so all three
-measures agree on the leader; below it they part, the kind of disagreement we
-expect among size measures that carry overlapping information. The beeswarm
+measures agree on the leader. SHAP and VIMP agree on the next two as well, the
+`r nm(shap_top[2])` and the `r nm(shap_top[3])`, while minimal depth puts the
+`r nm(md_top[2])` second, for the reason given above. The beeswarm
 adds the direction. Large houses and new houses are pushed up, small and old
 ones down, and the largest contributions come from a few very large houses.
 
@@ -444,10 +469,12 @@ plot(gg_v, xvar = xvar, panel = TRUE, alpha = 0.5, labels = st_labs) +
   labs(y = st_labs["Sale_Price"], x = "")
 ```
 
-Predicted price rises steeply with living area, and with basement and first
-floor area before turning down at the far right, where it rests on a few
-houses, the very large ones among them. A count with only a few values, such
-as garage capacity, shows as columns of points.
+Predicted price rises steeply with living, basement and first floor area,
+and each smooth turns down at the far right, where it rests on a few houses,
+the very large ones among them. It changes little across houses built before
+about 1960 and rises for newer ones. A count with only a few values, such as
+garage capacity, shows as columns of points, and the smoother draws no line
+through them.
 
 ## Partial dependence
 
@@ -524,7 +551,12 @@ if (use_pre) ale <- .pre$ale
 plot(ale, labels = st_labs)
 ```
 
-The shapes match the partial dependence curves. The two answer different
+ALE is drawn over the full range of each variable rather than the trimmed
+one. The long straight stretch at the right of each area panel is the last of
+its 25 quantile bins, which runs from about the 96th percentile to the largest
+house and holds 4 percent of the sales; it shows where the data end, not a
+linear effect. Over the range the two methods share, the shapes match the
+partial dependence curves. The two answer different
 questions: partial dependence averages over every house, including
 combinations that do not exist, while ALE accumulates local changes among
 houses that are actually near each value. Where the two part, we read ALE as
@@ -579,6 +611,14 @@ pd_surface <- gg_partial_rfsrc(rfsrc_ames, xvar.names = "Gr_Liv_Area",
 if (use_pre) pd_surface <- .pre$pd_surface
 ```
 
+```{r surface-read, include=FALSE}
+pd_rise <- vapply(split(pd_surface$continuous, round(pd_surface$continuous$grp)),
+                  function(d) d$yhat[which.max(d$x)] - d$yhat[which.min(d$x)],
+                  numeric(1))
+check_prose(pd_rise[[length(pd_rise)]] > pd_rise[[1]],
+            pd_rise[[length(pd_rise)]] < 2 * pd_rise[[1]])
+```
+
 ```{r surface-plot, fig.height=4, fig.cap="Partial dependence of sale price on above-ground living area, one line for each year built held fixed across all houses."}
 surface_df <- pd_surface$continuous
 ggplot(surface_df, aes(x = x, y = yhat, color = factor(round(grp)))) +
@@ -590,12 +630,16 @@ ggplot(surface_df, aes(x = x, y = yhat, color = factor(round(grp)))) +
   coord_cartesian(xlim = range(surface_df$x))
 ```
 
-The lines are close to parallel, with the newest houses above the oldest at
-every size. The forest carries an age effect that adds to the size effect, and
-little interaction. The steeper slopes of the conditioning plot come from what
-else differs between new and old houses of the same size, not from the
-forest's response to the two variables together. For a direct measure of the
-departure from additivity, `gg_ale_rfsrc()` with `xvar2.name` computes the
+The lines rise together, with the newest houses above the oldest at every
+size. Across the living area grid the line for
+`r names(pd_rise)[length(pd_rise)]` rises by
+`r round(pd_rise[[length(pd_rise)]])` thousand dollars against
+`r round(pd_rise[[1]])` thousand for `r names(pd_rise)[1]`. The forest carries
+an age effect that mostly adds to the size effect, with a smaller interaction in
+the same direction as the conditioning plot. The rest of the steeper slopes in
+the conditioning plot comes from what else differs between new and old houses
+of the same size, not from the forest's response to the two variables
+together. For a direct measure of the departure from additivity, `gg_ale_rfsrc()` with `xvar2.name` computes the
 second-order accumulated local effect, which is zero everywhere when the
 forest carries no interaction between the two variables.
 
@@ -643,6 +687,7 @@ prev <- st[nrow(st) - 1, ]
 met  <- last$jaccard >= 0.8 - 1e-9 && last$kendall >= 0.8 - 1e-9
 rise <- max(abs(c(last$jaccard - prev$jaccard, last$kendall - prev$kendall)))
 verdict <- if (!met) "not yet" else if (rise > 0.05) "borderline" else "enough"
+check_prose(last$jaccard >= 0.8 - 1e-9, last$kendall < 0.8)
 ```
 
 We read the curve by three rules. *Agreement*: at the full-sample point both
@@ -675,14 +720,15 @@ vignette takes the question up in detail.
 # Conclusion
 
 We have followed one regression forest from fit to interpretation. The OOB
-error settled well within 100 trees. VIMP, minimal depth and SHAP values
-agreed that above-ground living area leads, and below it they parted, as
-overlapping size measures do. Variable and partial dependence showed price
-rising with size across the range the data support. Conditioning plots
-suggested that size matters more for newer houses, while partial dependence
-conditional on the year built showed the forest's own version of that
-interaction to be small. The learning curve says how far the ranking itself
-can be trusted.
+error stopped falling by about 50 trees. VIMP, minimal depth and SHAP values
+agreed that above-ground living area leads, and VIMP and SHAP agreed on the
+next two. Variable and partial dependence showed price rising with size across
+the range the data support. Conditioning plots suggested that size matters more
+for newer houses, while partial dependence conditional on the year built showed
+the forest's own version of that interaction to be smaller. The learning curve
+says how far the ranking itself can be trusted: the refits agree on which five
+variables lead, with a Jaccard index of `r f2(last$jaccard)`, but not yet on
+their order, with a Kendall $\tau$ of `r f2(last$kendall)`.
 
 Most of that reading came from one-line calls, and the rest came from not
 having to stop at them. Each `gg_*()` function returns a tidy data frame, and
