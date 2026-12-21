@@ -171,18 +171,18 @@ if (requireNamespace("varPro", quietly = TRUE)) {
   varpro_coverage(vp, noise = "^noise")
 }
 #> Warning: no noise variable was tested (scored in at least trim of the trees, and in at least one), so the noise check is empty: noise_cut is 0 and every tested row is selected.
-#>        term variable eligible n_trees coverage n_rules         z tested noise
-#> 1       cyl      cyl     TRUE      34     0.68      75 2.2152093   TRUE FALSE
-#> 2        wt       wt     TRUE      17     0.34      37 0.8366471   TRUE FALSE
-#> 3      disp     disp     TRUE      12     0.24      24 0.5291588   TRUE FALSE
-#> 4        hp       hp     TRUE       6     0.12      12 0.2366239   TRUE FALSE
-#> 5      drat     drat     TRUE       0     0.00       0        NA  FALSE FALSE
-#> 6      qsec     qsec     TRUE       0     0.00       0        NA  FALSE FALSE
-#> 7        vs       vs     TRUE       0     0.00       0        NA  FALSE FALSE
-#> 8        am       am    FALSE       0     0.00       0        NA  FALSE FALSE
-#> 9      gear     gear     TRUE       0     0.00       0        NA  FALSE FALSE
-#> 10     carb     carb     TRUE       0     0.00       0        NA  FALSE FALSE
-#> 11 noise_wt noise_wt    FALSE       0     0.00       0        NA  FALSE  TRUE
+#>        term variable eligible n_trees coverage n_rules          z tested noise
+#> 1       cyl      cyl     TRUE      35     0.70      78 2.17456332   TRUE FALSE
+#> 2        wt       wt     TRUE      21     0.42      45 1.11596124   TRUE FALSE
+#> 3      disp     disp     TRUE       9     0.18      18 0.32782583   TRUE FALSE
+#> 4        hp       hp     TRUE       5     0.10      10 0.01969227   TRUE FALSE
+#> 5      drat     drat     TRUE       0     0.00       0         NA  FALSE FALSE
+#> 6      qsec     qsec    FALSE       0     0.00       0         NA  FALSE FALSE
+#> 7        vs       vs     TRUE       0     0.00       0         NA  FALSE FALSE
+#> 8        am       am    FALSE       0     0.00       0         NA  FALSE FALSE
+#> 9      gear     gear    FALSE       0     0.00       0         NA  FALSE FALSE
+#> 10     carb     carb     TRUE       0     0.00       0         NA  FALSE FALSE
+#> 11 noise_wt noise_wt    FALSE       0     0.00       0         NA  FALSE  TRUE
 #>           kind noise_cut noise_ref selected
 #> 1  categorical         0      <NA>     TRUE
 #> 2   continuous         0      <NA>     TRUE

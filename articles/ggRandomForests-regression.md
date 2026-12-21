@@ -168,11 +168,12 @@ Sale price against each numeric predictor, coloured by central air.
 
 Before any model is fitted, price rises with the living, basement, first
 floor and garage areas and with the year the house was built or
-remodelled, mostly for houses built since about 1950. Houses without
-central air sit at the low end of the price range. The smooths for
-living area and the floor areas bend down at the far right, but that
-bend is drawn by a handful of points, chiefly the five very large
-houses, so it says more about the smoother than about large houses.
+remodelled. Price changes little across houses built between about 1920
+and 1970 and climbs for newer ones. Houses without central air sit at
+the low end of the price range. The smooths for living area and the
+floor areas bend down at the far right, but that bend is drawn by a
+handful of points, chiefly the five very large houses, so it says more
+about the smoother than about large houses.
 
 ## Growing the forest
 
@@ -254,19 +255,18 @@ disagreement as something to investigate.
 
 VIMP ([Breiman 2001](#ref-Breiman:2001)) is the increase in OOB
 prediction error when the forest is denied one variable. We use
-anti-split VIMP, the default in **randomForestSRC**
-(`importance = "anti"`, which is also what `importance = TRUE` gives).
-Each OOB house runs down the tree as usual, except that at every split
-on the variable it goes to the opposite daughter node from the one its
-value calls for. If accuracy suffers, the forest was using that
-variable. Breiman’s permutation VIMP (`importance = "permute"`) shuffles
-the variable’s values among the OOB houses instead. Anti-split VIMP is
-cheaper on a large forest, and the two usually rank variables alike; the
-**randomForestSRC** documentation warns that anti-split VIMP may be less
-accurate for highly imbalanced classification, where permutation is the
-better choice. Large positive values mark important variables, and
-values near or below zero mark variables that are no more informative
-than noise.
+anti-split VIMP, the kind **randomForestSRC** computes for
+`importance = TRUE` (`importance = "anti"`). Each OOB house runs down
+the tree as usual, except that at every split on the variable it goes to
+the opposite daughter node from the one its value calls for. If accuracy
+suffers, the forest was using that variable. Breiman’s permutation VIMP
+(`importance = "permute"`) shuffles the variable’s values among the OOB
+houses instead. Anti-split VIMP is cheaper on a large forest, and the
+two usually rank variables alike; the **randomForestSRC** documentation
+warns that anti-split VIMP may be less accurate for highly imbalanced
+classification, where permutation is the better choice. Large positive
+values mark important variables, and values near or below zero mark
+variables that are no more informative than noise.
 
 [`gg_vimp()`](https://ehrlinger.github.io/ggRandomForests/reference/gg_vimp.md)
 also accepts the result of
@@ -477,10 +477,10 @@ predicted sale price against each predictor.
 
 Predicted price rises steeply with living, basement and first floor
 area, and each smooth turns down at the far right, where it rests on a
-few houses, the very large ones among them. It changes little across
-houses built before about 1960 and rises for newer ones. A count with
-only a few values, such as garage capacity, shows as columns of points,
-and the smoother draws no line through them.
+few houses, the very large ones among them. Against the year built it
+follows the raw prices: little change between about 1920 and 1970, and a
+climb after. A count with only a few values, such as garage capacity,
+shows as columns of points, and the smoother draws no line through them.
 
 ### Partial dependence
 

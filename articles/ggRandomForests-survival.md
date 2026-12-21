@@ -492,18 +492,18 @@ one observed; it says nothing about a larger study.
 
 VIMP ([Breiman 2001](#ref-Breiman:2001); [Ishwaran et al.
 2008](#ref-Ishwaran:2007a)) is the increase in OOB error when the forest
-is denied one variable. We use anti-split VIMP, the default in
-**randomForestSRC** (`importance = "anti"`, which is also what
-`importance = TRUE` gives): each OOB patient runs down the tree as
-usual, except that at every split on the variable they go to the
-opposite daughter node from the one their value calls for. Breiman’s
-permutation VIMP (`importance = "permute"`) shuffles the variable’s
-values among the OOB patients instead. Anti-split VIMP is cheaper on a
-large forest; the **randomForestSRC** documentation warns that it may be
-less accurate for highly imbalanced classification. For survival the
-error is $`1 - C`$, so denying the forest a variable it relies on gives
-a large positive VIMP, and a VIMP near zero or below means the forest
-makes no detectable use of the variable.
+is denied one variable. We use anti-split VIMP, the kind
+**randomForestSRC** computes for `importance = TRUE`
+(`importance = "anti"`): each OOB patient runs down the tree as usual,
+except that at every split on the variable they go to the opposite
+daughter node from the one their value calls for. Breiman’s permutation
+VIMP (`importance = "permute"`) shuffles the variable’s values among the
+OOB patients instead. Anti-split VIMP is cheaper on a large forest; the
+**randomForestSRC** documentation warns that it may be less accurate for
+highly imbalanced classification. For survival the error is $`1 - C`$,
+so denying the forest a variable it relies on gives a large positive
+VIMP, and a VIMP near zero or below means the forest makes no detectable
+use of the variable.
 
 [`gg_vimp()`](https://ehrlinger.github.io/ggRandomForests/reference/gg_vimp.md)
 accepts the result of
@@ -598,7 +598,8 @@ xvar
 
 A variable dependence plot draws each patient’s predicted survival at a
 fixed time horizon, $`\hat{S}(t_0)`$, against a predictor. We use one
-and five years; median follow-up is about five years.
+and five years. Median follow-up, by the reverse Kaplan–Meier estimate,
+is 7.2 years, so five years is well inside it.
 
 ``` r
 
