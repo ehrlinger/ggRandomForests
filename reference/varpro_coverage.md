@@ -172,16 +172,16 @@ if (requireNamespace("varPro", quietly = TRUE)) {
 }
 #> Warning: no noise variable was tested (scored in at least trim of the trees, and in at least one), so the noise check is empty: noise_cut is 0 and every tested row is selected.
 #>        term variable eligible n_trees coverage n_rules          z tested noise
-#> 1       cyl      cyl     TRUE      35     0.70      78 2.17456332   TRUE FALSE
-#> 2        wt       wt     TRUE      21     0.42      45 1.11596124   TRUE FALSE
-#> 3      disp     disp     TRUE       9     0.18      18 0.32782583   TRUE FALSE
+#> 1       cyl      cyl     TRUE      36     0.72      78 2.37651882   TRUE FALSE
+#> 2        wt       wt     TRUE      20     0.40      41 1.02197734   TRUE FALSE
+#> 3      disp     disp     TRUE       8     0.16      17 0.18312160   TRUE FALSE
 #> 4        hp       hp     TRUE       5     0.10      10 0.01969227   TRUE FALSE
-#> 5      drat     drat     TRUE       0     0.00       0         NA  FALSE FALSE
-#> 6      qsec     qsec    FALSE       0     0.00       0         NA  FALSE FALSE
-#> 7        vs       vs     TRUE       0     0.00       0         NA  FALSE FALSE
-#> 8        am       am    FALSE       0     0.00       0         NA  FALSE FALSE
-#> 9      gear     gear    FALSE       0     0.00       0         NA  FALSE FALSE
-#> 10     carb     carb     TRUE       0     0.00       0         NA  FALSE FALSE
+#> 5      carb     carb     TRUE       1     0.02       2 0.00000000  FALSE FALSE
+#> 6      drat     drat     TRUE       0     0.00       0         NA  FALSE FALSE
+#> 7      qsec     qsec     TRUE       0     0.00       0         NA  FALSE FALSE
+#> 8        vs       vs     TRUE       0     0.00       0         NA  FALSE FALSE
+#> 9        am       am    FALSE       0     0.00       0         NA  FALSE FALSE
+#> 10     gear     gear     TRUE       0     0.00       0         NA  FALSE FALSE
 #> 11 noise_wt noise_wt    FALSE       0     0.00       0         NA  FALSE  TRUE
 #>           kind noise_cut noise_ref selected
 #> 1  categorical         0      <NA>     TRUE
@@ -190,10 +190,10 @@ if (requireNamespace("varPro", quietly = TRUE)) {
 #> 4   continuous         0      <NA>     TRUE
 #> 5   continuous         0      <NA>    FALSE
 #> 6   continuous         0      <NA>    FALSE
-#> 7  categorical         0      <NA>    FALSE
+#> 7   continuous         0      <NA>    FALSE
 #> 8  categorical         0      <NA>    FALSE
 #> 9  categorical         0      <NA>    FALSE
-#> 10  continuous         0      <NA>    FALSE
+#> 10 categorical         0      <NA>    FALSE
 #> 11  continuous         0      <NA>    FALSE
 # }
 ```
