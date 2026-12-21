@@ -133,6 +133,14 @@ test_that("the whole-cohort bootstrap is drawn as a square, open below min_event
   expect_true(0 %in% built$shape)
 })
 
+test_that("a regression forest's bootstrap point is the whole sample", {
+  x <- gg_learning(.fake_learning(c(0.5, 1), family = "regr"), top_k = 3)
+  flags <- .learning_flag_label(attr(x, "stability"), "regr")
+  expect_equal(as.character(flags), c("ok", "whole sample (expected)"))
+  built <- ggplot2::ggplot_build(plot(x))$data[[2]]
+  expect_true(15 %in% built$shape)
+})
+
 test_that("the error panel's mean keeps its fraction's marker", {
   # One replicate: the mean sits exactly on the refit, so a plain mean
   # circle drawn on top would hide the bootstrap square.

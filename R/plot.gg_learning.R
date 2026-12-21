@@ -9,7 +9,8 @@
 #' open, because both make the curve look worse or better than a fresh cohort
 #' of that size would. Unstratified refits, whose counts are unknown, are
 #' drawn as crosses and the axis says their counts are expected. The double
-#' bootstrap of the whole cohort is drawn as a square: it draws with
+#' bootstrap of the whole cohort (the whole sample, for a regression or
+#' classification forest) is drawn as a square: it draws with
 #' replacement, so its x value is the cohort's count, the number expected in
 #' each draw rather than an exact one, and the square is open when that count
 #' is below `min_events`.
@@ -40,14 +41,16 @@ plot.gg_learning <- function(x, panel = c("stability", "error"), ...) {
   )
   shapes <- c(ok = 16, `few events` = 1, `optimistic` = 2,
               `count unknown` = 4, `whole cohort (expected)` = 15,
-              `whole cohort (expected), few events` = 0)
+              `whole cohort (expected), few events` = 0,
+              `whole sample (expected)` = 15,
+              `whole sample (expected), few events` = 0)
   if (any(x$counts == "expected" & x$fraction < 1)) {
     xlab <- paste(xlab, "(expected; refits not stratified)")
   }
 
   if (panel == "stability") {
     st <- attr(x, "stability")
-    st$flag <- .learning_flag_label(st)
+    st$flag <- .learning_flag_label(st, prov$family)
     long <- rbind(
       data.frame(st[c("events", "flag")], measure = "Top-k Jaccard",
                  value = st$jaccard),
@@ -81,7 +84,7 @@ plot.gg_learning <- function(x, panel = c("stability", "error"), ...) {
   }
 
   pts <- as.data.frame(x)
-  pts$flag <- .learning_flag_label(pts)
+  pts$flag <- .learning_flag_label(pts, prov$family)
   # The flags belong to a fraction, not a replicate, so the mean carries its
   # fraction's shape. Drawn last and larger, it would otherwise cover the
   # flagged marker whenever it sits on a refit, as it does with one replicate.
@@ -100,16 +103,18 @@ plot.gg_learning <- function(x, panel = c("stability", "error"), ...) {
     ggplot2::theme_bw()
 }
 
-.learning_flag_label <- function(d) {
+.learning_flag_label <- function(d, family = "surv") {
   flag <- ifelse(is.na(d$low_events), "count unknown",
                  ifelse(d$low_events, "few events",
                         ifelse(d$optimistic, "optimistic", "ok")))
-  # The double bootstrap: fraction 1 with an expected count.
+  # The double bootstrap: fraction 1 with an expected count. A survival
+  # study is a cohort; a regression or classification data set is a sample.
+  whole_lab <- if (identical(family, "surv")) "whole cohort" else "whole sample"
   whole <- d$fraction == 1 & d$counts == "expected"
   flag[whole] <- ifelse(d$low_events[whole] %in% TRUE,
-                        "whole cohort (expected), few events",
-                        "whole cohort (expected)")
+                        paste(whole_lab, "(expected), few events"),
+                        paste(whole_lab, "(expected)"))
   factor(flag, levels = c("ok", "few events", "optimistic", "count unknown",
-                          "whole cohort (expected)",
-                          "whole cohort (expected), few events"))
+                          paste(whole_lab, "(expected)"),
+                          paste(whole_lab, "(expected), few events")))
 }
