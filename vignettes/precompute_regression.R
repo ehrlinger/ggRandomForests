@@ -40,6 +40,8 @@ out <- file.path("vignettes", "regression_precomputed.rds")
 keep <- c("gg_vimp_ci", "md_ames", "gg_shp", "pd", "ale", "pd_surface", "lc")
 
 # The R chunks of a .qmd, named by label, without their option lines.
+# Every chunk must carry a label, and a unique one. Chunk options,
+# eval included, are ignored: every chunk runs.
 read_chunks <- function(path) {
   lines <- readLines(path)
   open <- grep("^```\\{r", lines)
@@ -62,7 +64,10 @@ env <- new.env(parent = globalenv())
 old_wd <- setwd(tempdir())
 for (label in names(chunks)) {
   eval(parse(text = chunks[[label]]), envir = env)
-  if (label == "use-precomputed") env$use_pre <- FALSE
+  if (label == "use-precomputed") {
+    env$use_pre <- FALSE
+    env$pre_mismatch <- FALSE
+  }
 }
 setwd(old_wd)
 
@@ -73,6 +78,11 @@ if (length(missing_obj)) {
 # max.subtree() keeps a trees-by-depth node count matrix that the vignette
 # never reads and that is most of its size, so drop it.
 env$md_ames$nodes.at.depth <- NULL
-saveRDS(c(list(oob = env$rfsrc_ames$predicted.oob), mget(keep, envir = env)),
+# The version lets the vignette name it when it has to use a bundle
+# made from another forest.
+rfsrc_version <- as.character(packageVersion("randomForestSRC"))
+saveRDS(c(list(oob = env$rfsrc_ames$predicted.oob,
+               rfsrc_version = rfsrc_version),
+          mget(keep, envir = env)),
         out, compress = "xz")
 message("wrote ", out, " (", round(file.size(out) / 1024), " KB)")
