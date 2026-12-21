@@ -1,18 +1,21 @@
-# Precompute the SHAP values in the regression vignette.
+# Precompute the slow chunks of the regression vignette.
 #
-# Why this file exists: the `shap-fit` chunk (gg_shap() on 25 Boston tracts
-# with 30 background draws) is the one chunk in the vignette that costs more
-# than a second, about 3.3 seconds locally and roughly four times that on
-# CRAN's Windows builder. CRAN declined 4.1.0 at the incoming pretest for an
+# Why this file exists: CRAN declined 4.1.0 at the incoming pretest for an
 # overall check time just over ten minutes, with the vignette rebuild the
-# largest step. Loading the result from disk removes that cost.
+# largest step. The regression vignette now grows its forest on the 2,930
+# Ames sales, and its subsample intervals, SHAP values, partial dependence
+# bands, ALE curves, conditional curves and learning curve together cost
+# minutes. Loading their results from disk removes that cost.
 #
-# The vignette still shows the gg_shap() call. It loads this bundle only when
-# the bundle's OOB predictions match the forest it has just grown, so a
+# The vignette still shows every call. It loads this bundle only when the
+# bundle's OOB predictions match the forest it has just grown, so a
 # randomForestSRC upgrade that grows a different forest from the same seed
-# falls back to computing SHAP live instead of plotting values from another
-# forest. The bundle also carries the RNG state after the live call, so every
-# chunk after `shap-fit` sees the same stream either way.
+# falls back to computing everything live instead of plotting results from
+# another forest. Each slow chunk sets its own seed, so the two paths agree.
+#
+# The script does not copy the vignette's code. It runs the vignette's own
+# chunks, in order, with the bundle switched off, and saves the objects those
+# chunks made, so the two cannot drift apart.
 #
 # Run from the package root:
 #   Rscript vignettes/precompute_regression.R
@@ -26,35 +29,47 @@ if (requireNamespace("ggRandomForests", quietly = TRUE)) {
   stop("Install ggRandomForests (or pkgload for dev builds) to run this script.")
 }
 
-for (pkg in c("MASS", "randomForestSRC", "kernelshap")) {
+for (pkg in c("modeldata", "randomForestSRC", "kernelshap")) {
   if (!requireNamespace(pkg, quietly = TRUE)) {
     stop("Install '", pkg, "' to run this script.", call. = FALSE)
   }
 }
 
-# Same settings, data and calls as the vignette's setup, data-load, rfsrc-fit
-# and shap-fit chunks.
-old_opts <- options(mc.cores = 1, rf.cores = 1)
-data(Boston, package = "MASS")
-Boston$chas <- as.logical(Boston$chas) # nolint: object_name_linter
+qmd <- file.path("vignettes", "ggRandomForests-regression.qmd")
+out <- file.path("vignettes", "regression_precomputed.rds")
+keep <- c("gg_vimp_ci", "gg_shp", "pd", "ale", "pd_surface", "lc")
 
-set.seed(42)
-rfsrc_Boston <- randomForestSRC::rfsrc(medv ~ ., data = Boston, # nolint: object_name_linter
-                                       ntree = 100, importance = "anti",
-                                       err.block = 5)
+# The R chunks of a .qmd, named by label, without their option lines.
+read_chunks <- function(path) {
+  lines <- readLines(path)
+  open <- grep("^```\\{r", lines)
+  close <- grep("^```\\s*$", lines)
+  chunks <- list()
+  for (o in open) {
+    e <- close[close > o][1]
+    body <- if (e > o + 1) lines[(o + 1):(e - 1)] else character(0)
+    label <- sub("^```\\{r[ ,]*([^, }]*).*$", "\\1", lines[o])
+    opt <- grep("^#\\| label:", body, value = TRUE)
+    if (length(opt)) label <- trimws(sub("^#\\| label:", "", opt[1]))
+    chunks[[label]] <- body[!grepl("^#\\|", body)]
+  }
+  chunks
+}
 
-set.seed(42)
-shap_sample <- Boston[sample(nrow(Boston), 25), setdiff(colnames(Boston), "medv")]
-gg_shp <- gg_shap(rfsrc_Boston, newdata = shap_sample, bg_n = 30)
+chunks <- read_chunks(qmd)
+# Run from vignettes/, as R CMD check does, but with no bundle to load.
+env <- new.env(parent = globalenv())
+old_wd <- setwd(tempdir())
+for (label in names(chunks)) {
+  eval(parse(text = chunks[[label]]), envir = env)
+  if (label == "use-precomputed") env$use_pre <- FALSE
+}
+setwd(old_wd)
 
-saveRDS(
-  list(oob = rfsrc_Boston$predicted.oob,
-       shap_sample = shap_sample,
-       gg_shp = gg_shp,
-       seed = .Random.seed),
-  file.path("vignettes", "regression_precomputed.rds"),
-  compress = "xz"
-)
-options(old_opts)
-
-message("wrote vignettes/regression_precomputed.rds")
+missing_obj <- setdiff(keep, ls(env))
+if (length(missing_obj)) {
+  stop("The vignette made no ", paste(missing_obj, collapse = ", "), ".")
+}
+saveRDS(c(list(oob = env$rfsrc_ames$predicted.oob), mget(keep, envir = env)),
+        out, compress = "xz")
+message("wrote ", out, " (", round(file.size(out) / 1024), " KB)")
