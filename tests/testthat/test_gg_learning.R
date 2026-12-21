@@ -139,6 +139,12 @@ test_that("a regression forest's bootstrap point is the whole sample", {
   expect_equal(as.character(flags), c("ok", "whole sample (expected)"))
   built <- ggplot2::ggplot_build(plot(x))$data[[2]]
   expect_true(15 %in% built$shape)
+  # The label the reader sees comes from plot(), which must pass the family.
+  for (panel in c("stability", "error")) {
+    flags <- as.character(plot(x, panel = panel)$data$flag)
+    expect_true("whole sample (expected)" %in% flags)
+    expect_false(any(grepl("cohort", flags)))
+  }
 })
 
 test_that("the error panel's mean keeps its fraction's marker", {
