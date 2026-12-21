@@ -86,7 +86,7 @@
       <h1>Random Forest Classification with ggRandomForests</h1>
 
       <p class="author">John Ehrlinger</p>
-      <p class="date">2026-12-20</p>
+      <p class="date">2026-12-21</p>
 
       <small class="dont-index">Source: <a href="https://github.com/ehrlinger/ggRandomForests/blob/main/vignettes/ggRandomForests-classification.qmd" class="external-link"><code>vignettes/ggRandomForests-classification.qmd</code></a></small>
       <div class="d-none name"><code></code></div>
@@ -275,7 +275,7 @@
 </section></section><section class="section level2"><h2 id="shap-analysis">SHAP Analysis<a class="anchor" aria-label="anchor" href="#shap-analysis"></a>
 </h2>
 <p>VIMP ranks importance averaged over the whole forest, and it does not change with the question you ask. SHAP does: a classification forest predicts one probability per class, and <code><a href="../reference/gg_shap.html">gg_shap()</a></code> explains exactly one of those probabilities at a time, chosen with the <code>which.class</code> argument. Ask for class 1 (<em>setosa</em>) and you get contributions to the <em>setosa</em> probability; switch to class 3 (<em>virginica</em>) and every contribution is recomputed for <em>virginica</em> instead. Nothing else about the method changes: same players, same game, different payout to split.</p>
-<p>We target <em>virginica</em> (<code>which.class = 3</code>), the harder of the two overlapping species. With only four predictors, <code>kernelshap</code> runs in exact mode, so explaining all 150 flowers takes about two seconds, so there is no need for the random-sample workaround the regression vignette uses on the larger, higher-dimensional Boston housing data.</p>
+<p>We target <em>virginica</em> (<code>which.class = 3</code>), the harder of the two overlapping species. With only four predictors, <code>kernelshap</code> runs in exact mode, so explaining all 150 flowers takes about two seconds, so there is no need for the random-sample workaround the regression vignette uses on the larger, higher-dimensional Ames housing data.</p>
 <div class="cell" data-layout-align="center">
 <div class="sourceCode cell-code" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">43</span><span class="op">)</span></span>

@@ -86,7 +86,7 @@
       <h1>Random Forest Regression with ggRandomForests</h1>
 
       <p class="author">John Ehrlinger</p>
-      <p class="date">2026-12-20</p>
+      <p class="date">2026-12-21</p>
 
       <small class="dont-index">Source: <a href="https://github.com/ehrlinger/ggRandomForests/blob/main/vignettes/ggRandomForests-regression.qmd" class="external-link"><code>vignettes/ggRandomForests-regression.qmd</code></a></small>
       <div class="d-none name"><code></code></div>
@@ -97,35 +97,14 @@
 
 
 
-    <div>
-<blockquote>
-<p><strong>Work in progress</strong></p>
-<p>This vignette is under active development. Code examples and narrative may change before the next release.</p>
-</blockquote>
-</div>
-<section class="section level2"><h2 id="introduction">Introduction<a class="anchor" aria-label="anchor" href="#introduction"></a>
+    <section class="section level2"><h2 id="introduction">Introduction<a class="anchor" aria-label="anchor" href="#introduction"></a>
 </h2>
-<p>Random forests <span class="citation" data-cites="Breiman:2001">(<a href="#ref-Breiman:2001" role="doc-biblioref">Breiman 2001</a>)</span> are a non-parametric ensemble method that requires no distributional or functional assumptions on how covariates relate to the response. The method builds a large collection of de-correlated decision trees, each grown on a random subsample of the cases (by default randomForestSRC draws 63.2% of them without replacement) and choosing from a random subset of candidate variables at each split, then averages their predictions to smooth out the noise any single tree carries. The <strong>randomForestSRC</strong> package <span class="citation" data-cites="Ishwaran:RFSRC:software:2026">(<a href="#ref-Ishwaran:RFSRC:software:2026" role="doc-biblioref">Ishwaran and Kogalur 2026</a>)</span> provides a unified implementation for survival, regression, and classification forests.</p>
-<p><strong>ggRandomForests</strong> extracts tidy data objects from <code>rfsrc</code> fits and renders them with <strong>ggplot2</strong> <span class="citation" data-cites="Wickham:2009">(<a href="#ref-Wickham:2009" role="doc-biblioref">Wickham 2016</a>)</span>, making it straightforward to explore how a forest is constructed, which variables matter, and how the response depends on individual predictors.</p>
-<p>This vignette demonstrates a complete random forest regression workflow on the Boston Housing data set <span class="citation" data-cites="Harrison:1978 Belsley:1980">(<a href="#ref-Harrison:1978" role="doc-biblioref">Harrison and Rubinfeld 1978</a>; <a href="#ref-Belsley:1980" role="doc-biblioref">Belsley et al. 1980</a>)</span>:</p>
-<ol type="1">
-<li>
-<strong>Data exploration</strong>: EDA scatter panels, variable descriptions</li>
-<li>
-<strong>Growing the forest</strong>: fitting an RF, checking OOB error convergence</li>
-<li>
-<strong>Variable selection</strong>: VIMP and minimal depth via <code><a href="https://www.randomforestsrc.org//reference/max.subtree.rfsrc.html" class="external-link">max.subtree()</a></code>
-</li>
-<li>
-<strong>Dependence plots</strong>: variable dependence and partial dependence via <code><a href="../reference/gg_variable.html">gg_variable()</a></code> and <code><a href="../reference/gg_partial_rfsrc.html">gg_partial_rfsrc()</a></code>
-</li>
-<li>
-<strong>Variable interactions</strong>: conditioning plots and partial dependence surfaces</li>
-</ol>
+<p>Random forests <span class="citation" data-cites="Breiman:2001">(<a href="#ref-Breiman:2001" role="doc-biblioref">Breiman 2001</a>)</span> average a large collection of decorrelated regression trees, each grown on a random sample of the data and each choosing its split variable from a random subset of the predictors at every node. They need no specification of the functional form, the interactions or the distribution of the response, and they predict well. The price is interpretability: a single tree can be drawn and read, a hundred cannot.</p>
+<p><strong>ggRandomForests</strong> recovers the reading graphically, in two steps. A <code>gg_*()</code> extractor pulls one quantity out of a fitted forest and returns it as a tidy data object, and a <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> method draws that object with <strong>ggplot2</strong> <span class="citation" data-cites="Wickham:2009">(<a href="#ref-Wickham:2009" role="doc-biblioref">Wickham 2016</a>)</span>. The default figure is usually enough. When it is not, the object is an ordinary data frame and the figure can be rebuilt by hand.</p>
+<p>This vignette follows one regression forest, grown with <strong>randomForestSRC</strong> <span class="citation" data-cites="Ishwaran:RFSRC:software:2026">(<a href="#ref-Ishwaran:RFSRC:software:2026" role="doc-biblioref">Ishwaran and Kogalur 2026</a>)</span> on the Ames housing data, from fit to interpretation. It asks four questions: whether the forest has converged, which variables it relies on, how the response depends on them, alone and in pairs, and whether the data are large enough for those answers to be stable. It is the analysis of the companion paper <span class="citation" data-cites="Ehrlinger:2026reg">(<a href="#ref-Ehrlinger:2026reg" role="doc-biblioref">Ehrlinger 2026</a>)</span>, run on 100 trees and smaller grids so that it fits inside CRAN’s check budget; the figures differ from the paper’s in detail but not in conclusion. Survival forests have their own vignette, <code><a href="../articles/ggRandomForests-survival.html">vignette("ggRandomForests-survival")</a></code>.</p>
 <div class="cell" data-layout-align="center">
 <div class="sourceCode cell-code" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://ggplot2.tidyverse.org" class="external-link">ggplot2</a></span><span class="op">)</span></span>
-<span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://dplyr.tidyverse.org" class="external-link">dplyr</a></span><span class="op">)</span></span>
 <span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://tidyr.tidyverse.org" class="external-link">tidyr</a></span><span class="op">)</span></span>
 <span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://www.randomforestsrc.org/" class="external-link">randomForestSRC</a></span><span class="op">)</span></span>
 <span></span>
@@ -137,383 +116,516 @@
 <span>  <span class="kw"><a href="https://rdrr.io/r/base/stop.html" class="external-link">stop</a></span><span class="op">(</span><span class="st">"Install ggRandomForests (or pkgload for dev builds) to render this vignette."</span><span class="op">)</span></span>
 <span><span class="op">}</span></span>
 <span></span>
-<span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/get_theme.html" class="external-link">theme_set</a></span><span class="op">(</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggtheme.html" class="external-link">theme_bw</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+<span><span class="co"># A plain white manuscript theme: no panel grid or border, black axis lines</span></span>
+<span><span class="co"># and axis text.</span></span>
+<span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/get_theme.html" class="external-link">theme_set</a></span><span class="op">(</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggtheme.html" class="external-link">theme_bw</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/theme.html" class="external-link">theme</a></span><span class="op">(</span></span>
+<span>  panel.grid.major <span class="op">=</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/element.html" class="external-link">element_blank</a></span><span class="op">(</span><span class="op">)</span>, panel.grid.minor <span class="op">=</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/element.html" class="external-link">element_blank</a></span><span class="op">(</span><span class="op">)</span>,</span>
+<span>  panel.border <span class="op">=</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/element.html" class="external-link">element_blank</a></span><span class="op">(</span><span class="op">)</span>, panel.background <span class="op">=</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/element.html" class="external-link">element_blank</a></span><span class="op">(</span><span class="op">)</span>,</span>
+<span>  axis.line <span class="op">=</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/element.html" class="external-link">element_line</a></span><span class="op">(</span>colour <span class="op">=</span> <span class="st">"black"</span>, linewidth <span class="op">=</span> <span class="fl">0.8</span><span class="op">)</span>,</span>
+<span>  axis.text <span class="op">=</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/element.html" class="external-link">element_text</a></span><span class="op">(</span>colour <span class="op">=</span> <span class="st">"black"</span><span class="op">)</span>,</span>
+<span>  strip.background <span class="op">=</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/element.html" class="external-link">element_blank</a></span><span class="op">(</span><span class="op">)</span>, strip.text <span class="op">=</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/element.html" class="external-link">element_text</a></span><span class="op">(</span>size <span class="op">=</span> <span class="fl">10</span><span class="op">)</span>,</span>
+<span>  legend.key <span class="op">=</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/element.html" class="external-link">element_blank</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># Colours. Red and blue are role colours: blue for a positive VIMP, red for a</span></span>
+<span><span class="co"># zero or negative one. Series take Okabe-Ito colours without its blue and</span></span>
+<span><span class="co"># vermilion, ordered groups take viridis, and unordered groups take Paul</span></span>
+<span><span class="co"># Tol's vibrant set from its third colour on.</span></span>
+<span><span class="va">hv_red</span>    <span class="op">&lt;-</span> <span class="st">"#CC3311"</span></span>
+<span><span class="va">hv_blue</span>   <span class="op">&lt;-</span> <span class="st">"#0077BB"</span></span>
+<span><span class="va">hv_series</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"#009E73"</span>, <span class="st">"#CC79A7"</span>, <span class="st">"#9D952B"</span>, <span class="st">"#000000"</span><span class="op">)</span></span>
+<span><span class="va">hv_groups</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"#CC3311"</span>, <span class="st">"#0077BB"</span>, <span class="st">"#009988"</span>, <span class="st">"#EE3377"</span>, <span class="st">"#33BBEE"</span><span class="op">)</span></span>
+<span><span class="va">vimp_fill</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_manual.html" class="external-link">scale_fill_manual</a></span><span class="op">(</span>values <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"TRUE"</span> <span class="op">=</span> <span class="va">hv_blue</span>, <span class="st">"FALSE"</span> <span class="op">=</span> <span class="va">hv_red</span><span class="op">)</span>,</span>
+<span>                               aesthetics <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"fill"</span>, <span class="st">"colour"</span><span class="op">)</span>,</span>
+<span>                               guide <span class="op">=</span> <span class="st">"none"</span><span class="op">)</span></span>
+<span><span class="va">f2</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/sprintf.html" class="external-link">sprintf</a></span><span class="op">(</span><span class="st">"%.2f"</span>, <span class="va">x</span><span class="op">)</span></span></code></pre></div>
 </div>
-</section><section class="section level2"><h2 id="data-boston-housing-values">Data: Boston Housing Values<a class="anchor" aria-label="anchor" href="#data-boston-housing-values"></a>
+</section><section class="section level2"><h2 id="data-ames-housing-sales">Data: Ames housing sales<a class="anchor" aria-label="anchor" href="#data-ames-housing-sales"></a>
 </h2>
-<p>The Boston Housing data <span class="citation" data-cites="Harrison:1978 Belsley:1980">(<a href="#ref-Harrison:1978" role="doc-biblioref">Harrison and Rubinfeld 1978</a>; <a href="#ref-Belsley:1980" role="doc-biblioref">Belsley et al. 1980</a>)</span> is a standard benchmark for regression. It contains data for 506 census tracts of Boston from the 1970 census. The objective is to predict the median value of owner-occupied homes (<code>medv</code>, in $1000s) from 13 predictors covering crime, zoning, industry, environmental quality, and housing characteristics. We use the copy from the <strong>MASS</strong> package <span class="citation" data-cites="mass:2002">(<a href="#ref-mass:2002" role="doc-biblioref">Venables and Ripley 2002</a>)</span>.</p>
+<p>The first version of this tutorial used the Boston Housing data <span class="citation" data-cites="Harrison:1978">(<a href="#ref-Harrison:1978" role="doc-biblioref">Harrison and Rubinfeld 1978</a>)</span>, and this one does not. One of its 13 predictors, <code>black</code>, is not the proportion of Black residents in a town but <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1000</mn><mo stretchy="false" form="prefix">(</mo><msub><mi>B</mi><mi>k</mi></msub><mo>−</mo><mn>0.63</mn><msup><mo stretchy="false" form="postfix">)</mo><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">1000(B_k - 0.63)^2</annotation></semantics></math>, a parabolic transform chosen on the assumption that house values respond to racial composition in that particular shape. A predictor built on that assumption is a poor thing to teach with, and <strong>scikit-learn</strong> removed its copy of the data in version 1.2 for that reason.</p>
+<p>We use the Ames housing data <span class="citation" data-cites="DeCock:2011">(<a href="#ref-DeCock:2011" role="doc-biblioref">De Cock 2011</a>)</span> instead: residential sales in Ames, Iowa, between 2006 and 2010, assembled by De Cock as a replacement for Boston in teaching regression. The copy in the <strong>modeldata</strong> package <span class="citation" data-cites="R-modeldata">(<a href="#ref-R-modeldata" role="doc-biblioref">Kuhn 2026</a>)</span> cleans the variable names and adds each property’s longitude and latitude. The response is the sale price, in thousands of dollars. Of the 73 candidate predictors we keep 18, chosen to cover size, age, condition, garage and location, so that every figure stays legible; the forest would accept all of them.</p>
 <div class="cell" data-layout-align="center">
 <div class="sourceCode cell-code" id="cb2"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="va">Boston</span>, package <span class="op">=</span> <span class="st">"MASS"</span><span class="op">)</span></span>
-<span><span class="va">Boston</span><span class="op">$</span><span class="va">chas</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/logical.html" class="external-link">as.logical</a></span><span class="op">(</span><span class="va">Boston</span><span class="op">$</span><span class="va">chas</span><span class="op">)</span> <span class="co"># nolint: object_name_linter</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="st">"ames"</span>, package <span class="op">=</span> <span class="st">"modeldata"</span><span class="op">)</span></span>
+<span><span class="va">ames_vars</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Gr_Liv_Area"</span>, <span class="st">"Lot_Area"</span>, <span class="st">"Year_Built"</span>, <span class="st">"Year_Remod_Add"</span>,</span>
+<span>               <span class="st">"Overall_Cond"</span>, <span class="st">"Total_Bsmt_SF"</span>, <span class="st">"First_Flr_SF"</span>, <span class="st">"Full_Bath"</span>,</span>
+<span>               <span class="st">"Bedroom_AbvGr"</span>, <span class="st">"TotRms_AbvGrd"</span>, <span class="st">"Fireplaces"</span>, <span class="st">"Garage_Cars"</span>,</span>
+<span>               <span class="st">"Garage_Area"</span>, <span class="st">"Neighborhood"</span>, <span class="st">"Bldg_Type"</span>, <span class="st">"Central_Air"</span>,</span>
+<span>               <span class="st">"Longitude"</span>, <span class="st">"Latitude"</span><span class="op">)</span></span>
+<span><span class="va">ames_df</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame</a></span><span class="op">(</span><span class="va">ames</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Sale_Price"</span>, <span class="va">ames_vars</span><span class="op">)</span><span class="op">]</span><span class="op">)</span></span>
+<span><span class="va">ames_df</span><span class="op">$</span><span class="va">Sale_Price</span> <span class="op">&lt;-</span> <span class="va">ames_df</span><span class="op">$</span><span class="va">Sale_Price</span> <span class="op">/</span> <span class="fl">1000</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/dim.html" class="external-link">dim</a></span><span class="op">(</span><span class="va">ames_df</span><span class="op">)</span></span></code></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code><span><span class="co">#&gt; [1] 2930   19</span></span></code></pre>
 </div>
+</div>
+<p>None of these variables has a missing value. De Cock points out five houses with more than 4,000 square feet of living area, three of them partial sales that probably do not reflect market value, and suggests removing them before a class sees the data. We keep them: a forest has to cope with points like these in practice, and they show later how a partial dependence plot treats the edge of the data.</p>
 <div class="cell" data-layout-align="center">
-<div class="sourceCode cell-code" id="cb3"><pre class="downlit sourceCode r">
+<div class="sourceCode cell-code" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">st_labs</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span></span>
-<span>  crim    <span class="op">=</span> <span class="st">"Crime rate by town"</span>,</span>
-<span>  zn      <span class="op">=</span> <span class="st">"Residential land zoned &gt; 25k sq ft (%)"</span>,</span>
-<span>  indus   <span class="op">=</span> <span class="st">"Non-retail business acres (%)"</span>,</span>
-<span>  chas    <span class="op">=</span> <span class="st">"Borders Charles River"</span>,</span>
-<span>  nox     <span class="op">=</span> <span class="st">"Nitrogen oxides (10 ppm)"</span>,</span>
-<span>  rm      <span class="op">=</span> <span class="st">"Rooms per dwelling"</span>,</span>
-<span>  age     <span class="op">=</span> <span class="st">"Units built before 1940 (%)"</span>,</span>
-<span>  dis     <span class="op">=</span> <span class="st">"Distance to employment centers"</span>,</span>
-<span>  rad     <span class="op">=</span> <span class="st">"Highway accessibility index"</span>,</span>
-<span>  tax     <span class="op">=</span> <span class="st">"Property tax rate per $10,000"</span>,</span>
-<span>  ptratio <span class="op">=</span> <span class="st">"Pupil-teacher ratio"</span>,</span>
-<span>  black   <span class="op">=</span> <span class="st">"Proportion of Black residents"</span>,</span>
-<span>  lstat   <span class="op">=</span> <span class="st">"Lower status population (%)"</span>,</span>
-<span>  medv    <span class="op">=</span> <span class="st">"Median home value ($1000s)"</span></span>
-<span><span class="op">)</span></span></code></pre></div>
+<span>  Gr_Liv_Area <span class="op">=</span> <span class="st">"Above-ground living area (sq ft)"</span>, Lot_Area <span class="op">=</span> <span class="st">"Lot area (sq ft)"</span>,</span>
+<span>  Year_Built <span class="op">=</span> <span class="st">"Year built"</span>, Year_Remod_Add <span class="op">=</span> <span class="st">"Year remodelled"</span>,</span>
+<span>  Overall_Cond <span class="op">=</span> <span class="st">"Overall condition"</span>, Total_Bsmt_SF <span class="op">=</span> <span class="st">"Basement area (sq ft)"</span>,</span>
+<span>  First_Flr_SF <span class="op">=</span> <span class="st">"First floor area (sq ft)"</span>, Full_Bath <span class="op">=</span> <span class="st">"Full bathrooms"</span>,</span>
+<span>  Bedroom_AbvGr <span class="op">=</span> <span class="st">"Bedrooms above ground"</span>, TotRms_AbvGrd <span class="op">=</span> <span class="st">"Rooms above ground"</span>,</span>
+<span>  Fireplaces <span class="op">=</span> <span class="st">"Fireplaces"</span>, Garage_Cars <span class="op">=</span> <span class="st">"Garage capacity (cars)"</span>,</span>
+<span>  Garage_Area <span class="op">=</span> <span class="st">"Garage area (sq ft)"</span>, Neighborhood <span class="op">=</span> <span class="st">"Neighbourhood"</span>,</span>
+<span>  Bldg_Type <span class="op">=</span> <span class="st">"Building type"</span>, Central_Air <span class="op">=</span> <span class="st">"Central air"</span>,</span>
+<span>  Longitude <span class="op">=</span> <span class="st">"Longitude"</span>, Latitude <span class="op">=</span> <span class="st">"Latitude"</span>,</span>
+<span>  Sale_Price <span class="op">=</span> <span class="st">"Sale price ($1000s)"</span><span class="op">)</span></span>
+<span><span class="co"># Short lower-case names for the prose</span></span>
+<span><span class="va">nm</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">v</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/chartr.html" class="external-link">tolower</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/grep.html" class="external-link">sub</a></span><span class="op">(</span><span class="st">" \\(.*\\)$"</span>, <span class="st">""</span>, <span class="va">st_labs</span><span class="op">[</span><span class="va">v</span><span class="op">]</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 </div>
 <section class="level2"><h3 id="exploratory-data-analysis">Exploratory data analysis<a class="anchor" aria-label="anchor" href="#exploratory-data-analysis"></a>
 </h3>
-<p>We plot each predictor against the response (<code>medv</code>), coloring by the sole categorical variable (<code>chas</code>, whether the tract borders the Charles River). A loess smooth highlights the marginal trend.</p>
+<p>We plot the sale price against each numeric predictor, coloured by whether the house has central air. Predictors with more than ten distinct values get a smooth for the trend; the counts, such as bathrooms and garage capacity, show as columns of points.</p>
 <div class="cell" data-layout-align="center">
-<div class="sourceCode cell-code" id="cb4"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">dta</span> <span class="op">&lt;-</span> <span class="va">Boston</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="https://tidyr.tidyverse.org/reference/pivot_longer.html" class="external-link">pivot_longer</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="op">-</span><span class="va">medv</span>, <span class="op">-</span><span class="va">chas</span><span class="op">)</span>, names_to <span class="op">=</span> <span class="st">"variable"</span>, values_to <span class="op">=</span> <span class="st">"value"</span><span class="op">)</span></span>
-<span></span>
-<span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="va">dta</span>, <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">medv</span>, y <span class="op">=</span> <span class="va">value</span>, color <span class="op">=</span> <span class="va">chas</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_point.html" class="external-link">geom_point</a></span><span class="op">(</span>alpha <span class="op">=</span> <span class="fl">0.4</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_smooth.html" class="external-link">geom_smooth</a></span><span class="op">(</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">medv</span>, y <span class="op">=</span> <span class="va">value</span><span class="op">)</span>, color <span class="op">=</span> <span class="st">"gray30"</span>,</span>
+<div class="sourceCode cell-code" id="cb5"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">num_vars</span> <span class="op">&lt;-</span> <span class="va">ames_vars</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">vapply</a></span><span class="op">(</span><span class="va">ames_df</span><span class="op">[</span><span class="va">ames_vars</span><span class="op">]</span>, <span class="va">is.numeric</span>, <span class="fu"><a href="https://rdrr.io/r/base/logical.html" class="external-link">logical</a></span><span class="op">(</span><span class="fl">1</span><span class="op">)</span><span class="op">)</span><span class="op">]</span></span>
+<span><span class="va">dta</span> <span class="op">&lt;-</span> <span class="va">ames_df</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Sale_Price"</span>, <span class="st">"Central_Air"</span>, <span class="va">num_vars</span><span class="op">)</span><span class="op">]</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://tidyr.tidyverse.org/reference/pivot_longer.html" class="external-link">pivot_longer</a></span><span class="op">(</span><span class="fu"><a href="https://tidyselect.r-lib.org/reference/all_of.html" class="external-link">all_of</a></span><span class="op">(</span><span class="va">num_vars</span><span class="op">)</span>, names_to <span class="op">=</span> <span class="st">"variable"</span>, values_to <span class="op">=</span> <span class="st">"value"</span><span class="op">)</span></span>
+<span><span class="co"># Draw the few houses without central air last, so they sit on top.</span></span>
+<span><span class="va">dta</span> <span class="op">&lt;-</span> <span class="va">dta</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/order.html" class="external-link">order</a></span><span class="op">(</span><span class="va">dta</span><span class="op">$</span><span class="va">Central_Air</span> <span class="op">==</span> <span class="st">"N"</span><span class="op">)</span>, <span class="op">]</span></span>
+<span><span class="co"># A smooth needs more distinct values than a count has.</span></span>
+<span><span class="va">many</span> <span class="op">&lt;-</span> <span class="va">num_vars</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">vapply</a></span><span class="op">(</span><span class="va">ames_df</span><span class="op">[</span><span class="va">num_vars</span><span class="op">]</span>, <span class="kw">function</span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/unique.html" class="external-link">unique</a></span><span class="op">(</span><span class="va">x</span><span class="op">)</span><span class="op">)</span> <span class="op">&gt;</span> <span class="fl">10</span>,</span>
+<span>                        <span class="fu"><a href="https://rdrr.io/r/base/logical.html" class="external-link">logical</a></span><span class="op">(</span><span class="fl">1</span><span class="op">)</span><span class="op">)</span><span class="op">]</span></span>
+<span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="va">dta</span>, <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">value</span>, y <span class="op">=</span> <span class="va">Sale_Price</span>, color <span class="op">=</span> <span class="va">Central_Air</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_point.html" class="external-link">geom_point</a></span><span class="op">(</span>alpha <span class="op">=</span> <span class="fl">0.5</span>, size <span class="op">=</span> <span class="fl">0.6</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_smooth.html" class="external-link">geom_smooth</a></span><span class="op">(</span>data <span class="op">=</span> <span class="va">dta</span><span class="op">[</span><span class="va">dta</span><span class="op">$</span><span class="va">variable</span> <span class="op"><a href="https://rdrr.io/r/base/match.html" class="external-link">%in%</a></span> <span class="va">many</span>, <span class="op">]</span>,</span>
+<span>              <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">value</span>, y <span class="op">=</span> <span class="va">Sale_Price</span><span class="op">)</span>, color <span class="op">=</span> <span class="st">"gray30"</span>,</span>
 <span>              inherit.aes <span class="op">=</span> <span class="cn">FALSE</span>, se <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>y <span class="op">=</span> <span class="st">""</span>, x <span class="op">=</span> <span class="va">st_labs</span><span class="op">[</span><span class="st">"medv"</span><span class="op">]</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_brewer.html" class="external-link">scale_color_brewer</a></span><span class="op">(</span>palette <span class="op">=</span> <span class="st">"Set2"</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/facet_wrap.html" class="external-link">facet_wrap</a></span><span class="op">(</span><span class="op">~</span><span class="va">variable</span>, scales <span class="op">=</span> <span class="st">"free_y"</span>, ncol <span class="op">=</span> <span class="fl">3</span><span class="op">)</span></span></code></pre></div>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>x <span class="op">=</span> <span class="st">""</span>, y <span class="op">=</span> <span class="va">st_labs</span><span class="op">[</span><span class="st">"Sale_Price"</span><span class="op">]</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_manual.html" class="external-link">scale_color_manual</a></span><span class="op">(</span>values <span class="op">=</span> <span class="va">hv_groups</span><span class="op">[</span><span class="fl">3</span><span class="op">:</span><span class="fl">4</span><span class="op">]</span>, name <span class="op">=</span> <span class="st">"Central air"</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/guides.html" class="external-link">guides</a></span><span class="op">(</span>colour <span class="op">=</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/guide_legend.html" class="external-link">guide_legend</a></span><span class="op">(</span>override.aes <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>size <span class="op">=</span> <span class="fl">3</span>, alpha <span class="op">=</span> <span class="fl">1</span><span class="op">)</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/facet_wrap.html" class="external-link">facet_wrap</a></span><span class="op">(</span><span class="op">~</span> <span class="va">variable</span>, scales <span class="op">=</span> <span class="st">"free_x"</span>, ncol <span class="op">=</span> <span class="fl">3</span>,</span>
+<span>             labeller <span class="op">=</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/as_labeller.html" class="external-link">as_labeller</a></span><span class="op">(</span><span class="va">st_labs</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_continuous.html" class="external-link">scale_x_continuous</a></span><span class="op">(</span>n.breaks <span class="op">=</span> <span class="fl">3</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/theme.html" class="external-link">theme</a></span><span class="op">(</span>axis.text.x <span class="op">=</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/element.html" class="external-link">element_text</a></span><span class="op">(</span>size <span class="op">=</span> <span class="fl">7</span><span class="op">)</span>,</span>
+<span>        legend.position <span class="op">=</span> <span class="st">"inside"</span>, legend.position.inside <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.95</span>, <span class="fl">0.05</span><span class="op">)</span>,</span>
+<span>        legend.justification <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">0</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 <div class="cell-output-display">
 <div class="quarto-figure quarto-figure-center">
 <figure><p><img src="ggRandomForests-regression_files/figure-html/eda-1.png"></p>
-<figcaption>EDA: each predictor vs. median home value, colored by Charles River indicator.</figcaption></figure>
+<figcaption>Sale price against each numeric predictor, coloured by central air.</figcaption></figure>
 </div>
 </div>
 </div>
-<p>Even from this simple view, two relationships stand out: <code>medv</code> against <code>lstat</code> (lower status %) and <code>medv</code> against <code>rm</code> (rooms per dwelling). Keep those two in mind. We expect the random forest to rank them as the most important predictors, and the rest of the vignette comes back to check.</p>
-</section></section><section class="section level2"><h2 id="growing-a-random-forest">Growing a Random Forest<a class="anchor" aria-label="anchor" href="#growing-a-random-forest"></a>
+<p>Before any model is fitted, price rises with the living, basement, first floor and garage areas and with the year the house was built or remodelled, mostly for houses built since about 1950. Houses without central air sit at the low end of the price range. The smooths for living area and the floor areas bend down at the far right, but that bend is drawn by a handful of points, chiefly the five very large houses, so it says more about the smoother than about large houses.</p>
+</section></section><section class="section level2"><h2 id="growing-the-forest">Growing the forest<a class="anchor" aria-label="anchor" href="#growing-the-forest"></a>
 </h2>
-<p>We grow a regression forest using all 13 predictors. The <code><a href="https://www.randomforestsrc.org//reference/rfsrc.html" class="external-link">rfsrc()</a></code> function detects the regression family from the continuous response.</p>
+<p>The regression family is detected from the continuous response. We grow 100 trees with anti-split importance, recording the out-of-bag (OOB) error every five trees.</p>
 <div class="cell" data-layout-align="center">
-<div class="sourceCode cell-code" id="cb5"><pre class="downlit sourceCode r">
+<div class="sourceCode cell-code" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">42</span><span class="op">)</span></span>
-<span><span class="va">rfsrc_Boston</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://www.randomforestsrc.org//reference/rfsrc.html" class="external-link">rfsrc</a></span><span class="op">(</span><span class="va">medv</span> <span class="op">~</span> <span class="va">.</span>, data <span class="op">=</span> <span class="va">Boston</span>, <span class="co"># nolint: object_name_linter</span></span>
-<span>                      ntree <span class="op">=</span> <span class="fl">100</span>, importance <span class="op">=</span> <span class="st">"anti"</span>,</span>
-<span>                      err.block <span class="op">=</span> <span class="fl">5</span><span class="op">)</span></span>
-<span><span class="va">rfsrc_Boston</span></span></code></pre></div>
+<span><span class="va">rfsrc_ames</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://www.randomforestsrc.org//reference/rfsrc.html" class="external-link">rfsrc</a></span><span class="op">(</span><span class="va">Sale_Price</span> <span class="op">~</span> <span class="va">.</span>, data <span class="op">=</span> <span class="va">ames_df</span>, ntree <span class="op">=</span> <span class="fl">100</span>,</span>
+<span>                    importance <span class="op">=</span> <span class="st">"anti"</span>, err.block <span class="op">=</span> <span class="fl">5</span><span class="op">)</span></span>
+<span><span class="va">rfsrc_ames</span></span></code></pre></div>
 <div class="cell-output cell-output-stdout">
-<pre><code><span><span class="co">#&gt;                          Sample size: 506</span></span>
+<pre><code><span><span class="co">#&gt;                          Sample size: 2930</span></span>
 <span><span class="co">#&gt;                      Number of trees: 100</span></span>
 <span><span class="co">#&gt;            Forest terminal node size: 5</span></span>
-<span><span class="co">#&gt;        Average no. of terminal nodes: 66.61</span></span>
-<span><span class="co">#&gt; No. of variables tried at each split: 5</span></span>
-<span><span class="co">#&gt;               Total no. of variables: 13</span></span>
+<span><span class="co">#&gt;        Average no. of terminal nodes: 400.17</span></span>
+<span><span class="co">#&gt; No. of variables tried at each split: 6</span></span>
+<span><span class="co">#&gt;               Total no. of variables: 18</span></span>
 <span><span class="co">#&gt;        Resampling used to grow trees: swor</span></span>
-<span><span class="co">#&gt;     Resample size used to grow trees: 320</span></span>
+<span><span class="co">#&gt;     Resample size used to grow trees: 1852</span></span>
 <span><span class="co">#&gt;                             Analysis: RF-R</span></span>
 <span><span class="co">#&gt;                               Family: regr</span></span>
 <span><span class="co">#&gt;                       Splitting rule: mse *random*</span></span>
 <span><span class="co">#&gt;        Number of random split points: 10</span></span>
-<span><span class="co">#&gt;                      (OOB) R squared: 0.86450517</span></span>
-<span><span class="co">#&gt;    (OOB) Requested performance error: 11.46106395</span></span></code></pre>
+<span><span class="co">#&gt;                      (OOB) R squared: 0.88353021</span></span>
+<span><span class="co">#&gt;    (OOB) Requested performance error: 743.29665934</span></span></code></pre>
 </div>
 </div>
-<p>The forest grew 100 trees, splitting on 5 randomly selected candidate variables at each node, and stopping at a minimum terminal node size of 5.</p>
-<section class="level2"><h3 id="oob-error-convergence">OOB error convergence<a class="anchor" aria-label="anchor" href="#oob-error-convergence"></a>
-</h3>
-<div class="cell" data-layout-align="center">
-<div class="sourceCode cell-code" id="cb7"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="fu"><a href="../reference/gg_error.html">gg_error</a></span><span class="op">(</span><span class="va">rfsrc_Boston</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
-<div class="cell-output-display">
-<div class="quarto-figure quarto-figure-center">
-<figure><p><img src="ggRandomForests-regression_files/figure-html/error-plot-1.png"></p>
-<figcaption>OOB mean squared error vs. number of trees.</figcaption></figure>
-</div>
-</div>
-</div>
-<p>The error falls steeply over the first 20 trees and changes little after that, so the 100 we grew are enough for reliable predictions.</p>
-</section><section class="level2"><h3 id="oob-predictions">OOB predictions<a class="anchor" aria-label="anchor" href="#oob-predictions"></a>
+<p>The forest splits on 6 randomly selected candidate variables at each node and stops at a terminal node size of 5. By default <strong>randomForestSRC</strong> grows each tree on 63.2 percent of the sales, drawn without replacement, and the sales left out of that sample (the out-of-bag sales) give an honest estimate of the tree’s prediction error.</p>
+<section class="level2"><h3 id="has-the-forest-converged">Has the forest converged?<a class="anchor" aria-label="anchor" href="#has-the-forest-converged"></a>
 </h3>
 <div class="cell" data-layout-align="center">
 <div class="sourceCode cell-code" id="cb8"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="fu"><a href="../reference/gg_rfsrc.rfsrc.html">gg_rfsrc</a></span><span class="op">(</span><span class="va">rfsrc_Boston</span><span class="op">)</span>, alpha <span class="op">=</span> <span class="fl">0.5</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/coord_cartesian.html" class="external-link">coord_cartesian</a></span><span class="op">(</span>ylim <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">5</span>, <span class="fl">49</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="fu"><a href="../reference/gg_error.html">gg_error</a></span><span class="op">(</span><span class="va">rfsrc_ames</span><span class="op">)</span>, min_trees <span class="op">=</span> <span class="fl">25</span><span class="op">)</span></span></code></pre></div>
 <div class="cell-output-display">
 <div class="quarto-figure quarto-figure-center">
-<figure><p><img src="ggRandomForests-regression_files/figure-html/rfsrc-predicted-1.png"></p>
-<figcaption>OOB predicted median home values. Points are jittered; boxplot shows the distribution.</figcaption></figure>
+<figure><p><img src="ggRandomForests-regression_files/figure-html/error-1.png"></p>
+<figcaption>OOB mean squared error against the number of trees, from 25 trees on.</figcaption></figure>
 </div>
 </div>
 </div>
-<p>Each point is a single tract’s OOB prediction. The distribution is a sanity check; we are more interested in the <em>why</em> behind these predictions.</p>
-</section></section><section class="section level2"><h2 id="variable-selection">Variable Selection<a class="anchor" aria-label="anchor" href="#variable-selection"></a>
-</h2>
-<section class="level2"><h3 id="variable-importance-vimp">Variable importance (VIMP)<a class="anchor" aria-label="anchor" href="#variable-importance-vimp"></a>
-</h3>
-<p>VIMP, computed by <a href="https://www.randomforestsrc.org" class="external-link">randomForestSRC</a>, measures the increase in OOB prediction error when a variable’s link to the response is broken on purpose. The forest here stores anti-split VIMP, the method <code>randomForestSRC</code> uses for <code>importance = TRUE</code> and for <code><a href="https://www.randomforestsrc.org//reference/vimp.rfsrc.html" class="external-link">vimp()</a></code>. Where a tree splits on the variable, anti-split VIMP sends each out-of-bag case down the opposite branch from the one its value picks, and the rise in OOB error is the variable’s score. Permutation VIMP (<code>importance = "permute"</code>) shuffles the variable’s values among the OOB cases instead <span class="citation" data-cites="Breiman:2001">(<a href="#ref-Breiman:2001" role="doc-biblioref">Breiman 2001</a>)</span>. Anti-split VIMP is faster, and the two usually rank variables alike; the <code>randomForestSRC</code> documentation notes that anti-split VIMP may be less accurate for highly imbalanced classification, where permutation is the better choice. The regression, classification and survival vignettes all use anti-split VIMP, so their rankings can be compared. If breaking the link hurts accuracy, the variable is carrying real signal. Large positive values mean the variable is essential; negative values suggest it is no more informative than noise.</p>
+<p>The error at <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>k</mi><annotation encoding="application/x-tex">k</annotation></semantics></math> trees scores each sale on the trees, among the first <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>k</mi><annotation encoding="application/x-tex">k</annotation></semantics></math>, that left it out of their sample, about 37 percent of them. Below 25 trees each sale is scored by only a handful of trees, and those points stretch the vertical scale until the part that matters, where the curve flattens, cannot be read, so <code>min_trees</code> starts the plot past them. From 50 trees on the error moves up and down within a band 1.2 percent of its mean, the Monte Carlo noise of a small forest rather than a trend. The companion paper grows 1,000.</p>
 <div class="cell" data-layout-align="center">
 <div class="sourceCode cell-code" id="cb9"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="fu"><a href="../reference/gg_vimp.html">gg_vimp</a></span><span class="op">(</span><span class="va">rfsrc_Boston</span><span class="op">)</span>, labels <span class="op">=</span> <span class="va">st_labs</span><span class="op">)</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="fu"><a href="../reference/gg_rfsrc.rfsrc.html">gg_rfsrc</a></span><span class="op">(</span><span class="va">rfsrc_ames</span><span class="op">)</span>, alpha <span class="op">=</span> <span class="fl">0.5</span><span class="op">)</span></span></code></pre></div>
 <div class="cell-output-display">
 <div class="quarto-figure quarto-figure-center">
-<figure><p><img src="ggRandomForests-regression_files/figure-html/vimp-plot-1.png"></p>
-<figcaption>VIMP ranking. Longer blue bars indicate more important variables.</figcaption></figure>
+<figure><p><img src="ggRandomForests-regression_files/figure-html/predicted-1.png"></p>
+<figcaption>OOB predicted sale prices, one point per sale, jittered over a boxplot.</figcaption></figure>
 </div>
 </div>
 </div>
-<p><code>lstat</code> and <code>rm</code> dominate, with a clear gap to the remaining predictors. All VIMP values are positive, so every predictor contributes at least marginally.</p>
-<p>VIMP contrasts with varPro release-rule importance <span class="citation" data-cites="Lu2024varpro">(<a href="#ref-Lu2024varpro" role="doc-biblioref">Lu and Ishwaran 2024</a>)</span>, available through <code><a href="../reference/gg_varpro.html">gg_varpro()</a></code>. Rather than perturbing data synthetically, varPro compares local estimators on the observed data directly. Because the two methods measure different things, a variable can rank high under one and low under the other. When they agree, the evidence is strong; when they disagree, that disagreement itself is worth investigating, pointing either to a variable whose effect is highly non-linear or to one that matters only in combination with others.</p>
-</section><section class="level2"><h3 id="minimal-depth">Minimal depth<a class="anchor" aria-label="anchor" href="#minimal-depth"></a>
+<p>The OOB predictions are a check on the range of the forest’s answers rather than an explanation of them. The rest of the vignette is about the explanation.</p>
+</section></section><section class="section level2"><h2 id="variable-importance">Variable importance<a class="anchor" aria-label="anchor" href="#variable-importance"></a>
+</h2>
+<p>A forest uses every predictor it is given, so the first interpretive question is which ones it relies on. We look at three measures, built on different mechanisms, and read agreement between them as evidence and disagreement as something to investigate.</p>
+<section class="level2"><h3 id="variable-importance-vimp">Variable importance (VIMP)<a class="anchor" aria-label="anchor" href="#variable-importance-vimp"></a>
 </h3>
-<p>Minimal depth <span class="citation" data-cites="Ishwaran:2010">(<a href="#ref-Ishwaran:2010" role="doc-biblioref">Ishwaran et al. 2010</a>)</span> ranks variables by how close to the root node they first split, on average. Variables that partition large portions of the population early are considered most important.</p>
+<p>VIMP <span class="citation" data-cites="Breiman:2001">(<a href="#ref-Breiman:2001" role="doc-biblioref">Breiman 2001</a>)</span> is the increase in OOB prediction error when the forest is denied one variable. We use anti-split VIMP, the default in <strong>randomForestSRC</strong> (<code>importance = "anti"</code>, which is also what <code>importance = TRUE</code> gives). Each OOB house runs down the tree as usual, except that at every split on the variable it goes to the opposite daughter node from the one its value calls for. If accuracy suffers, the forest was using that variable. Breiman’s permutation VIMP (<code>importance = "permute"</code>) shuffles the variable’s values among the OOB houses instead. Anti-split VIMP is cheaper on a large forest, and the two usually rank variables alike; the <strong>randomForestSRC</strong> documentation warns that anti-split VIMP may be less accurate for highly imbalanced classification, where permutation is the better choice. Large positive values mark important variables, and values near or below zero mark variables that are no more informative than noise.</p>
+<p><code><a href="../reference/gg_vimp.html">gg_vimp()</a></code> also accepts the result of <code><a href="https://www.randomforestsrc.org//reference/subsample.rfsrc.html" class="external-link">randomForestSRC::subsample()</a></code>, which refits the forest on subsamples of the data, and then adds a 95 percent interval to each bar from the delete-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>d</mi><annotation encoding="application/x-tex">d</annotation></semantics></math> jackknife standard error of <span class="citation" data-cites="Ishwaran:Lu:2019">Ishwaran and Lu (<a href="#ref-Ishwaran:Lu:2019" role="doc-biblioref">2019</a>)</span>.</p>
 <div class="cell" data-layout-align="center">
 <div class="sourceCode cell-code" id="cb10"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">md_Boston</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://www.randomforestsrc.org//reference/max.subtree.rfsrc.html" class="external-link">max.subtree</a></span><span class="op">(</span><span class="va">rfsrc_Boston</span><span class="op">)</span> <span class="co"># nolint: object_name_linter</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">42</span><span class="op">)</span></span>
+<span><span class="va">gg_vimp_ci</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/gg_vimp.html">gg_vimp</a></span><span class="op">(</span><span class="fu"><a href="https://www.randomforestsrc.org//reference/subsample.rfsrc.html" class="external-link">subsample</a></span><span class="op">(</span><span class="va">rfsrc_ames</span>, B <span class="op">=</span> <span class="fl">100</span>, verbose <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 </div>
-<p>The threshold is 3.02, selecting 5 variables: crim, nox, rm, ptratio, lstat.</p>
-<p>Both VIMP and minimal depth agree on the dominance of <code>lstat</code> and <code>rm</code>. We use the minimal depth top variables for the remainder of the analysis.</p>
 <div class="cell" data-layout-align="center">
 <div class="sourceCode cell-code" id="cb11"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">xvar</span> <span class="op">&lt;-</span> <span class="va">md_Boston</span><span class="op">$</span><span class="va">topvars</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">gg_vimp_ci</span>, labels <span class="op">=</span> <span class="va">st_labs</span><span class="op">)</span> <span class="op">+</span> <span class="va">vimp_fill</span></span></code></pre></div>
+<div class="cell-output-display">
+<div class="quarto-figure quarto-figure-center">
+<figure><p><img src="ggRandomForests-regression_files/figure-html/vimp-1.png"></p>
+<figcaption>VIMP ranking with 95% delete-d jackknife intervals from 100 subsample forests. The most important variable is at the top.</figcaption></figure>
 </div>
-</section></section><section class="section level2"><h2 id="shap-analysis">SHAP Analysis<a class="anchor" aria-label="anchor" href="#shap-analysis"></a>
-</h2>
-<p>VIMP and varPro both rank <em>how much</em> a variable matters, averaged over the whole forest. They cannot tell you how much a variable mattered for one specific tract’s prediction. That requires a different kind of accounting. SHAP (SHapley Additive exPlanations) borrows an idea from cooperative game theory: treat the 13 predictors as players splitting a payout, and ask how much each one contributed to this tract’s predicted <code>medv</code>, averaged fairly over every order the players could have joined the game. The result is a signed contribution per predictor per tract, and those contributions add up exactly: the forest’s overall average prediction (the <em>baseline</em>) plus the sum of one tract’s contributions equals that tract’s actual predicted value. No other importance measure in this vignette makes that promise.</p>
-<p><code><a href="../reference/gg_shap.html">gg_shap()</a></code> computes these contributions by calling <a href="https://cran.r-project.org/package=kernelshap" class="external-link">kernelshap</a>, which needs one prediction per predictor per background draw, per tract explained. Scoring all 506 tracts is expensive, so we explain a random sample of 25 instead, plenty to see the patterns at a fraction of the cost.</p>
+</div>
+</div>
+<p>Above-ground living area leads, with 1.6 times the VIMP of the year built, which is followed by the basement area. The intervals are pointwise, with no adjustment for the number of variables, and 18 of the 18 lie wholly above zero.</p>
+</section><section class="level2"><h3 id="size-and-direction">Size and direction<a class="anchor" aria-label="anchor" href="#size-and-direction"></a>
+</h3>
+<p>A standardized coefficient from a linear model carries two readings at once: how far the response moves for one standard deviation of the predictor, and which way. It can pack both into one number because the model assumes the effect is a straight line. A forest assumes no shape, so it hands the two readings to two displays. VIMP gives the size of a variable’s contribution; its sign says only whether the variable helped the forest predict, not which way the response moves. The dependence plots below give the direction and the shape.</p>
+<p>The table sets the standardized coefficients of a linear model on all 18 predictors beside each numeric predictor’s VIMP rank.</p>
 <div class="cell" data-layout-align="center">
 <div class="sourceCode cell-code" id="cb12"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">42</span><span class="op">)</span></span>
-<span><span class="va">shap_sample</span> <span class="op">&lt;-</span> <span class="va">Boston</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/sample.html" class="external-link">sample</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">Boston</span><span class="op">)</span>, <span class="fl">25</span><span class="op">)</span>, <span class="fu"><a href="https://generics.r-lib.org/reference/setops.html" class="external-link">setdiff</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">colnames</a></span><span class="op">(</span><span class="va">Boston</span><span class="op">)</span>, <span class="st">"medv"</span><span class="op">)</span><span class="op">]</span></span>
-<span><span class="va">gg_shp</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/gg_shap.html">gg_shap</a></span><span class="op">(</span><span class="va">rfsrc_Boston</span>, newdata <span class="op">=</span> <span class="va">shap_sample</span>, bg_n <span class="op">=</span> <span class="fl">30</span><span class="op">)</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="va">lm_df</span> <span class="op">&lt;-</span> <span class="va">ames_df</span></span>
+<span><span class="va">lm_df</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Sale_Price"</span>, <span class="va">num_vars</span><span class="op">)</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="va">lm_df</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Sale_Price"</span>, <span class="va">num_vars</span><span class="op">)</span><span class="op">]</span>,</span>
+<span>                                           <span class="kw">function</span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/numeric.html" class="external-link">as.numeric</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/scale.html" class="external-link">scale</a></span><span class="op">(</span><span class="va">x</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">beta</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm</a></span><span class="op">(</span><span class="va">Sale_Price</span> <span class="op">~</span> <span class="va">.</span>, data <span class="op">=</span> <span class="va">lm_df</span><span class="op">)</span><span class="op">)</span><span class="op">[</span><span class="va">num_vars</span><span class="op">]</span></span>
+<span><span class="va">beta_tab</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>Variable <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/unname.html" class="external-link">unname</a></span><span class="op">(</span><span class="va">st_labs</span><span class="op">[</span><span class="va">num_vars</span><span class="op">]</span><span class="op">)</span>,</span>
+<span>                       beta <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/unname.html" class="external-link">unname</a></span><span class="op">(</span><span class="va">beta</span><span class="op">)</span>,</span>
+<span>                       beta_rank <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/rank.html" class="external-link">rank</a></span><span class="op">(</span><span class="op">-</span><span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">abs</a></span><span class="op">(</span><span class="va">beta</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>                       vimp_rank <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/rank.html" class="external-link">rank</a></span><span class="op">(</span><span class="op">-</span><span class="va">rfsrc_ames</span><span class="op">$</span><span class="va">importance</span><span class="op">[</span><span class="va">num_vars</span><span class="op">]</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">beta_tab</span> <span class="op">&lt;-</span> <span class="va">beta_tab</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/order.html" class="external-link">order</a></span><span class="op">(</span><span class="va">beta_tab</span><span class="op">$</span><span class="va">vimp_rank</span><span class="op">)</span>, <span class="op">]</span></span>
+<span><span class="fu">knitr</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/knitr/man/kable.html" class="external-link">kable</a></span><span class="op">(</span><span class="va">beta_tab</span>, digits <span class="op">=</span> <span class="fl">2</span>, row.names <span class="op">=</span> <span class="cn">FALSE</span>,</span>
+<span>             col.names <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Variable"</span>, <span class="st">"Standardized beta"</span>, <span class="st">"Rank by |beta|"</span>,</span>
+<span>                           <span class="st">"Rank by VIMP"</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+<div class="cell-output-display">
+<table class="table caption-top">
+<colgroup>
+<col style="width: 37%">
+<col style="width: 20%">
+<col style="width: 28%">
+<col style="width: 14%">
+</colgroup>
+<thead><tr class="header">
+<th style="text-align: left;">Variable</th>
+<th style="text-align: right;">Standardized beta</th>
+<th style="text-align: right;">Rank by |beta|</th>
+<th style="text-align: right;">Rank by VIMP</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">Above-ground living area (sq ft)</td>
+<td style="text-align: right;">0.38</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">1</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Year built</td>
+<td style="text-align: right;">0.23</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">2</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Basement area (sq ft)</td>
+<td style="text-align: right;">0.15</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">3</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">First floor area (sq ft)</td>
+<td style="text-align: right;">0.01</td>
+<td style="text-align: right;">13</td>
+<td style="text-align: right;">4</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Garage capacity (cars)</td>
+<td style="text-align: right;">0.09</td>
+<td style="text-align: right;">7</td>
+<td style="text-align: right;">5</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Year remodelled</td>
+<td style="text-align: right;">0.05</td>
+<td style="text-align: right;">9</td>
+<td style="text-align: right;">6</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Garage area (sq ft)</td>
+<td style="text-align: right;">0.02</td>
+<td style="text-align: right;">11</td>
+<td style="text-align: right;">7</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Fireplaces</td>
+<td style="text-align: right;">0.07</td>
+<td style="text-align: right;">8</td>
+<td style="text-align: right;">8</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Rooms above ground</td>
+<td style="text-align: right;">0.01</td>
+<td style="text-align: right;">14</td>
+<td style="text-align: right;">9</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Full bathrooms</td>
+<td style="text-align: right;">0.01</td>
+<td style="text-align: right;">12</td>
+<td style="text-align: right;">10</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Lot area (sq ft)</td>
+<td style="text-align: right;">0.03</td>
+<td style="text-align: right;">10</td>
+<td style="text-align: right;">11</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Latitude</td>
+<td style="text-align: right;">0.11</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">12</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Bedrooms above ground</td>
+<td style="text-align: right;">-0.09</td>
+<td style="text-align: right;">6</td>
+<td style="text-align: right;">13</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Longitude</td>
+<td style="text-align: right;">0.10</td>
+<td style="text-align: right;">5</td>
+<td style="text-align: right;">14</td>
+</tr>
+</tbody>
+</table>
 </div>
-<section class="level2"><h3 id="shap-importance">SHAP importance<a class="anchor" aria-label="anchor" href="#shap-importance"></a>
+</div>
+<p>The two orderings have a Spearman correlation of 0.27. One coefficient is negative, for bedrooms above ground: with living area held fixed, more bedrooms means smaller rooms, and the linear model prices that, while the forest, which sees living area and bedrooms together, gives bedrooms little importance of its own. Where the two orderings part, correlated predictors are the usual reason. The linear model splits an effect that several predictors share among them, sometimes with opposite signs, while VIMP credits each variable with what the forest loses when that variable alone is withdrawn.</p>
+</section><section class="level2"><h3 id="minimal-depth">Minimal depth<a class="anchor" aria-label="anchor" href="#minimal-depth"></a>
 </h3>
-<p>Averaging the absolute contribution of each variable across the 25 tracts gives a ranking directly comparable to VIMP.</p>
+<p>Minimal depth <span class="citation" data-cites="Ishwaran:2010">(<a href="#ref-Ishwaran:2010" role="doc-biblioref">Ishwaran et al. 2010</a>)</span> is a property of the forest’s structure rather than of its predictions. For each tree it records how close to the root a variable first splits, and averages that depth over the forest. A variable that splits near the root divides a large part of the sample, so a small minimal depth marks an important variable, and the distribution of minimal depth for a variable unrelated to the response gives a selection threshold. Both come from <code><a href="https://www.randomforestsrc.org//reference/max.subtree.rfsrc.html" class="external-link">max.subtree()</a></code>.</p>
 <div class="cell" data-layout-align="center">
 <div class="sourceCode cell-code" id="cb13"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">gg_shp</span>, type <span class="op">=</span> <span class="st">"importance"</span><span class="op">)</span></span></code></pre></div>
-<div class="cell-output-display">
-<div class="quarto-figure quarto-figure-center">
-<figure><p><img src="ggRandomForests-regression_files/figure-html/shap-importance-plot-1.png"></p>
-<figcaption>Mean absolute SHAP value per predictor.</figcaption></figure>
+<code class="sourceCode R"><span><span class="va">md_ames</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://www.randomforestsrc.org//reference/max.subtree.rfsrc.html" class="external-link">max.subtree</a></span><span class="op">(</span><span class="va">rfsrc_ames</span><span class="op">)</span></span></code></pre></div>
 </div>
-</div>
-</div>
-<p><code>lstat</code> and <code>rm</code> come out on top again, same as VIMP and minimal depth. Three different mechanisms, one answer. That agreement is reassuring, but it’s the next two plots where SHAP earns its keep.</p>
-</section><section class="level2"><h3 id="shap-beeswarm">SHAP beeswarm<a class="anchor" aria-label="anchor" href="#shap-beeswarm"></a>
-</h3>
-<p>The beeswarm plot is one dot per tract per variable: its horizontal position is the SHAP contribution (negative pulls the prediction down, positive pushes it up), and its color is that tract’s value for the variable, scaled low to high within each row so the pattern doesn’t get washed out by variables on very different scales.</p>
 <div class="cell" data-layout-align="center">
 <div class="sourceCode cell-code" id="cb14"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">gg_shp</span>, type <span class="op">=</span> <span class="st">"beeswarm"</span><span class="op">)</span></span></code></pre></div>
-<div class="cell-output-display">
-<div class="quarto-figure quarto-figure-center">
-<figure><p><img src="ggRandomForests-regression_files/figure-html/shap-beeswarm-plot-1.png"></p>
-<figcaption>SHAP beeswarm: every dot is one tract’s contribution for one predictor.</figcaption></figure>
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">md_ames</span><span class="op">$</span><span class="va">threshold</span>, <span class="fl">2</span><span class="op">)</span></span></code></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code><span><span class="co">#&gt; [1] 3.13</span></span></code></pre>
 </div>
-</div>
-</div>
-<p><code>lstat</code> shows a clean color gradient: the yellow (high lower-status population) dots sit on the negative side, the purple (low) dots on the positive side. <code>rm</code> runs the other way. Both track what the EDA scatterplot already hinted at, but now stated as a contribution to an individual prediction rather than a marginal trend.</p>
-</section><section class="level2"><h3 id="shap-dependence">SHAP dependence<a class="anchor" aria-label="anchor" href="#shap-dependence"></a>
-</h3>
-<p>Plotting one variable’s SHAP contribution against its own value is the closest SHAP gets to a partial dependence plot, tract by tract instead of averaged.</p>
-<div class="cell" data-layout-align="center">
-<div class="sourceCode cell-code" id="cb15"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">gg_shp</span>, type <span class="op">=</span> <span class="st">"dependence"</span>, xvar <span class="op">=</span> <span class="st">"lstat"</span><span class="op">)</span></span></code></pre></div>
-<div class="cell-output-display">
-<div class="quarto-figure quarto-figure-center">
-<figure><p><img src="ggRandomForests-regression_files/figure-html/shap-dependence-plot-1.png"></p>
-<figcaption>SHAP dependence for lstat.</figcaption></figure>
-</div>
-</div>
-</div>
-<p>The downward slope matches the sign of the correlation directly: tracts with more lower-status population get pulled below the baseline prediction, tracts with less get pushed above it. The next section asks the same question a second way, partial dependence averaged over the whole forest instead of tract by tract, and the two views should agree on the shape even though they’re built from entirely different mechanics.</p>
-</section></section><section class="section level2"><h2 id="variable-dependence">Variable Dependence<a class="anchor" aria-label="anchor" href="#variable-dependence"></a>
-</h2>
-<section class="level2"><h3 id="variable-dependence-plots">Variable dependence plots<a class="anchor" aria-label="anchor" href="#variable-dependence-plots"></a>
-</h3>
-<p>Variable dependence shows each tract’s OOB predicted <code>medv</code> plotted against a predictor, with a loess smooth indicating the trend.</p>
-<div class="cell" data-layout-align="center">
 <div class="sourceCode cell-code" id="cb16"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">gg_v</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/gg_variable.html">gg_variable</a></span><span class="op">(</span><span class="va">rfsrc_Boston</span><span class="op">)</span></span>
-<span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">gg_v</span>, xvar <span class="op">=</span> <span class="va">xvar</span>, panel <span class="op">=</span> <span class="cn">TRUE</span>, alpha <span class="op">=</span> <span class="fl">0.5</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>y <span class="op">=</span> <span class="va">st_labs</span><span class="op">[</span><span class="st">"medv"</span><span class="op">]</span>, x <span class="op">=</span> <span class="st">""</span><span class="op">)</span></span></code></pre></div>
-<div class="cell-output-display">
-<div class="quarto-figure quarto-figure-center">
-<figure><p><img src="ggRandomForests-regression_files/figure-html/vardep-panel-1.png"></p>
-<figcaption>Variable dependence for top predictors (minimal depth top variables).</figcaption></figure>
+<code class="sourceCode R"><span><span class="va">md_top</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/sort.html" class="external-link">sort</a></span><span class="op">(</span><span class="va">md_ames</span><span class="op">$</span><span class="va">order</span><span class="op">[</span><span class="va">md_ames</span><span class="op">$</span><span class="va">topvars</span>, <span class="fl">1</span><span class="op">]</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">md_top</span></span></code></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code><span><span class="co">#&gt; [1] "Gr_Liv_Area"    "Garage_Cars"    "Year_Built"     "Total_Bsmt_SF"</span></span>
+<span><span class="co">#&gt; [5] "First_Flr_SF"   "Garage_Area"    "Fireplaces"     "Year_Remod_Add"</span></span></code></pre>
 </div>
 </div>
-</div>
-<p>The panels confirm what EDA suggested: <code>medv</code> decreases sharply with <code>lstat</code> and increases with <code>rm</code>, both in strongly non-linear ways. The remaining variables show weaker but still discernible trends.</p>
-<div class="cell" data-layout-align="center">
-<div class="sourceCode cell-code" id="cb17"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">gg_v</span>, xvar <span class="op">=</span> <span class="st">"chas"</span>, alpha <span class="op">=</span> <span class="fl">0.4</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>y <span class="op">=</span> <span class="va">st_labs</span><span class="op">[</span><span class="st">"medv"</span><span class="op">]</span><span class="op">)</span></span></code></pre></div>
-<div class="cell-output-display">
-<div class="quarto-figure quarto-figure-center">
-<figure><p><img src="ggRandomForests-regression_files/figure-html/vardep-chas-1.png"></p>
-<figcaption>Variable dependence for Charles River (categorical).</figcaption></figure>
-</div>
-</div>
-</div>
-<p>Most tracts do not border the Charles River, and the predicted value distributions largely overlap, consistent with <code>chas</code> ranking near the bottom by both minimal depth and VIMP.</p>
-</section><section class="level2"><h3 id="partial-dependence">Partial dependence<a class="anchor" aria-label="anchor" href="#partial-dependence"></a>
-</h3>
-<p>Partial dependence integrates out the effects of all other covariates, giving a risk-adjusted view of each predictor’s marginal effect <span class="citation" data-cites="Friedman:2000">(<a href="#ref-Friedman:2000" role="doc-biblioref">Friedman 2001</a>)</span>:</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover><mi>f</mi><mo accent="true">̃</mo></mover><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mfrac><mn>1</mn><mi>n</mi></mfrac><munderover><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mi>n</mi></munderover><mover><mi>f</mi><mo accent="true">̂</mo></mover><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo>,</mo><msub><mi>x</mi><mrow><mi>i</mi><mo>,</mo><mi>o</mi></mrow></msub><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">
-\tilde{f}(x) = \frac{1}{n} \sum_{i=1}^n \hat{f}(x, x_{i,o})
-</annotation></semantics></math></p>
-<p>We use <code><a href="../reference/gg_partial_rfsrc.html">gg_partial_rfsrc()</a></code>, which calls <code><a href="https://www.randomforestsrc.org//reference/partial.rfsrc.html" class="external-link">randomForestSRC::partial.rfsrc()</a></code> directly and returns a <code>gg_partial_rfsrc</code> object. The quickest path to a figure is <code>plot(pd)</code>, which sorts out continuous and categorical variables for you. When you want to control the layout yourself, the underlying data is in <code>pd$continuous</code>.</p>
+<p>Minimal depth selects 8 variables, led by the above-ground living area, the garage capacity and the year built. It needs no perturbation and no refitting, which makes it cheap on large forests. It rewards a variable that splits the whole sample early, such as garage capacity, a count that tracks the size and age of the house, even when that variable adds less to accuracy once the others are known. Five panels are about as many as a dependence figure can show legibly, so we carry forward the five selected variables with the smallest minimal depth.</p>
 <div class="cell" data-layout-align="center">
 <div class="sourceCode cell-code" id="cb18"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">pd</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/gg_partial_rfsrc.html">gg_partial_rfsrc</a></span><span class="op">(</span><span class="va">rfsrc_Boston</span>, xvar.names <span class="op">=</span> <span class="va">xvar</span><span class="op">)</span></span>
-<span></span>
-<span><span class="co"># Quick S3 plot — works out of the box for the standard regression case</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">pd</span><span class="op">)</span></span></code></pre></div>
-<div class="cell-output-display">
-<div class="quarto-figure quarto-figure-center">
-<figure><p><img src="ggRandomForests-regression_files/figure-html/partial-dep-1.png"></p>
-<figcaption>Partial dependence for top predictors.</figcaption></figure>
+<code class="sourceCode R"><span><span class="va">xvar</span> <span class="op">&lt;-</span> <span class="va">md_top</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">5</span><span class="op">]</span></span></code></pre></div>
 </div>
-</div>
-</div>
-<p>For a publication-ready layout with custom axis labels, access the underlying data frame directly:</p>
+</section><section class="level2"><h3 id="shap-values">SHAP values<a class="anchor" aria-label="anchor" href="#shap-values"></a>
+</h3>
+<p>VIMP and minimal depth rank variables across the whole forest. Neither says how much a variable contributed to the prediction for a single sale. SHAP values <span class="citation" data-cites="Lundberg:2017">(<a href="#ref-Lundberg:2017" role="doc-biblioref">Lundberg and Lee 2017</a>)</span> do. They borrow the Shapley value from cooperative game theory: the 18 predictors are treated as players sharing a payout, the house’s predicted price, and each is credited with its average marginal contribution over every order in which the players could join. The contributions are additive, so the mean prediction over the background sample plus the sum of one sale’s contributions equals that sale’s prediction.</p>
+<p><code><a href="../reference/gg_shap.html">gg_shap()</a></code> estimates them with the <a href="https://cran.r-project.org/package=kernelshap" class="external-link">kernelshap</a> package. Every coalition of predictors costs one forest prediction per background row, so we explain a random sample of 25 sales against 30 background draws.</p>
 <div class="cell" data-layout-align="center">
 <div class="sourceCode cell-code" id="cb19"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="va">pd</span><span class="op">$</span><span class="va">continuous</span>, <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">x</span>, y <span class="op">=</span> <span class="va">yhat</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_path.html" class="external-link">geom_line</a></span><span class="op">(</span>color <span class="op">=</span> <span class="st">"steelblue"</span>, linewidth <span class="op">=</span> <span class="fl">1</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/facet_wrap.html" class="external-link">facet_wrap</a></span><span class="op">(</span><span class="op">~</span><span class="va">name</span>, scales <span class="op">=</span> <span class="st">"free_x"</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>y <span class="op">=</span> <span class="va">st_labs</span><span class="op">[</span><span class="st">"medv"</span><span class="op">]</span>, x <span class="op">=</span> <span class="st">""</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggtheme.html" class="external-link">theme_bw</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
-<div class="cell-output-display">
-<div class="quarto-figure quarto-figure-center">
-<figure><p><img src="ggRandomForests-regression_files/figure-html/partial-dep-custom-1.png"></p>
-<figcaption>Partial dependence (custom styling).</figcaption></figure>
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">42</span><span class="op">)</span></span>
+<span><span class="va">shap_sample</span> <span class="op">&lt;-</span> <span class="va">ames_df</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/sample.html" class="external-link">sample</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">ames_df</span><span class="op">)</span>, <span class="fl">25</span><span class="op">)</span>, <span class="va">ames_vars</span><span class="op">]</span></span>
+<span><span class="va">gg_shp</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/gg_shap.html">gg_shap</a></span><span class="op">(</span><span class="va">rfsrc_ames</span>, newdata <span class="op">=</span> <span class="va">shap_sample</span>, bg_n <span class="op">=</span> <span class="fl">30</span><span class="op">)</span></span></code></pre></div>
 </div>
-</div>
-</div>
-<p><code>lstat</code> falls steeply up to about 10 percent and then levels off, while <code>rm</code> stays flat up to about 6.5 rooms and then climbs sharply. Each curve stops at the 5th and 95th percentiles of its variable, where the data still support it (the <code>trim</code> argument), and the rug under it marks the tracts. Shapes like these are awkward to capture with a simple parametric transform, since you would have to guess the form in advance, but the random forest picks them up on its own.</p>
-</section></section><section class="section level2"><h2 id="variable-interactions-and-conditioning-plots">Variable Interactions and Conditioning Plots<a class="anchor" aria-label="anchor" href="#variable-interactions-and-conditioning-plots"></a>
-</h2>
-<section class="level2"><h3 id="conditioning-on-a-categorical-variable">Conditioning on a categorical variable<a class="anchor" aria-label="anchor" href="#conditioning-on-a-categorical-variable"></a>
-</h3>
-<p>The simplest coplot conditions on a categorical variable. Here we examine <code>medv</code> vs. <code>lstat</code>, split by Charles River status:</p>
 <div class="cell" data-layout-align="center">
 <div class="sourceCode cell-code" id="cb20"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">gg_v</span><span class="op">$</span><span class="va">chas_label</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/ifelse.html" class="external-link">ifelse</a></span><span class="op">(</span><span class="va">gg_v</span><span class="op">$</span><span class="va">chas</span>, <span class="st">"Borders Charles River"</span>,</span>
-<span>                          <span class="st">"Does not border"</span><span class="op">)</span></span>
-<span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">gg_v</span>, xvar <span class="op">=</span> <span class="st">"lstat"</span>, alpha <span class="op">=</span> <span class="fl">0.5</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>y <span class="op">=</span> <span class="va">st_labs</span><span class="op">[</span><span class="st">"medv"</span><span class="op">]</span>, x <span class="op">=</span> <span class="va">st_labs</span><span class="op">[</span><span class="st">"lstat"</span><span class="op">]</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/theme.html" class="external-link">theme</a></span><span class="op">(</span>legend.position <span class="op">=</span> <span class="st">"none"</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/facet_wrap.html" class="external-link">facet_wrap</a></span><span class="op">(</span><span class="op">~</span><span class="va">chas_label</span><span class="op">)</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">gg_shp</span>, type <span class="op">=</span> <span class="st">"importance"</span>, labels <span class="op">=</span> <span class="va">st_labs</span><span class="op">)</span></span></code></pre></div>
 <div class="cell-output-display">
 <div class="quarto-figure quarto-figure-center">
-<figure><p><img src="ggRandomForests-regression_files/figure-html/coplot-chas-1.png"></p>
-<figcaption>Variable dependence on lstat, conditional on Charles River.</figcaption></figure>
+<figure><p><img src="ggRandomForests-regression_files/figure-html/shap-importance-1.png"></p>
+<figcaption>Mean absolute SHAP value per predictor over the sampled sales.</figcaption></figure>
 </div>
 </div>
 </div>
-<p>The decreasing trend holds in both groups, with slightly higher values along the Charles River at every <code>lstat</code> level.</p>
-</section><section class="level2"><h3 id="conditioning-on-a-continuous-variable">Conditioning on a continuous variable<a class="anchor" aria-label="anchor" href="#conditioning-on-a-continuous-variable"></a>
-</h3>
-<p>To investigate the <code>lstat</code>–<code>rm</code> interaction, we bin <code>rm</code> into six quantile groups using <code><a href="../reference/quantile_pts.html">quantile_pts()</a></code> and facet:</p>
 <div class="cell" data-layout-align="center">
 <div class="sourceCode cell-code" id="cb21"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">rm_pts</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/quantile_pts.html">quantile_pts</a></span><span class="op">(</span><span class="va">rfsrc_Boston</span><span class="op">$</span><span class="va">xvar</span><span class="op">$</span><span class="va">rm</span>, groups <span class="op">=</span> <span class="fl">6</span>, intervals <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
-<span><span class="va">gg_v</span><span class="op">$</span><span class="va">rm_grp</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/cut.html" class="external-link">cut</a></span><span class="op">(</span><span class="va">rfsrc_Boston</span><span class="op">$</span><span class="va">xvar</span><span class="op">$</span><span class="va">rm</span>, breaks <span class="op">=</span> <span class="va">rm_pts</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/levels.html" class="external-link">levels</a></span><span class="op">(</span><span class="va">gg_v</span><span class="op">$</span><span class="va">rm_grp</span><span class="op">)</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste</a></span><span class="op">(</span><span class="st">"rm in"</span>, <span class="fu"><a href="https://rdrr.io/r/base/levels.html" class="external-link">levels</a></span><span class="op">(</span><span class="va">gg_v</span><span class="op">$</span><span class="va">rm_grp</span><span class="op">)</span><span class="op">)</span></span>
-<span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">gg_v</span>, xvar <span class="op">=</span> <span class="st">"lstat"</span>, alpha <span class="op">=</span> <span class="fl">0.5</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>y <span class="op">=</span> <span class="va">st_labs</span><span class="op">[</span><span class="st">"medv"</span><span class="op">]</span>, x <span class="op">=</span> <span class="va">st_labs</span><span class="op">[</span><span class="st">"lstat"</span><span class="op">]</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/theme.html" class="external-link">theme</a></span><span class="op">(</span>legend.position <span class="op">=</span> <span class="st">"none"</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_brewer.html" class="external-link">scale_color_brewer</a></span><span class="op">(</span>palette <span class="op">=</span> <span class="st">"Set3"</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/facet_wrap.html" class="external-link">facet_wrap</a></span><span class="op">(</span><span class="op">~</span><span class="va">rm_grp</span><span class="op">)</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">gg_shp</span>, type <span class="op">=</span> <span class="st">"beeswarm"</span>, labels <span class="op">=</span> <span class="va">st_labs</span><span class="op">)</span></span></code></pre></div>
 <div class="cell-output-display">
 <div class="quarto-figure quarto-figure-center">
-<figure><p><img src="ggRandomForests-regression_files/figure-html/coplot-rm-1.png"></p>
-<figcaption>Predicted medv vs. lstat, conditional on rooms-per-dwelling groups.</figcaption></figure>
+<figure><p><img src="ggRandomForests-regression_files/figure-html/shap-beeswarm-1.png"></p>
+<figcaption>SHAP beeswarm. Each point is one sale’s contribution for one predictor, coloured by the predictor’s value scaled within each row.</figcaption></figure>
 </div>
 </div>
 </div>
-<p>Median values decrease with <code>lstat</code> within every <code>rm</code> group, but the intercept shifts upward with more rooms. Smaller homes in low-<code>lstat</code> (high-status) neighborhoods still command high prices.</p>
-<p>The complement view (<code>medv</code> vs. <code>rm</code>, conditional on <code>lstat</code> groups) completes the picture:</p>
+<p>The mean absolute SHAP value also puts living area first, so all three measures agree on the leader. SHAP and VIMP agree on the next two as well, the year built and the basement area, while minimal depth puts the garage capacity second, for the reason given above. The beeswarm adds the direction. Large houses and new houses are pushed up, small and old ones down, and the largest contributions come from a few very large houses.</p>
+</section></section><section class="section level2"><h2 id="response-dependence">Response dependence<a class="anchor" aria-label="anchor" href="#response-dependence"></a>
+</h2>
+<p>Importance says which variables matter. Dependence plots say how.</p>
+<section class="level2"><h3 id="variable-dependence">Variable dependence<a class="anchor" aria-label="anchor" href="#variable-dependence"></a>
+</h3>
+<p>A variable dependence plot draws each sale’s OOB prediction against a predictor, with a smooth for the trend. It shows the forest’s predictions as they are, including the scatter left by every other covariate.</p>
 <div class="cell" data-layout-align="center">
 <div class="sourceCode cell-code" id="cb22"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">lstat_pts</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/quantile_pts.html">quantile_pts</a></span><span class="op">(</span><span class="va">rfsrc_Boston</span><span class="op">$</span><span class="va">xvar</span><span class="op">$</span><span class="va">lstat</span>, groups <span class="op">=</span> <span class="fl">6</span>,</span>
-<span>                          intervals <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
-<span><span class="va">gg_v</span><span class="op">$</span><span class="va">lstat_grp</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/cut.html" class="external-link">cut</a></span><span class="op">(</span><span class="va">rfsrc_Boston</span><span class="op">$</span><span class="va">xvar</span><span class="op">$</span><span class="va">lstat</span>, breaks <span class="op">=</span> <span class="va">lstat_pts</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/levels.html" class="external-link">levels</a></span><span class="op">(</span><span class="va">gg_v</span><span class="op">$</span><span class="va">lstat_grp</span><span class="op">)</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste</a></span><span class="op">(</span><span class="st">"lstat in"</span>, <span class="fu"><a href="https://rdrr.io/r/base/levels.html" class="external-link">levels</a></span><span class="op">(</span><span class="va">gg_v</span><span class="op">$</span><span class="va">lstat_grp</span><span class="op">)</span><span class="op">)</span></span>
-<span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">gg_v</span>, xvar <span class="op">=</span> <span class="st">"rm"</span>, alpha <span class="op">=</span> <span class="fl">0.5</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>y <span class="op">=</span> <span class="va">st_labs</span><span class="op">[</span><span class="st">"medv"</span><span class="op">]</span>, x <span class="op">=</span> <span class="va">st_labs</span><span class="op">[</span><span class="st">"rm"</span><span class="op">]</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/theme.html" class="external-link">theme</a></span><span class="op">(</span>legend.position <span class="op">=</span> <span class="st">"none"</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_brewer.html" class="external-link">scale_color_brewer</a></span><span class="op">(</span>palette <span class="op">=</span> <span class="st">"Set3"</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/facet_wrap.html" class="external-link">facet_wrap</a></span><span class="op">(</span><span class="op">~</span><span class="va">lstat_grp</span><span class="op">)</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="va">gg_v</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/gg_variable.html">gg_variable</a></span><span class="op">(</span><span class="va">rfsrc_ames</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">gg_v</span>, xvar <span class="op">=</span> <span class="va">xvar</span>, panel <span class="op">=</span> <span class="cn">TRUE</span>, alpha <span class="op">=</span> <span class="fl">0.5</span>, labels <span class="op">=</span> <span class="va">st_labs</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>y <span class="op">=</span> <span class="va">st_labs</span><span class="op">[</span><span class="st">"Sale_Price"</span><span class="op">]</span>, x <span class="op">=</span> <span class="st">""</span><span class="op">)</span></span></code></pre></div>
 <div class="cell-output-display">
 <div class="quarto-figure quarto-figure-center">
-<figure><p><img src="ggRandomForests-regression_files/figure-html/coplot-lstat-1.png"></p>
-<figcaption>Predicted medv vs. rooms, conditional on lower-status groups.</figcaption></figure>
+<figure><p><img src="ggRandomForests-regression_files/figure-html/vardep-1.png"></p>
+<figcaption>Variable dependence for the five variables carried forward: OOB predicted sale price against each predictor.</figcaption></figure>
 </div>
 </div>
 </div>
-<p>The <code>rm</code> effect is strongest in low-<code>lstat</code> tracts (the top row of panels) and nearly flat in high-<code>lstat</code> tracts (the bottom row), confirming a meaningful interaction.</p>
-</section></section><section class="section level2"><h2 id="partial-dependence-surface">Partial Dependence Surface<a class="anchor" aria-label="anchor" href="#partial-dependence-surface"></a>
-</h2>
-<p>To visualize the joint partial dependence of <code>medv</code> on <code>lstat</code> and <code>rm</code>, we compute partial dependence on a grid: 6 values of <code>rm</code>, each evaluated at 25 points along <code>lstat</code>.</p>
+<p>Predicted price rises steeply with living, basement and first floor area, and each smooth turns down at the far right, where it rests on a few houses, the very large ones among them. It changes little across houses built before about 1960 and rises for newer ones. A count with only a few values, such as garage capacity, shows as columns of points, and the smoother draws no line through them.</p>
+</section><section class="level2"><h3 id="partial-dependence">Partial dependence<a class="anchor" aria-label="anchor" href="#partial-dependence"></a>
+</h3>
+<p>Partial dependence <span class="citation" data-cites="Friedman:2000">(<a href="#ref-Friedman:2000" role="doc-biblioref">Friedman 2001</a>)</span> adjusts for the other covariates by averaging over them. For a predictor <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math>, the forest’s prediction <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover><mi>f</mi><mo accent="true">̂</mo></mover><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo>,</mo><msub><mi>x</mi><mrow><mi>i</mi><mo>,</mo><mi>o</mi></mrow></msub><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\hat{f}(x, x_{i,o})</annotation></semantics></math> is calculated for every observation <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>i</mi><annotation encoding="application/x-tex">i</annotation></semantics></math> with its own values <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>x</mi><mrow><mi>i</mi><mo>,</mo><mi>o</mi></mrow></msub><annotation encoding="application/x-tex">x_{i,o}</annotation></semantics></math> of the other covariates and <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math> fixed, and averaged:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover><mi>f</mi><mo accent="true">̃</mo></mover><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mfrac><mn>1</mn><mi>n</mi></mfrac><munderover><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mi>n</mi></munderover><mover><mi>f</mi><mo accent="true">̂</mo></mover><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo>,</mo><msub><mi>x</mi><mrow><mi>i</mi><mo>,</mo><mi>o</mi></mrow></msub><mo stretchy="false" form="postfix">)</mo><mi>.</mi></mrow><annotation encoding="application/x-tex">
+\tilde{f}(x) = \frac{1}{n} \sum_{i=1}^{n} \hat{f}(x, x_{i,o}).
+</annotation></semantics></math></p>
+<p><code><a href="../reference/gg_partial_rfsrc.html">gg_partial_rfsrc()</a></code> calls <code><a href="https://www.randomforestsrc.org//reference/partial.rfsrc.html" class="external-link">randomForestSRC::partial.rfsrc()</a></code> and returns the curves as a tidy object. By default it evaluates each curve at 25 points (<code>n_eval</code>) placed at evenly spaced quantiles of the variable, from the 5th to the 95th percentile (<code>trim = 0.05</code>). Without the trim each end point would sit on a single extreme observation, where the curve has no real support; <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> still draws a rug of all the data under each panel. A variable with fewer than 10 distinct values (<code>cat_limit</code>) is treated as categorical and drawn as boxes of the per-observation predictions at each level.</p>
+<p>With <code>band = TRUE</code>, <code><a href="../reference/gg_partial_rfsrc.html">gg_partial_rfsrc()</a></code> adds a pointwise 95 percent band. It grows the forest again on <code>B</code> subsamples drawn without replacement and takes the subsampling standard error that <code><a href="https://www.randomforestsrc.org//reference/subsample.rfsrc.html" class="external-link">subsample()</a></code> uses for VIMP <span class="citation" data-cites="Ishwaran:Lu:2019">(<a href="#ref-Ishwaran:Lu:2019" role="doc-biblioref">Ishwaran and Lu 2019</a>)</span>. In a small simulation in the companion paper the band ran somewhat narrow, covering the forest’s expected curve at about 90 percent of grid points, and it does not see the forest’s own bias, so we read it as a guide to sampling variability rather than a confidence band for the true effect.</p>
 <div class="cell" data-layout-align="center">
 <div class="sourceCode cell-code" id="cb23"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">rm_grid</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/quantile_pts.html">quantile_pts</a></span><span class="op">(</span><span class="va">rfsrc_Boston</span><span class="op">$</span><span class="va">xvar</span><span class="op">$</span><span class="va">rm</span>, groups <span class="op">=</span> <span class="fl">6</span><span class="op">)</span></span>
-<span></span>
-<span><span class="co"># newx only sets the evaluation grid: the lstat quantile points, and the</span></span>
-<span><span class="co"># distinct rm values to condition on through xvar2.name. The average itself</span></span>
-<span><span class="co"># always runs over the training data, so overwriting newx$rm alone would</span></span>
-<span><span class="co"># change nothing.</span></span>
-<span><span class="va">newx</span> <span class="op">&lt;-</span> <span class="va">rfsrc_Boston</span><span class="op">$</span><span class="va">xvar</span></span>
-<span><span class="va">newx</span><span class="op">$</span><span class="va">rm</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep_len</a></span><span class="op">(</span><span class="va">rm_grid</span>, <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">newx</span><span class="op">)</span><span class="op">)</span></span>
-<span></span>
-<span><span class="va">pd_surface</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/gg_partial_rfsrc.html">gg_partial_rfsrc</a></span><span class="op">(</span><span class="va">rfsrc_Boston</span>, xvar.names <span class="op">=</span> <span class="st">"lstat"</span>,</span>
-<span>                               xvar2.name <span class="op">=</span> <span class="st">"rm"</span>, newx <span class="op">=</span> <span class="va">newx</span><span class="op">)</span></span>
-<span><span class="va">surface_df</span> <span class="op">&lt;-</span> <span class="va">pd_surface</span><span class="op">$</span><span class="va">continuous</span></span>
-<span><span class="va">surface_df</span><span class="op">$</span><span class="va">rm</span> <span class="op">&lt;-</span> <span class="va">surface_df</span><span class="op">$</span><span class="va">grp</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">42</span><span class="op">)</span></span>
+<span><span class="va">pd</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/gg_partial_rfsrc.html">gg_partial_rfsrc</a></span><span class="op">(</span><span class="va">rfsrc_ames</span>, xvar.names <span class="op">=</span> <span class="va">xvar</span>, band <span class="op">=</span> <span class="cn">TRUE</span>, B <span class="op">=</span> <span class="fl">100</span><span class="op">)</span></span></code></pre></div>
 </div>
 <div class="cell" data-layout-align="center">
 <div class="sourceCode cell-code" id="cb24"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="va">surface_df</span>, <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">x</span>, y <span class="op">=</span> <span class="va">yhat</span>, color <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">rm</span>, <span class="fl">2</span><span class="op">)</span><span class="op">)</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_path.html" class="external-link">geom_line</a></span><span class="op">(</span>linewidth <span class="op">=</span> <span class="fl">1</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_viridis.html" class="external-link">scale_color_viridis_d</a></span><span class="op">(</span>name <span class="op">=</span> <span class="st">"Rooms per\nDwelling"</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">st_labs</span><span class="op">[</span><span class="st">"lstat"</span><span class="op">]</span>, y <span class="op">=</span> <span class="va">st_labs</span><span class="op">[</span><span class="st">"medv"</span><span class="op">]</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggtheme.html" class="external-link">theme_bw</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">pd</span>, labels <span class="op">=</span> <span class="va">st_labs</span><span class="op">)</span></span></code></pre></div>
 <div class="cell-output-display">
 <div class="quarto-figure quarto-figure-center">
-<figure><p><img src="ggRandomForests-regression_files/figure-html/pd-surface-1.png"></p>
-<figcaption>Partial dependence of median home value on lstat, one line for each of six rm values held fixed across all tracts.</figcaption></figure>
+<figure><p><img src="ggRandomForests-regression_files/figure-html/partial-plot-1.png"></p>
+<figcaption>Partial dependence of sale price on the five variables carried forward, with pointwise 95% bands from 100 subsample forests and a rug of the observed values.</figcaption></figure>
 </div>
 </div>
 </div>
-<p>Each line is one value of <code>rm</code>, held fixed for every tract while <code>lstat</code> sweeps its range. Two things stand out. The four lowest lines, <code>rm</code> from 3.6 to 6.4 rooms, nearly coincide; the room effect only appears above that, averaging about 2 thousand dollars more at 6.75 rooms and another 5.5 at 8.8, with the larger gaps at low <code>lstat</code>. That is the threshold the one-variable partial dependence curve for <code>rm</code> showed. And the lines are close to parallel. Value falls by about 12 thousand dollars as <code>lstat</code> climbs from 2 to 38 percent at every <code>rm</code> up to 6.4, and by about 13 at 6.75 and 8.8 rooms, with most of the drop coming before <code>lstat</code> reaches 15 percent.</p>
-<p>So the interaction the forest itself carries between <code>lstat</code> and <code>rm</code> is modest: holding everything else as observed, moving from the smallest to the largest homes adds 9.6 thousand dollars at the low end of the <code>lstat</code> axis, 2 percent, and 8.7 at the high end, 38 percent. The coplots above suggested something stronger, and the two views answer different questions. A coplot conditions on tracts that exist, and large homes in high-<code>lstat</code> tracts are rare, so each panel mixes the <code>rm</code> effect with everything else that differs between those tracts. Partial dependence scores every tract at every (<code>lstat</code>, <code>rm</code>) pair, which isolates the forest’s response to the two variables but also scores combinations the data never contain, such as nine-room homes in the poorest tracts.</p>
+<p>We trust a partial dependence curve where the rug is dense and read it with care where the rug thins out, because there the forest is averaging over few observations, or none. The ranges are narrower than in the variable dependence plot, because partial dependence averages the other variables out instead of letting them move with the one plotted. And trees cannot extrapolate: the terminal node covering the far end of a predictor averages every sale beyond the last split, so a curve flattens at both ends whether or not the response does. A plateau at the edge of a panel is as often an artefact of the method as a feature of the data.</p>
+</section><section class="level2"><h3 id="accumulated-local-effects">Accumulated local effects<a class="anchor" aria-label="anchor" href="#accumulated-local-effects"></a>
+</h3>
+<p>Partial dependence sets every house in turn to each grid value, so near the ends of the grid it asks the forest about houses no sale resembles: a small, old house given the living area of the largest new ones. Accumulated local effects (ALE) <span class="citation" data-cites="Apley2020ale">(<a href="#ref-Apley2020ale" role="doc-biblioref">Apley and Zhu 2020</a>)</span> avoid building those houses. ALE cuts the variable into quantile bins, moves each house only across its own bin, and accumulates those local differences into a centred curve. <code><a href="../reference/gg_ale_rfsrc.html">gg_ale_rfsrc()</a></code> computes it for regression and classification forests.</p>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb25"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">xvar_num</span> <span class="op">&lt;-</span> <span class="va">xvar</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">vapply</a></span><span class="op">(</span><span class="va">ames_df</span><span class="op">[</span><span class="va">xvar</span><span class="op">]</span>, <span class="va">is.numeric</span>, <span class="fu"><a href="https://rdrr.io/r/base/logical.html" class="external-link">logical</a></span><span class="op">(</span><span class="fl">1</span><span class="op">)</span><span class="op">)</span><span class="op">]</span></span>
+<span><span class="va">ale</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/gg_ale_rfsrc.html">gg_ale_rfsrc</a></span><span class="op">(</span><span class="va">rfsrc_ames</span>, xvar.names <span class="op">=</span> <span class="va">xvar_num</span>, n_eval <span class="op">=</span> <span class="fl">25</span><span class="op">)</span></span></code></pre></div>
+</div>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb26"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">ale</span>, labels <span class="op">=</span> <span class="va">st_labs</span><span class="op">)</span></span></code></pre></div>
+<div class="cell-output-display">
+<div class="quarto-figure quarto-figure-center">
+<figure><p><img src="ggRandomForests-regression_files/figure-html/ale-plot-1.png"></p>
+<figcaption>Accumulated local effects of the variables carried forward, in thousands of dollars, centred at zero.</figcaption></figure>
+</div>
+</div>
+</div>
+<p>ALE is drawn over the full range of each variable rather than the trimmed one. The long straight stretch at the right of each area panel is the last of its 25 quantile bins, which runs from about the 96th percentile to the largest house and holds 4 percent of the sales; it shows where the data end, not a linear effect. Over the range the two methods share, the shapes match the partial dependence curves. The two answer different questions: partial dependence averages over every house, including combinations that do not exist, while ALE accumulates local changes among houses that are actually near each value. Where the two part, we read ALE as the local effect and partial dependence as the average one.</p>
+</section></section><section class="section level2"><h2 id="interactions">Interactions<a class="anchor" aria-label="anchor" href="#interactions"></a>
+</h2>
+<section class="level2"><h3 id="conditioning-plots">Conditioning plots<a class="anchor" aria-label="anchor" href="#conditioning-plots"></a>
+</h3>
+<p>A conditioning plot <span class="citation" data-cites="cleveland:1993">(<a href="#ref-cleveland:1993" role="doc-biblioref">Cleveland 1993</a>)</span> repeats a dependence plot within groups of a third variable. Because <code><a href="../reference/gg_variable.html">gg_variable()</a></code> returns a data frame, grouping is a matter of adding a column and a facet. We bin the year built into six quantile groups with <code><a href="../reference/quantile_pts.html">quantile_pts()</a></code> and plot the dependence on living area within each.</p>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb27"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">yb_pts</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/quantile_pts.html">quantile_pts</a></span><span class="op">(</span><span class="va">rfsrc_ames</span><span class="op">$</span><span class="va">xvar</span><span class="op">$</span><span class="va">Year_Built</span>, groups <span class="op">=</span> <span class="fl">6</span>,</span>
+<span>                       intervals <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
+<span><span class="va">gg_v</span><span class="op">$</span><span class="va">yb_grp</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/cut.html" class="external-link">cut</a></span><span class="op">(</span><span class="va">rfsrc_ames</span><span class="op">$</span><span class="va">xvar</span><span class="op">$</span><span class="va">Year_Built</span>, breaks <span class="op">=</span> <span class="va">yb_pts</span>,</span>
+<span>                   include.lowest <span class="op">=</span> <span class="cn">TRUE</span>, dig.lab <span class="op">=</span> <span class="fl">4</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/levels.html" class="external-link">levels</a></span><span class="op">(</span><span class="va">gg_v</span><span class="op">$</span><span class="va">yb_grp</span><span class="op">)</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste</a></span><span class="op">(</span><span class="st">"Built in"</span>, <span class="fu"><a href="https://rdrr.io/r/base/levels.html" class="external-link">levels</a></span><span class="op">(</span><span class="va">gg_v</span><span class="op">$</span><span class="va">yb_grp</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">gg_v</span>, xvar <span class="op">=</span> <span class="st">"Gr_Liv_Area"</span>, alpha <span class="op">=</span> <span class="fl">0.5</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>y <span class="op">=</span> <span class="va">st_labs</span><span class="op">[</span><span class="st">"Sale_Price"</span><span class="op">]</span>, x <span class="op">=</span> <span class="va">st_labs</span><span class="op">[</span><span class="st">"Gr_Liv_Area"</span><span class="op">]</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/theme.html" class="external-link">theme</a></span><span class="op">(</span>legend.position <span class="op">=</span> <span class="st">"none"</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/facet_wrap.html" class="external-link">facet_wrap</a></span><span class="op">(</span><span class="op">~</span> <span class="va">yb_grp</span><span class="op">)</span></span></code></pre></div>
+<div class="cell-output-display">
+<div class="quarto-figure quarto-figure-center">
+<figure><p><img src="ggRandomForests-regression_files/figure-html/coplot-1.png"></p>
+<figcaption>Predicted sale price against above-ground living area, conditional on six groups of the year built.</figcaption></figure>
+</div>
+</div>
+</div>
+<p>Price rises with living area in every group, more steeply for the newer houses, which suggests an interaction between size and age.</p>
+</section><section class="level2"><h3 id="partial-dependence-conditional-on-a-second-variable">Partial dependence conditional on a second variable<a class="anchor" aria-label="anchor" href="#partial-dependence-conditional-on-a-second-variable"></a>
+</h3>
+<p>A conditioning plot conditions on houses that exist. Partial dependence conditional on a second variable instead holds that variable at a fixed value for every house, and repeats the curve for each of several values. We evaluate the partial dependence on living area at each of six values of the year built. The <code>newx</code> argument sets only the evaluation grid; the average still runs over the training data, so the year must also be named in <code>xvar2.name</code>.</p>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb28"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">yb_grid</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/quantile_pts.html">quantile_pts</a></span><span class="op">(</span><span class="va">rfsrc_ames</span><span class="op">$</span><span class="va">xvar</span><span class="op">$</span><span class="va">Year_Built</span>, groups <span class="op">=</span> <span class="fl">6</span><span class="op">)</span></span>
+<span><span class="va">newx</span> <span class="op">&lt;-</span> <span class="va">rfsrc_ames</span><span class="op">$</span><span class="va">xvar</span></span>
+<span><span class="va">newx</span><span class="op">$</span><span class="va">Year_Built</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep_len</a></span><span class="op">(</span><span class="va">yb_grid</span>, <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">newx</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="co"># A grid given through newx is used as given, so trim living area here</span></span>
+<span><span class="va">gla_lim</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/quantile.html" class="external-link">quantile</a></span><span class="op">(</span><span class="va">newx</span><span class="op">$</span><span class="va">Gr_Liv_Area</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.05</span>, <span class="fl">0.95</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">newx</span><span class="op">$</span><span class="va">Gr_Liv_Area</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">pmin</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">pmax</a></span><span class="op">(</span><span class="va">newx</span><span class="op">$</span><span class="va">Gr_Liv_Area</span>, <span class="va">gla_lim</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span><span class="op">)</span>, <span class="va">gla_lim</span><span class="op">[</span><span class="fl">2</span><span class="op">]</span><span class="op">)</span></span>
+<span><span class="va">pd_surface</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/gg_partial_rfsrc.html">gg_partial_rfsrc</a></span><span class="op">(</span><span class="va">rfsrc_ames</span>, xvar.names <span class="op">=</span> <span class="st">"Gr_Liv_Area"</span>,</span>
+<span>                               xvar2.name <span class="op">=</span> <span class="st">"Year_Built"</span>, newx <span class="op">=</span> <span class="va">newx</span><span class="op">)</span></span></code></pre></div>
+</div>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb29"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">surface_df</span> <span class="op">&lt;-</span> <span class="va">pd_surface</span><span class="op">$</span><span class="va">continuous</span></span>
+<span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="va">surface_df</span>, <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">x</span>, y <span class="op">=</span> <span class="va">yhat</span>, color <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">grp</span><span class="op">)</span><span class="op">)</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_path.html" class="external-link">geom_line</a></span><span class="op">(</span>linewidth <span class="op">=</span> <span class="fl">1</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_rug.html" class="external-link">geom_rug</a></span><span class="op">(</span>data <span class="op">=</span> <span class="va">rfsrc_ames</span><span class="op">$</span><span class="va">xvar</span>, <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">Gr_Liv_Area</span><span class="op">)</span>, inherit.aes <span class="op">=</span> <span class="cn">FALSE</span>,</span>
+<span>           sides <span class="op">=</span> <span class="st">"b"</span>, alpha <span class="op">=</span> <span class="fl">0.3</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_viridis.html" class="external-link">scale_color_viridis_d</a></span><span class="op">(</span>name <span class="op">=</span> <span class="st">"Year built"</span>, end <span class="op">=</span> <span class="fl">0.75</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">st_labs</span><span class="op">[</span><span class="st">"Gr_Liv_Area"</span><span class="op">]</span>, y <span class="op">=</span> <span class="va">st_labs</span><span class="op">[</span><span class="st">"Sale_Price"</span><span class="op">]</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/coord_cartesian.html" class="external-link">coord_cartesian</a></span><span class="op">(</span>xlim <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/range.html" class="external-link">range</a></span><span class="op">(</span><span class="va">surface_df</span><span class="op">$</span><span class="va">x</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+<div class="cell-output-display">
+<div class="quarto-figure quarto-figure-center">
+<figure><p><img src="ggRandomForests-regression_files/figure-html/surface-plot-1.png"></p>
+<figcaption>Partial dependence of sale price on above-ground living area, one line for each year built held fixed across all houses.</figcaption></figure>
+</div>
+</div>
+</div>
+<p>The lines rise together, with the newest houses above the oldest at every size. Across the living area grid the line for 2010 rises by 63 thousand dollars against 48 thousand for 1872. The forest carries an age effect that mostly adds to the size effect, with a smaller interaction in the same direction as the conditioning plot. The rest of the steeper slopes in the conditioning plot comes from what else differs between new and old houses of the same size, not from the forest’s response to the two variables together. For a direct measure of the departure from additivity, <code><a href="../reference/gg_ale_rfsrc.html">gg_ale_rfsrc()</a></code> with <code>xvar2.name</code> computes the second-order accumulated local effect, which is zero everywhere when the forest carries no interaction between the two variables.</p>
+</section></section><section class="section level2"><h2 id="is-the-sample-large-enough">Is the sample large enough?<a class="anchor" aria-label="anchor" href="#is-the-sample-large-enough"></a>
+</h2>
+<p>Everything above was read from one forest grown on one sample of 2930 sales. The OOB error estimates how well the forest predicts new sales. It does not say whether the importance ranking, and the dependence plots drawn from the top of it, would reproduce in a second sample of the same size. A forest can predict well while its ranking shifts from sample to sample, because several correlated predictors can carry the same signal.</p>
+<p><code><a href="../reference/learning_subsample.html">learning_subsample()</a></code> refits the forest with <code><a href="https://www.randomforestsrc.org//reference/subsample.rfsrc.html" class="external-link">randomForestSRC::subsample()</a></code> on subsamples at several fractions of the data, several times at each, plus a double bootstrap at the full sample size. <code><a href="../reference/gg_learning.html">gg_learning()</a></code> tidies two curves from those refits: the OOB error, and the agreement between refits on their top <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>k</mi><annotation encoding="application/x-tex">k</annotation></semantics></math> variables by VIMP. Agreement is measured two ways. The Jaccard index of two top-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>k</mi><annotation encoding="application/x-tex">k</annotation></semantics></math> sets is the number of variables they share divided by the number in either, 1 when two refits pick the same top <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>k</mi><annotation encoding="application/x-tex">k</annotation></semantics></math>; with <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>k</mi><mo>=</mo><mn>5</mn></mrow><annotation encoding="application/x-tex">k = 5</annotation></semantics></math> a single swapped variable drops it to 4/6, about 0.67. Kendall’s <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math> over their union asks about order rather than membership, from 1 for identical orderings through 0 for unrelated ones. We set <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>k</mi><mo>=</mo><mn>5</mn></mrow><annotation encoding="application/x-tex">k = 5</annotation></semantics></math>, the number of variables carried forward.</p>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb30"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">42</span><span class="op">)</span></span>
+<span><span class="va">subs</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/learning_subsample.html">learning_subsample</a></span><span class="op">(</span><span class="va">rfsrc_ames</span>, fractions <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.125</span>, <span class="fl">0.25</span>, <span class="fl">0.5</span><span class="op">)</span>,</span>
+<span>                           replicates <span class="op">=</span> <span class="fl">20</span><span class="op">)</span></span>
+<span><span class="va">lc</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/gg_learning.html">gg_learning</a></span><span class="op">(</span><span class="va">subs</span>, top_k <span class="op">=</span> <span class="fl">5</span><span class="op">)</span></span></code></pre></div>
+</div>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb31"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">lc</span><span class="op">)</span> <span class="op">+</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/get_theme.html" class="external-link">theme_get</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_manual.html" class="external-link">scale_colour_manual</a></span><span class="op">(</span>values <span class="op">=</span> <span class="va">hv_series</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">2</span><span class="op">]</span><span class="op">)</span></span></code></pre></div>
+<div class="cell-output-display">
+<div class="quarto-figure quarto-figure-center">
+<figure><p><img src="ggRandomForests-regression_files/figure-html/learning-plot-1.png"></p>
+<figcaption>Agreement of the top five VIMP variables between refits, against the number of observations in each refit. The square is the double bootstrap of the whole sample.</figcaption></figure>
+</div>
+</div>
+</div>
+<p>We read the curve by three rules. <em>Agreement</em>: at the full-sample point both the Jaccard index and Kendall’s <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math> reach 0.8, a chosen benchmark rather than a derived one. <em>Levelling off</em>: neither measure changes by more than 0.05 between the last two points; a curve still moving says that more data would still change the ranking. <em>Enough at each point</em>: no refit rests on fewer than 50 observations. When all three hold, the ranking is not an artefact of which observations happened to be drawn.</p>
+<p>Here the full-sample point has a Jaccard index of 0.89 and a Kendall <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math> of 0.66, against 1.00 and 0.74 at half the sample, a change of 0.11: by the rules, “not yet”.</p>
+<p>Three cautions apply. Subsamples at large fractions share most of their observations, so their agreement overstates what a fresh sample would show; <code><a href="../reference/gg_learning.html">gg_learning()</a></code> flags fractions above one half as optimistic, and the double bootstrap supplies the full-sample point instead. That point, drawn as a square, is not comparable with the others: bootstrap pairs overlap more than half-samples do, which pushes agreement up, and each holds only about 63 percent of the distinct observations, which pushes it down. Second, every refit is also a new seed, so the curve carries Monte Carlo variation as well as sampling variation, and with only 100 trees here that ceiling is lower than in the paper. And the curve stops at the sample in hand; it cannot say what a larger study would show. In regression the count on the horizontal axis is observations. In survival the count that matters is events, and the survival vignette takes the question up in detail.</p>
 </section><section class="section level2"><h2 id="conclusion">Conclusion<a class="anchor" aria-label="anchor" href="#conclusion"></a>
 </h2>
-<p>We have walked a full random forest regression analysis with <strong>randomForestSRC</strong> and <strong>ggRandomForests</strong>, and the pieces line up:</p>
-<ul>
-<li>
-<code><a href="../reference/gg_error.html">gg_error()</a></code> showed the OOB error settling within the first 20 of the 100 trees.</li>
-<li>VIMP (<code><a href="../reference/gg_vimp.html">gg_vimp()</a></code>) and minimal depth (<code><a href="https://www.randomforestsrc.org//reference/max.subtree.rfsrc.html" class="external-link">max.subtree()</a></code>) agreed on the same story: <code>lstat</code> and <code>rm</code> dominate, with a clear gap to everything else.</li>
-<li>
-<code><a href="../reference/gg_variable.html">gg_variable()</a></code> traced strongly non-linear predictor–response curves, the same shapes the raw-data EDA hinted at.</li>
-<li>Partial dependence from <code><a href="../reference/gg_partial_rfsrc.html">gg_partial_rfsrc()</a></code> gave the risk-adjusted version of those curves: steep then flat for <code>lstat</code>, threshold-like for <code>rm</code>.</li>
-<li>Conditioning plots suggested an <code>lstat</code>–<code>rm</code> interaction. The partial dependence surface shows the forest’s own version is modest: the two effects are close to additive, with the room-size effect only slightly larger in high-status tracts.</li>
-</ul>
-<p>Notice the pattern in all of this. Each <code>gg_*()</code> function returns a tidy object (often a data frame, sometimes a small list of data frames); the plotting is a separate step. Use the package’s <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> methods when the default figure is what you want, and reach for <code>ggplot2</code> directly when it is not.</p>
+<p>We have followed one regression forest from fit to interpretation. The OOB error stopped falling by about 50 trees. VIMP, minimal depth and SHAP values agreed that above-ground living area leads, and VIMP and SHAP agreed on the next two. Variable and partial dependence showed price rising with size across the range the data support. Conditioning plots suggested that size matters more for newer houses, while partial dependence conditional on the year built showed the forest’s own version of that interaction to be smaller. The learning curve says how far the ranking itself can be trusted: the refits agree on which five variables lead, with a Jaccard index of 0.89, but not yet on their order, with a Kendall <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math> of 0.66.</p>
+<p>Most of that reading came from one-line calls, and the rest came from not having to stop at them. Each <code>gg_*()</code> function returns a tidy data frame, and drawing it is a separate step. The conditioning plots were a column and a facet added to the <code><a href="../reference/gg_variable.html">gg_variable()</a></code> data, and the conditional partial dependence was a few lines of <strong>ggplot2</strong> over the <code><a href="../reference/gg_partial_rfsrc.html">gg_partial_rfsrc()</a></code> output. The <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> methods give a usable figure in one call, and because they return a <strong>ggplot2</strong> object rather than printing one, the default is a starting point a reader can add to.</p>
 </section><section class="section level2"><h2 class="unnumbered" id="references">References<a class="anchor" aria-label="anchor" href="#references"></a>
 </h2>
 <div id="refs" class="references csl-bib-body hanging-indent" role="list">
-<div id="ref-Belsley:1980" class="csl-entry" role="listitem">
-Belsley, David A., Edwin Kuh, and Roy E. Welsch. 1980. <em>Regression Diagnostics: Identifying Influential Data and Sources of Collinearity</em>. John Wiley &amp; Sons. <a href="https://doi.org/10.1002/0471725153" class="external-link">https://doi.org/10.1002/0471725153</a>.
+<div id="ref-Apley2020ale" class="csl-entry" role="listitem">
+Apley, Daniel W., and Jingyu Zhu. 2020. <span>“Visualizing the Effects of Predictor Variables in Black Box Supervised Learning Models.”</span> <em>Journal of the Royal Statistical Society Series B: Statistical Methodology</em> 82 (4): 1059–86. <a href="https://doi.org/10.1111/rssb.12377" class="external-link">https://doi.org/10.1111/rssb.12377</a>.
 </div>
 <div id="ref-Breiman:2001" class="csl-entry" role="listitem">
 Breiman, Leo. 2001. <span>“Random Forests.”</span> <em>Machine Learning</em> 45 (1): 5–32. <a href="https://doi.org/10.1023/A:1010933404324" class="external-link">https://doi.org/10.1023/A:1010933404324</a>.
+</div>
+<div id="ref-cleveland:1993" class="csl-entry" role="listitem">
+Cleveland, William S. 1993. <em>Visualizing Data</em>. Hobart Press.
+</div>
+<div id="ref-DeCock:2011" class="csl-entry" role="listitem">
+De Cock, Dean. 2011. <span>“Ames, <span>I</span>owa: Alternative to the <span>B</span>oston Housing Data as an End of Semester Regression Project.”</span> <em>Journal of Statistics Education</em> 19 (3). <a href="https://jse.amstat.org/v19n3/decock.pdf" class="external-link">https://jse.amstat.org/v19n3/decock.pdf</a>.
+</div>
+<div id="ref-Ehrlinger:2026reg" class="csl-entry" role="listitem">
+Ehrlinger, John. 2026. <span>“<span class="nocase">ggRandomForests</span>: Random Forests for Regression.”</span> <em>arXiv Preprint</em>. <a href="https://arxiv.org/abs/1501.07196" class="external-link">https://arxiv.org/abs/1501.07196</a>.
 </div>
 <div id="ref-Friedman:2000" class="csl-entry" role="listitem">
 Friedman, Jerome H. 2001. <span>“Greedy Function Approximation: A Gradient Boosting Machine.”</span> <em>The Annals of Statistics</em> 29 (5): 1189–232. <a href="https://doi.org/10.1214/aos/1013203451" class="external-link">https://doi.org/10.1214/aos/1013203451</a>.
@@ -527,11 +639,14 @@ Ishwaran, Hemant, and Udaya B. Kogalur. 2026. <em>Fast Unified Random Forests fo
 <div id="ref-Ishwaran:2010" class="csl-entry" role="listitem">
 Ishwaran, Hemant, Udaya B. Kogalur, Eiran Z. Gorodeski, Andy J. Minn, and Michael S. Lauer. 2010. <span>“High-Dimensional Variable Selection for Survival Data.”</span> <em>Journal of the American Statistical Association</em> 105 (489): 205–17. <a href="https://doi.org/10.1198/jasa.2009.tm08622" class="external-link">https://doi.org/10.1198/jasa.2009.tm08622</a>.
 </div>
-<div id="ref-Lu2024varpro" class="csl-entry" role="listitem">
-Lu, M., and H. Ishwaran. 2024. <span>“Model-Independent Variable Selection via the Rule-Based Variable Priority.”</span> <em>arXiv Preprint</em>. <a href="https://arxiv.org/abs/2409.09003" class="external-link">https://arxiv.org/abs/2409.09003</a>.
+<div id="ref-Ishwaran:Lu:2019" class="csl-entry" role="listitem">
+Ishwaran, Hemant, and Min Lu. 2019. <span>“Standard Errors and Confidence Intervals for Variable Importance in Random Forest Regression, Classification, and Survival.”</span> <em>Statistics in Medicine</em> 38 (4): 558–82. <a href="https://doi.org/10.1002/sim.7803" class="external-link">https://doi.org/10.1002/sim.7803</a>.
 </div>
-<div id="ref-mass:2002" class="csl-entry" role="listitem">
-Venables, William N., and Brian D. Ripley. 2002. <em>Modern Applied Statistics with <span>S</span></em>. 4th ed. Springer. <a href="https://doi.org/10.1007/978-0-387-21706-2" class="external-link">https://doi.org/10.1007/978-0-387-21706-2</a>.
+<div id="ref-R-modeldata" class="csl-entry" role="listitem">
+Kuhn, Max. 2026. <em>Modeldata: Data Sets Useful for Modeling Examples</em>. <a href="https://CRAN.R-project.org/package=modeldata" class="external-link">https://CRAN.R-project.org/package=modeldata</a>.
+</div>
+<div id="ref-Lundberg:2017" class="csl-entry" role="listitem">
+Lundberg, Scott M., and Su-In Lee. 2017. <span>“A Unified Approach to Interpreting Model Predictions.”</span> <em>Advances in Neural Information Processing Systems 30 (NeurIPS)</em>, 4765–74.
 </div>
 <div id="ref-Wickham:2009" class="csl-entry" role="listitem">
 Wickham, Hadley. 2016. <em><span class="nocase">ggplot2</span>: Elegant Graphics for Data Analysis</em>. 2nd ed. Springer. <a href="https://doi.org/10.1007/978-3-319-24277-4" class="external-link">https://doi.org/10.1007/978-3-319-24277-4</a>.

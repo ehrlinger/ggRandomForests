@@ -1,64 +1,39 @@
 # Random Forest Survival Analysis with ggRandomForests
 
-> **Work in progress**
->
-> This vignette is under active development. Code examples and narrative
-> may change before the next release.
-
 ## Introduction
 
-Random forests ([Breiman 2001](#ref-Breiman:2001)) are a non-parametric
-ensemble method that requires no distributional assumptions on the
-relation between covariates and the response. Random survival forests
-(RSF) ([Ishwaran et al. 2008](#ref-Ishwaran:2007a); [Ishwaran and
-Kogalur 2007](#ref-Ishwaran:2008)) extend the method to right-censored,
-time-to-event data by growing trees with a log-rank splitting rule and
-aggregating Kaplan–Meier estimates within terminal nodes.
+Random survival forests ([Ishwaran et al. 2008](#ref-Ishwaran:2007a);
+[Ishwaran and Kogalur 2007](#ref-Ishwaran:2008)) extend Breiman’s random
+forests ([Breiman 2001](#ref-Breiman:2001)) to right-censored
+time-to-event data, with no assumption of proportional hazards and no
+specification of how the covariates act. **randomForestSRC** ([Ishwaran
+and Kogalur 2026](#ref-Ishwaran:RFSRC:software:2026)) implements them,
+and **ggRandomForests** provides the graphics for reading them: each
+`gg_*()` extractor returns a tidy data object, and each
+[`plot()`](https://rdrr.io/r/graphics/plot.default.html) method draws it
+with **ggplot2** ([Wickham 2016](#ref-Wickham:2009)).
 
-The forest returns three ensemble quantities for each subject. First,
-the survival function $`\hat{S}(t)`$: the probability of surviving past
-time $`t`$, bounded between 0 and 1. Second, the cumulative hazard
-function (CHF): $`\hat{H}(t) = -\log \hat{S}(t)`$, an unbounded,
-monotone-increasing summary of accumulated risk. Third, mortality: the
-expected number of events a subject would accumulate if followed
-indefinitely under their covariate profile, computed by summing the CHF
-over the observed time grid. Mortality is not a probability; it is an
-unbounded relative-risk score. Read it as a single number for ranking
-patients from low to high risk, not as a survival chance.
-
-The **[randomForestSRC](https://www.randomforestsrc.org)** package
-([Ishwaran and Kogalur 2026](#ref-Ishwaran:RFSRC:software:2026))
-provides a unified implementation for survival, regression, and
-classification forests. **ggRandomForests** extracts tidy data objects
-from `rfsrc` fits and renders them with **ggplot2** ([Wickham
-2016](#ref-Wickham:2009)), so you can see how a survival forest is
-built, which predictors carry the risk, and how survival shifts across
-each one.
-
-This vignette demonstrates a complete random survival forest workflow on
-the primary biliary cirrhosis (PBC) data set ([Fleming and Harrington
-1991](#ref-fleming:1991)):
-
-1.  **Data preparation and exploration**: cleaning, EDA, Kaplan–Meier
-    curves
-2.  **Growing the forest**: fitting an RSF, checking convergence and OOB
-    error
-3.  **Variable selection**: VIMP and minimal depth via
-    [`max.subtree()`](https://www.randomforestsrc.org//reference/max.subtree.rfsrc.html)
-4.  **Dependence plots**: variable dependence and partial dependence via
-    [`gg_variable()`](https://ehrlinger.github.io/ggRandomForests/reference/gg_variable.md)
-    and
-    [`gg_partial_rfsrc()`](https://ehrlinger.github.io/ggRandomForests/reference/gg_partial_rfsrc.md)
-5.  **Variable interactions**: conditioning plots and partial dependence
-    surfaces
+This vignette follows one survival forest from fit to interpretation on
+2,231 patients with systolic heart failure ([Hsich et al.
+2011](#ref-Hsich:2011)). It covers Kaplan–Meier estimates, the forest’s
+out-of-bag (OOB) survival predictions, variable importance (VIMP) and
+minimal depth ([Ishwaran et al. 2010](#ref-Ishwaran:2010)), variable and
+partial dependence ([Friedman 2001](#ref-Friedman:2000)) with subsample
+bands, conditioning plots, partial dependence conditional on a second
+variable, and the Brier score ([Graf et al. 1999](#ref-graf:1999))
+against the Kaplan–Meier benchmark. Before any of the reading, it asks
+how many events a survival forest needs. It is the analysis of the
+companion paper ([Ehrlinger 2026](#ref-Ehrlinger:2026surv)), run on 100
+trees and a coarser grid so that it fits inside CRAN’s check budget; the
+figures differ from the paper’s in detail but not in conclusion.
 
 ``` r
 
 library(ggplot2)
 library(dplyr)
 library(tidyr)
-library(randomForestSRC)
 library(survival)
+library(randomForestSRC)
 
 if (requireNamespace("ggRandomForests", quietly = TRUE)) {
   library(ggRandomForests)
@@ -68,444 +43,572 @@ if (requireNamespace("ggRandomForests", quietly = TRUE)) {
   stop("Install ggRandomForests (or pkgload for dev builds) to render this vignette.")
 }
 
-theme_set(theme_bw())
+# A plain white manuscript theme: no panel grid or border, black axis lines
+# and axis text.
+theme_set(theme_bw() + theme(
+  panel.grid.major = element_blank(), panel.grid.minor = element_blank(),
+  panel.border = element_blank(), panel.background = element_blank(),
+  axis.line = element_line(colour = "black", linewidth = 0.8),
+  axis.text = element_text(colour = "black"),
+  strip.background = element_blank(), strip.text = element_text(size = 10),
+  legend.key = element_blank()))
 
-# Plotting constants
+# Colours. Red and blue are role colours: red for a death or a negative VIMP,
+# blue for a censored patient or a positive VIMP. Series such as time
+# horizons take Okabe-Ito colours without its blue and vermilion, and ordered
+# groups take viridis.
+hv_red    <- "#CC3311"
+hv_blue   <- "#0077BB"
+hv_series <- c("#009E73", "#CC79A7", "#9D952B", "#000000")
+vimp_fill <- scale_fill_manual(values = c("TRUE" = hv_blue, "FALSE" = hv_red),
+                               aesthetics = c("fill", "colour"),
+                               labels = c("TRUE" = "Yes", "FALSE" = "No"))
 event_marks  <- c(1, 4)
 event_labels <- c("Censored", "Death")
-event_colors <- c("steelblue", "firebrick")
+event_colors <- c(hv_blue, hv_red)
+f2 <- function(x) sprintf("%.2f", x)
 ```
 
-## Data: Primary Biliary Cirrhosis (PBC)
+## Data: systolic heart failure
 
-The PBC study consists of 424 patients referred to Mayo Clinic between
-1974 and 1984, of whom 312 were randomized into a trial of
-D-penicillamine (DPCA) versus placebo. The data is described in Fleming
-and Harrington ([1991](#ref-fleming:1991)) Chapter 0.2, with a
-proportional hazards model developed in Chapter 4.4. We use the copy
-bundled with **randomForestSRC**.
+Hsich et al. ([2011](#ref-Hsich:2011)) studied 2,231 adults with
+systolic heart failure who underwent cardiopulmonary exercise testing at
+the Cleveland Clinic, with all-cause death as the end point. They grew a
+random survival forest on 39 candidate predictors: demographics,
+medications, comorbidities, resting measurements, laboratory values and
+the results of the exercise test, chief among them peak oxygen
+consumption (peak VO₂). Their forest ranked peak VO₂, serum blood urea
+nitrogen (BUN) and treadmill exercise time as the three most important
+predictors, which gives us a published result to compare against. The
+copy of the data in **randomForestSRC** has no missing values, follow-up
+in years, and binary predictors stored as 0 and 1, which we leave as
+numbers.
 
 ``` r
 
-data("pbc", package = "randomForestSRC")
+data("peakVO2", package = "randomForestSRC")
+c(patients = nrow(peakVO2), deaths = sum(peakVO2$died),
+  predictors = ncol(peakVO2) - 2, missing = sum(is.na(peakVO2)))
 ```
 
-### Data cleaning
-
-We convert `days` to `years`, recode `treatment` as a factor, and coerce
-low-cardinality numeric columns (five or fewer unique values, including
-binary 0/1 indicators) to factors. We avoid converting binary columns to
-`logical` because
-[`randomForestSRC::partial.rfsrc()`](https://www.randomforestsrc.org//reference/partial.rfsrc.html)
-does not handle logical predictors correctly in survival forests.
+    #>   patients     deaths predictors    missing
+    #>       2231        726         39          0
 
 ``` r
 
-pbc <- pbc |>
-  mutate(
-    years     = days / 365.25,
-    age       = age / 365.25,
-    treatment = factor(
-      ifelse(treatment == 1, "DPCA",
-             ifelse(treatment == 2, "Placebo", NA)),
-      levels = c("DPCA", "Placebo")
-    )
-  ) |>
-  select(-days)
+st_labs <- c(
+  age = "Age (years)", male = "Male", black = "Black", bmi = "Body mass index",
+  smknow = "Current smoker", insulin = "Diabetes, insulin treated",
+  niddm = "Diabetes, not insulin treated", cad = "Coronary artery disease",
+  q.wave.mi = "Previous MI", surgery.cabg = "Previous CABG",
+  surgery.pci = "Previous PCI", surgery.aicd.implant = "Implanted defibrillator",
+  surgery.pacemaker = "Pacemaker", betablok = "Beta blocker",
+  acei = "ACE inhibitor", angioten.II = "Angiotensin receptor blocker",
+  diuretic.potassium.spar = "Potassium-sparing diuretic",
+  anti.arrhy = "Antiarrhythmic", anti.coag = "Anticoagulant",
+  aspirin = "Aspirin", digoxin = "Digoxin", nitrates = "Nitrates",
+  vasodilator = "Vasodilator", diuretic.loop = "Loop diuretic",
+  diuretic.thiazide = "Thiazide diuretic", lipidrx.statin = "Statin",
+  dilver = "Calcium channel blocker, non-DHP",
+  nifed = "Calcium channel blocker, DHP",
+  resting.hr = "Resting heart rate (bpm)",
+  resting.systolic.bp = "Resting systolic BP (mm Hg)",
+  lvef.metabl = "LV ejection fraction (%)",
+  peak.vo2 = "Peak VO2 (ml/kg/min)", peak.rer = "Peak respiratory exchange ratio",
+  interval = "Exercise time (s)", sodium = "Serum sodium (mmol/L)",
+  crcl = "Creatinine clearance (ml/min)", bun = "Serum BUN (mg/dl)",
+  hgb = "Hemoglobin (g/dl)", glucose = "Serum glucose (mg/dl)",
+  ttodead = "Follow-up time (years)", died = "Death")
+# Short lower-case names for the prose
+nm <- function(v) {
+  short <- c(peak.vo2 = "peak VO~2~", bun = "BUN", interval = "exercise time",
+             lvef.metabl = "LV ejection fraction")
+  ifelse(v %in% names(short), short[v],
+         tolower(sub(" \\(.*\\)$", "", st_labs[v])))
+}
+```
 
-# Low-cardinality numerics (including binary 0/1) to factor.
-# NOTE: do NOT convert to logical — partial.rfsrc() fails with logical
-# predictors in survival forests (randomForestSRC <= 3.5.1).
-# Exclude the response columns (status, years) from conversion.
-resp_cols <- c("status", "years")
-for (nm in setdiff(names(pbc), resp_cols)) {
-  v <- pbc[[nm]]
-  if (is.numeric(v) && !is.factor(v) && length(unique(v[!is.na(v)])) <= 5) {
-    pbc[[nm]] <- factor(v)
-  }
+### Kaplan–Meier estimates
+
+The Kaplan–Meier estimate is the survival curve with no covariates, the
+baseline against which the forest’s predictions are judged.
+[`gg_survival()`](https://ehrlinger.github.io/ggRandomForests/reference/gg_survival.md)
+calculates it, stratified if asked, with pointwise confidence bands. We
+stratify on quarters of peak VO₂ and add the number at risk below the
+curves.
+
+``` r
+
+# Number at risk below a KM plot: counts from survfit, drawn as text rows
+# under the curves, with no extra package.
+risk_times <- seq(0, 10, by = 2)
+add_risk_table <- function(p, time, status, group, title) {
+  s <- summary(survfit(Surv(time, status) ~ group), times = risk_times,
+               extend = TRUE)
+  grp <- sub("^group=", "", as.character(s$strata))
+  lev <- unique(grp)
+  rt <- data.frame(time = s$time, n = s$n.risk,
+                   group = factor(grp, levels = lev),
+                   y = -0.12 - 0.08 * (match(grp, lev) - 1))
+  ymin <- min(rt$y) - 0.05
+  p +
+    geom_text(data = rt, aes(x = time, y = y, label = n, color = group),
+              inherit.aes = FALSE, size = 3, show.legend = FALSE) +
+    annotate("text", x = 0, y = -0.04, label = "Number at risk",
+             hjust = 0, size = 3, fontface = "italic") +
+    scale_y_continuous(breaks = seq(0, 1, 0.25)) +
+    scale_x_continuous(breaks = risk_times) +
+    coord_cartesian(ylim = c(ymin, 1.01), xlim = c(0, 10), clip = "off") +
+    labs(color = title, fill = title)
 }
 ```
 
 ``` r
 
-# Human-readable labels for plot axes
-st_labs <- c(
-  status       = "Death Event",
-  treatment    = "Treatment",
-  age          = "Age (years)",
-  sex          = "Female",
-  ascites      = "Ascites",
-  hepatom      = "Hepatomegaly",
-  spiders      = "Spiders",
-  edema        = "Edema (0, 0.5, 1)",
-  bili         = "Serum Bilirubin (mg/dl)",
-  chol         = "Serum Cholesterol (mg/dl)",
-  albumin      = "Albumin (gm/dl)",
-  copper       = "Urine Copper (ug/day)",
-  alk          = "Alkaline Phosphatase (U/liter)",
-  sgot         = "SGOT (U/ml)",
-  trig         = "Triglycerides (mg/dl)",
-  platelet     = "Platelets (per cubic ml/1000)",
-  prothrombin  = "Prothrombin Time (sec)",
-  stage        = "Histologic Stage",
-  years        = "Follow-up Time (years)"
-)
+pvo2 <- peakVO2 |>
+  mutate(vo2_grp = cut(peak.vo2, quantile(peak.vo2, 0:4 / 4),
+                       include.lowest = TRUE, dig.lab = 3))
+# Prefix the quarter number so the groups sort in order in the legend
+levels(pvo2$vo2_grp) <- paste0("Q", 1:4, " ", levels(pvo2$vo2_grp))
+plot_km <- plot(gg_survival(interval = "ttodead", censor = "died",
+                            by = "vo2_grp", data = pvo2, conf.int = 0.95)) +
+  scale_colour_viridis_d(end = 0.55, aesthetics = c("colour", "fill")) +
+  labs(y = "Survival probability", x = "Time (years)")
+add_risk_table(plot_km, pvo2$ttodead, pvo2$died, pvo2$vo2_grp, "Peak VO2")
 ```
 
-### Exploratory data analysis
+![](ggRandomForests-survival_files/figure-html/km-1.png)
 
-Good practice before modeling: scan categorical variables as stacked
-histograms over follow-up time, and continuous variables as scatter
-plots colored by event status.
+Kaplan–Meier survival by quarter of peak VO2, with 95% confidence bands
+and the number at risk every two years below the curves.
 
-``` r
+Survival falls with each lower quarter of peak VO₂, and the curves
+separate from the first year. The forest will find this without being
+told.
 
-cls <- sapply(pbc, class)
-cnt_idx <- which(cls %in% c("numeric", "integer"))
-fct_idx <- setdiff(seq_along(pbc), cnt_idx)
-fct_idx <- union(fct_idx, which(names(pbc) == "years"))
-
-dta_cat <- suppressWarnings(
-  pbc[, fct_idx] |>
-    pivot_longer(-years, names_to = "variable", values_to = "value",
-                 values_transform = list(value = as.character))
-)
-
-ggplot(dta_cat, aes(x = years, fill = value)) +
-  geom_histogram(color = "black", binwidth = 1) +
-  labs(y = "", x = st_labs["years"]) +
-  scale_fill_brewer(palette = "RdBu", na.value = "white") +
-  facet_wrap(~variable, scales = "free_y", nrow = 2) +
-  theme(legend.position = "none")
-```
-
-![](ggRandomForests-survival_files/figure-html/eda-categorical-1.png)
-
-EDA for categorical variables. Bar color indicates factor level; white =
-missing.
-
-``` r
-
-cnt_idx <- union(cnt_idx, which(names(pbc) == "status"))
-dta_cont <- pbc[, cnt_idx] |>
-  pivot_longer(c(-years, -status),
-               names_to = "variable", values_to = "value")
-
-ggplot(dta_cont |> filter(!is.na(value)),
-       aes(x = years, y = value, color = factor(status), shape = factor(status))) +
-  geom_point(alpha = 0.4) +
-  geom_rug(data = dta_cont |> filter(is.na(value)), color = "gray50") +
-  labs(y = "", x = st_labs["years"], color = "Death", shape = "Death") +
-  scale_color_manual(values = event_colors) +
-  scale_shape_manual(values = event_marks) +
-  facet_wrap(~variable, scales = "free_y", ncol = 4) +
-  theme(legend.position = c(0.8, 0.2))
-```
-
-![](ggRandomForests-survival_files/figure-html/eda-continuous-1.png)
-
-EDA for continuous variables. Points colored by death event; rug marks
-indicate missing values.
-
-Look for patterns of missingness (white bars, rug marks) and extreme
-values that fall outside the biological range.
-
-### Kaplan–Meier survival by treatment
-
-The Kaplan–Meier estimate is the marginal survival curve with no
-covariate adjustment. It is the no-covariate baseline: once we fit a
-forest, comparing the KM curves to the forest’s OOB predictions lets us
-judge how much predictive signal the covariates add beyond the raw event
-rate.
-
-We restrict to the 312 trial patients and construct KM curves with
-`gg_survival`.
-
-``` r
-
-pbc_trial <- pbc |> filter(!is.na(treatment))
-pbc_test  <- pbc |> filter(is.na(treatment))
-
-gg_km <- gg_survival(interval = "years", censor = "status",
-                     by = "treatment", data = pbc_trial,
-                     conf.int = 0.95)
-
-plot(gg_km) +
-  labs(y = "Survival Probability", x = "Time (years)",
-       color = "Treatment", fill = "Treatment") +
-  theme(legend.position = c(0.2, 0.2)) +
-  coord_cartesian(ylim = c(0, 1.01))
-```
-
-![](ggRandomForests-survival_files/figure-html/km-survival-1.png)
-
-KM survival estimates by treatment group with 95% confidence bands.
-
-The curves largely overlap, consistent with the original finding that
-DPCA offered no clear survival benefit over placebo ([Fleming and
-Harrington 1991](#ref-fleming:1991)).
-
-``` r
-
-plot(gg_km, type = "cum_haz") +
-  labs(y = "Cumulative Hazard", x = "Time (years)",
-       color = "Treatment", fill = "Treatment") +
-  theme(legend.position = c(0.2, 0.8)) +
-  coord_cartesian(ylim = c(-0.02, 1.22))
-```
-
-![](ggRandomForests-survival_files/figure-html/km-cumhaz-1.png)
-
-KM cumulative hazard estimates by treatment group.
-
-We can also stratify on continuous variables. Here we reproduce the
-bilirubin groupings from Fleming and Harrington
-([1991](#ref-fleming:1991)) Figure 4.4.2:
-
-``` r
-
-pbc_bili <- pbc_trial |>
-  mutate(bili_grp = cut(bili, breaks = c(0, 0.8, 1.3, 3.4, 29)))
-
-plot(gg_survival(interval = "years", censor = "status",
-                 by = "bili_grp", data = pbc_bili),
-     error = "none") +
-  labs(y = "Survival Probability", x = "Time (years)", color = "Bilirubin")
-```
-
-![](ggRandomForests-survival_files/figure-html/km-bili-1.png)
-
-KM survival stratified by bilirubin groups.
-
-Higher bilirubin strongly predicts worse survival, an effect the random
-forest will rediscover without any prior specification.
-
-## Growing a Random Survival Forest
-
-Several predictors in the PBC trial data contain missing values
-(cholesterol, copper, triglycerides, and others). We handle these with a
-two-step approach: first impute using
-[`impute.rfsrc()`](https://www.randomforestsrc.org//reference/impute.rfsrc.html),
-which uses the random forest proximity structure to fill in missing
-values, then fit the survival forest on the complete imputed data. This
-keeps the fitted forest object free of imputation state, which is
-required for
-[`partial.rfsrc()`](https://www.randomforestsrc.org//reference/partial.rfsrc.html)
-to work correctly.
+## Growing the forest
 
 ``` r
 
 set.seed(42)
-# Step 1: impute missing values via random forest proximity
-pbc_imputed <- impute.rfsrc(Surv(years, status) ~ .,
-                             data    = pbc_trial,
-                             ntree   = 50,
-                             nimpute = 2)
-
-# Step 2: grow the survival forest on the complete imputed data
-rfsrc_pbc <- rfsrc(Surv(years, status) ~ .,
-                   data      = pbc_imputed,
-                   ntree     = 100,
-                   nsplit    = 10,
-                   tree.err  = TRUE,
-                   importance = "anti")
+rfsrc_hf <- rfsrc(Surv(ttodead, died) ~ ., data = peakVO2,
+                  ntree = 100, nsplit = 10, tree.err = TRUE,
+                  importance = "anti")
+rfsrc_hf
 ```
 
-The forest grew 100 trees, splitting on 5 randomly selected candidate
-variables at each node, and stopping at a minimum terminal node size of
-15.
+    #>                          Sample size: 2231
+    #>                     Number of deaths: 726
+    #>                      Number of trees: 100
+    #>            Forest terminal node size: 15
+    #>        Average no. of terminal nodes: 108.49
+    #> No. of variables tried at each split: 7
+    #>               Total no. of variables: 39
+    #>        Resampling used to grow trees: swor
+    #>     Resample size used to grow trees: 1410
+    #>                             Analysis: RSF
+    #>                               Family: surv
+    #>                       Splitting rule: logrank *random*
+    #>        Number of random split points: 10
+    #>                           (OOB) CRPS: 1.52409451
+    #>              (OOB) standardized CRPS: 0.15454623
+    #>    (OOB) Requested performance error: 0.31158231
 
-### OOB error convergence
+The forest has 100 trees (the companion paper grows 1,000), tries 7
+candidate variables at each split and stops at a terminal node size of
+15. Each tree is grown on 63.2 percent of the patients, drawn without
+replacement, and the out-of-bag patients left over give an honest test
+set for that tree. For a survival forest the OOB error is one minus the
+concordance index: the proportion of usable patient pairs in which the
+patient predicted to be at higher risk is the one who died first. Since
+**randomForestSRC** 3.5.0 it is computed with the inverse probability of
+censoring weights of Uno et al. ([2011](#ref-Uno:2011)). An error of 0.5
+is no better than a coin toss, and 0 is a perfect ordering.
 
 ``` r
 
-plot(gg_error(rfsrc_pbc))
+plot(gg_error(rfsrc_hf), min_trees = 25)
 ```
 
-![](ggRandomForests-survival_files/figure-html/error-plot-1.png)
+![](ggRandomForests-survival_files/figure-html/error-1.png)
 
-OOB prediction error vs. number of trees.
+OOB error (1 - C-index) against the number of trees, from 25 trees on.
 
-The error stabilizes well before the 100 trees grown here, so the forest
-is large enough for reliable predictions.
-
-### OOB predicted survival
+The error at $`k`$ trees scores each patient on the trees, among the
+first $`k`$, that left them out of their sample, so the first few points
+rest on one or two trees per patient; `min_trees` starts the plot past
+them. The curve has not flattened by 100 trees: the error is still
+drifting down, from 0.319 at 50 trees to 0.312 at 100, a concordance of
+0.69. That drift is one reason the companion paper grows 1,000 trees,
+and it is small beside the differences the rest of the vignette reads.
+Hsich et al. ([2011](#ref-Hsich:2011)) report an OOB concordance of
+0.705 for their forest and 0.698 for a Cox model.
 
 ``` r
 
-gg_rsf <- plot(gg_rfsrc(rfsrc_pbc), alpha = 0.2) +
+gg_rsf <- gg_rfsrc(rfsrc_hf)
+pred_mean <- gg_rsf |>
+  group_by(event, variable) |>
+  summarise(mean = mean(value), se = sd(value) / sqrt(n()),
+            .groups = "drop")
+set.seed(42)
+show_ids <- sample(unique(gg_rsf$obs_id), 300)
+plot(gg_rsf[gg_rsf$obs_id %in% show_ids, ], alpha = 0.15) +
+  geom_ribbon(data = pred_mean, inherit.aes = FALSE, alpha = 0.3,
+              aes(x = variable, ymin = mean - 1.96 * se,
+                  ymax = mean + 1.96 * se, fill = event)) +
+  geom_line(data = pred_mean, inherit.aes = FALSE, linewidth = 1.2,
+            aes(x = variable, y = mean, color = event)) +
   scale_color_manual(values = event_colors) +
+  scale_fill_manual(values = event_colors) +
   theme(legend.position = "none") +
-  labs(y = "Survival Probability", x = "Time (years)") +
+  labs(y = "Survival probability", x = "Time (years)") +
   coord_cartesian(ylim = c(-0.01, 1.01))
-gg_rsf
 ```
 
-![](ggRandomForests-survival_files/figure-html/rfsrc-predicted-1.png)
+![](ggRandomForests-survival_files/figure-html/predicted-1.png)
 
-OOB predicted survival curves. Blue = censored, red = death events.
+OOB predicted survival for a random 300 patients, blue for censored
+patients and red for patients who died. The thick lines are the
+pointwise mean for each group over all patients, with a 95% band for the
+mean.
 
-Each curve is one patient’s OOB ensemble survival function
-$`\hat{S}(t)`$, extended to the last follow-up time. The forest never
-saw that patient when building its prediction, so these are genuine
-out-of-sample estimates. Red (death event) curves generally fall faster
-and reach lower survival probabilities, so the forest does separate risk
-groups. Comparing this spread to the marginal KM curves from the
-previous section shows how much the covariates tighten risk
-stratification.
+Each thin curve is one patient’s OOB survival function, predicted by
+trees that never saw the patient. Patients who died have curves that
+fall faster and further, and the two group means separate early and keep
+separating. The groups are defined by the observed outcome, and censored
+patients include some with short follow-up who may die later, so the gap
+shows how well the forest separates the two groups, not a comparison
+that could be made at baseline.
+
+## How many events does a survival forest need?
+
+In a survival forest, the events carry the information. Censored
+patients tell the forest who was still at risk at each time, but the
+log-rank statistic that chooses each split is driven by the deaths on
+either side of it, and the survival estimate in each terminal node
+changes only at a death. It is a long-standing working rule in survival
+analysis to treat the number of events as the effective sample size
+([Peduzzi et al. 1995](#ref-Peduzzi:1995)). Flexible methods need more
+of them than a Cox model: in a simulation study of dichotomous outcomes,
+Ploeg et al. ([2014](#ref-vanderPloeg:2014)) found that random forests
+needed more than ten times as many events per variable as logistic
+regression before their apparent performance stopped overstating their
+performance on new data.
+
+We use three checks before reading the forest: a count, the spread
+across seeds, and a learning curve.
+
+### Events per candidate feature
 
 ``` r
 
-plot(gg_rfsrc(rfsrc_pbc, by = "treatment")) +
-  theme(legend.position = c(0.2, 0.2)) +
-  labs(y = "Survival Probability", x = "Time (years)") +
-  coord_cartesian(ylim = c(-0.01, 1.01))
+n_events   <- sum(peakVO2$died)
+n_features <- length(rfsrc_hf$xvar.names)
+c(events = n_events, features = n_features,
+  per_feature = round(n_events / n_features, 1))
 ```
 
-![](ggRandomForests-survival_files/figure-html/rfsrc-by-treatment-1.png)
+    #>      events    features per_feature
+    #>       726.0        39.0        18.6
 
-Median predicted survival by treatment group with 95% confidence bands.
+In our practice we are very careful when growing a forest with fewer
+than 20 events per candidate feature, and below that we prefer
+parametric methods. We hold that number as a stated guess, not a result:
+we know of no study that establishes a floor for survival forests, and
+its purpose is to make the analyst look, not to decide for them. This
+cohort has 18.6 events per candidate feature, just under it. In our own
+studies that would send us back to the feature list, to drop features on
+clinical grounds before the forest sees the outcome. Here we keep all 39
+and ask the refit checks whether the results reproduce.
 
-### Test set predictions
+A single tree sees fewer events still. Each is grown on 63.2 percent of
+the patients, about 459 deaths, and those are divided again at every
+split: the trees here average 108 terminal nodes, about 4.2 deaths each,
+shared among 39 candidate features before the forest has decided which
+of them matter.
 
-The non-trial patients (`pbc_test`) have substantial missing data.
-[`predict.rfsrc()`](https://www.randomforestsrc.org//reference/predict.rfsrc.html)
-handles these transparently at prediction time via
-`na.action = "na.impute"`. This is distinct from training-time
-imputation and does not affect the fitted forest object.
+### Reproducible is not the same as stable
+
+A forest is random twice over: each tree sees a different sample of the
+patients, and each split tries a different subset of the variables. Two
+questions follow. Reproducibility asks whether someone else can get
+exactly these numbers:
+[`set.seed()`](https://rdrr.io/r/base/Random.html) immediately before
+[`rfsrc()`](https://www.randomforestsrc.org//reference/rfsrc.html) makes
+the forest reproducible, provided the **randomForestSRC** version
+(3.10.0 adopted a new seed protocol) and the thread count
+(`options(rf.cores = 1)` here) are held fixed too. Stability asks
+whether a different seed would lead to the same conclusion. A fixed seed
+answers the first question and hides the second. The check is cheap:
+refit with a handful of seeds and look at the spread of the VIMP
+ranking.
 
 ``` r
 
-rfsrc_pbc_test <- predict(rfsrc_pbc, newdata = pbc_test,
-                          na.action = "na.impute")
-
-plot(gg_rfsrc(rfsrc_pbc_test), alpha = 0.2) +
-  scale_color_manual(values = event_colors) +
-  theme(legend.position = "none") +
-  labs(y = "Survival Probability", x = "Time (years)") +
-  coord_cartesian(ylim = c(-0.01, 1.01))
+seed_vimp <- lapply(1:5, function(s) {
+  set.seed(s)
+  rfsrc(Surv(ttodead, died) ~ ., data = peakVO2, ntree = 100,
+        nsplit = 10, importance = "anti")$importance
+})
 ```
 
-![](ggRandomForests-survival_files/figure-html/predict-test-1.png)
+``` r
 
-Predicted survival for non-trial patients (test set).
+# Agreement between seeds, measured as gg_learning() measures agreement
+# between refits: the mean pairwise Jaccard index of the top-k sets and
+# Kendall's tau over their union.
+seed_agree <- function(vimps, k) {
+  top <- function(v) names(sort(v, decreasing = TRUE))[seq_len(k)]
+  pr <- combn(length(vimps), 2)
+  j <- apply(pr, 2, function(i) {
+    a <- top(vimps[[i[1]]])
+    b <- top(vimps[[i[2]]])
+    length(intersect(a, b)) / length(union(a, b))
+  })
+  t <- apply(pr, 2, function(i) {
+    u <- union(top(vimps[[i[1]]]), top(vimps[[i[2]]]))
+    cor(rank(-vimps[[i[1]]])[u], rank(-vimps[[i[2]]])[u], method = "kendall")
+  })
+  c(jaccard = mean(j), kendall = mean(t))
+}
+seed5 <- seed_agree(seed_vimp, 5)
+seed3 <- seed_agree(seed_vimp, 3)
+round(rbind(top5 = seed5, top3 = seed3), 2)
+```
 
-Because the training curves use OOB estimates, both plots represent
-out-of-sample predictions and are directly comparable.
+    #>      jaccard kendall
+    #> top5       1    0.84
+    #> top3       1    0.73
 
-## Variable Selection
+The Jaccard index of two sets is the number of variables they share
+divided by the number in either: 1 when two fits pick the same top
+$`k`$, and with $`k = 5`$ a single swapped variable drops it to 4/6,
+about 0.67. Kendall’s $`\tau`$ asks about order rather than membership,
+from 1 for identical orderings through 0 for unrelated ones. Across five
+seeds the top three reach a Jaccard index of 1.00 and a $`\tau`$ of
+0.73, and the top five 1.00 and 0.84. Seed-to-seed variation is Monte
+Carlo error, and more trees shrink it; with 1,000 trees, the companion
+paper’s five seeds agree exactly on the order of the top three. It also
+sets a ceiling on the learning curve below, because every refit there is
+a new seed as well as a new sample.
 
-Random forest uses all available predictors. To understand which matter
-most, we examine variable importance (VIMP) and minimal depth.
+### The learning curve
+
+The OOB error says whether the forest predicts. It does not say whether
+the importance ranking, and the dependence plots drawn from the top of
+it, would come out the same in a second cohort of the same size.
+[`learning_subsample()`](https://ehrlinger.github.io/ggRandomForests/reference/learning_subsample.md)
+refits the forest with
+[`randomForestSRC::subsample()`](https://www.randomforestsrc.org//reference/subsample.rfsrc.html)
+([Ishwaran and Lu 2019](#ref-Ishwaran:Lu:2019)) on stratified subsamples
+at several fractions of the cohort, several times at each, and adds a
+double bootstrap for the full cohort.
+[`gg_learning()`](https://ehrlinger.github.io/ggRandomForests/reference/gg_learning.md)
+tidies two curves from the refits against the number of events in each:
+the OOB error, and the agreement between refits on their top five
+variables by VIMP.
+
+``` r
+
+set.seed(42)
+subs <- learning_subsample(rfsrc_hf, fractions = c(0.125, 0.25, 0.5),
+                           replicates = 20)
+lc  <- gg_learning(subs, top_k = 5)
+lc3 <- gg_learning(subs, top_k = 3)
+```
+
+``` r
+
+plot(lc) + theme_get() +
+  geom_hline(yintercept = seed5, linetype = "dashed",
+             colour = hv_series[1:2]) +
+  scale_colour_manual(values = hv_series[1:2])
+```
+
+![](ggRandomForests-survival_files/figure-html/learning-plot-1.png)
+
+Agreement of the top five VIMP variables between refits, against the
+number of deaths in each refit. The square is the double bootstrap of
+the whole cohort. The dashed lines are the agreement between five seeds
+on the full cohort.
+
+``` r
+
+plot(lc, panel = "error") + theme_get()
+```
+
+![](ggRandomForests-survival_files/figure-html/learning-error-1.png)
+
+OOB error (1 - C-index) of the refits against the number of deaths in
+each refit.
+
+We read the curves against three rules.
+
+1.  *Agreement.* At the right-hand point, both the Jaccard index and
+    Kendall’s $`\tau`$ should reach a chosen level, 0.8 by default.
+2.  *Levelling off.* Agreement that still changes between the last two
+    points, by more than 0.05 on either measure and in either direction,
+    says more events would still change the ranking.
+3.  *Enough events at each point.* Refits on fewer than 50 events are
+    flagged, because their OOB error is noisy and their agreement rests
+    on too little.
+
+When all three hold, the ranking is reproducible at this cohort size and
+the dependence plots built on it can be read. When agreement is reached
+but one of the other conditions fails, the ranking is borderline. When
+agreement is not reached, the forest may still predict, as the error
+curve shows, but its ranking is not yet reproducible. In a simulation
+study of survival cohorts with known signal, reported in the companion
+paper, the rules rarely called an unstable ranking reproducible and
+often called a reproducible one borderline: as a screen they are
+conservative.
+
+For this cohort the full-cohort point has a Jaccard index of 0.80 and a
+Kendall $`\tau`$ of 0.65 on the top five, against 0.65 and 0.57 at 363
+events: a verdict of “not yet”. On the top three, the same refits give
+1.00 and 0.23, a verdict of “not yet”. The top three are usually the
+same set from refit to refit while their order moves with the patients
+drawn, so the reading we can defend is that they lead as a set, not that
+one of them leads the other two. The error curve falls from 0.36 at 90
+events and flattens: the forest’s accuracy settles well before its
+ranking does.
+
+Three cautions apply. Subsamples at large fractions share most of their
+patients, so their agreement overstates what a fresh cohort would show,
+and
+[`gg_learning()`](https://ehrlinger.github.io/ggRandomForests/reference/gg_learning.md)
+flags fractions above one half as optimistic. The double bootstrap
+square is not comparable with the other points: bootstrap pairs overlap
+more than half-cohorts do, which pushes agreement up, and each holds
+only about 459 distinct events, which pushes it down. Every refit is
+also a new seed, so Kendall’s $`\tau`$ cannot rise above the seed
+ceiling drawn on the plot. And the curve covers cohort sizes up to the
+one observed; it says nothing about a larger study.
+
+## Variable importance
 
 ### Variable importance (VIMP)
 
-VIMP measures the increase in prediction error when a variable’s link to
-the response is broken on purpose. The forest here stores anti-split
-VIMP, the method `randomForestSRC` uses for `importance = TRUE` and for
-[`vimp()`](https://www.randomforestsrc.org//reference/vimp.rfsrc.html).
-Where a tree splits on the variable, anti-split VIMP sends each
-out-of-bag case down the opposite branch from the one its value picks,
-and the rise in OOB error is the variable’s score. Permutation VIMP
-(`importance = "permute"`) shuffles the variable’s values among the OOB
-cases instead ([Breiman 2001](#ref-Breiman:2001)). Anti-split VIMP is
-faster, and the two usually rank variables alike; the `randomForestSRC`
-documentation notes that anti-split VIMP may be less accurate for highly
-imbalanced classification, where permutation is the better choice. The
-regression, classification and survival vignettes all use anti-split
-VIMP, so their rankings can be compared. For survival forests the
-prediction error is the concordance complement (1 − C), where C is Uno’s
-inverse-probability-of-censoring weighted concordance by default
-(`use.uno`), so breaking the link of an important variable hurts C and
-yields a large positive VIMP. A negative VIMP means the variable is
-adding noise: the forest would predict better without it. See the
-[randomForestSRC](https://www.randomforestsrc.org) documentation for
-details on the VIMP calculation for censored outcomes ([Ishwaran et al.
-2008](#ref-Ishwaran:2007a)).
+VIMP ([Breiman 2001](#ref-Breiman:2001); [Ishwaran et al.
+2008](#ref-Ishwaran:2007a)) is the increase in OOB error when the forest
+is denied one variable. We use anti-split VIMP, the default in
+**randomForestSRC** (`importance = "anti"`, which is also what
+`importance = TRUE` gives): each OOB patient runs down the tree as
+usual, except that at every split on the variable they go to the
+opposite daughter node from the one their value calls for. Breiman’s
+permutation VIMP (`importance = "permute"`) shuffles the variable’s
+values among the OOB patients instead. Anti-split VIMP is cheaper on a
+large forest; the **randomForestSRC** documentation warns that it may be
+less accurate for highly imbalanced classification. For survival the
+error is $`1 - C`$, so denying the forest a variable it relies on gives
+a large positive VIMP, and a VIMP near zero or below means the forest
+makes no detectable use of the variable.
+
+[`gg_vimp()`](https://ehrlinger.github.io/ggRandomForests/reference/gg_vimp.md)
+accepts the result of
+[`randomForestSRC::subsample()`](https://www.randomforestsrc.org//reference/subsample.rfsrc.html)
+and adds a 95 percent interval to each bar from the delete-$`d`$
+jackknife standard error of Ishwaran and Lu
+([2019](#ref-Ishwaran:Lu:2019)).
 
 ``` r
 
-plot(gg_vimp(rfsrc_pbc), labels = st_labs) +
-  theme(legend.position = c(0.8, 0.2)) +
-  labs(fill = "VIMP > 0")
+set.seed(42)
+gg_vimp_ci <- gg_vimp(subsample(rfsrc_hf, B = 100, verbose = FALSE))
 ```
 
-![](ggRandomForests-survival_files/figure-html/vimp-plot-1.png)
+``` r
 
-Variable importance ranking. Blue = positive VIMP, red = negative.
+plot(gg_vimp_ci, labels = st_labs) + vimp_fill +
+  theme(legend.position = "inside", legend.position.inside = c(0.8, 0.2))
+```
 
-Bilirubin dominates. The other variables in the Fleming and Harrington
-([1991](#ref-fleming:1991)) proportional hazards model (albumin, edema,
-age, and prothrombin time) all rank in the top eight, alongside ascites
-and copper, which that model did not keep.
+![](ggRandomForests-survival_files/figure-html/vimp-1.png)
+
+VIMP ranking with 95% delete-d jackknife intervals from 100 subsample
+forests. The most important variable is at the top; bars are coloured by
+the sign of VIMP.
+
+Three variables lead: exercise time, peak VO₂ and BUN, the three Hsich
+et al. ([2011](#ref-Hsich:2011)) found with their own forest. Below them
+come LV ejection fraction and age, and then the values fall to a long,
+flat tail. The order within that tail is the part of the ranking a
+second cohort, or a second seed, is least likely to repeat. The
+intervals are pointwise, with no adjustment for the number of variables,
+and 17 of the 39 lie wholly above zero.
+
+A coefficient from a Cox model carries two readings at once: its size
+says how strongly the hazard changes with the predictor, and its sign
+says which way. A forest assumes no shape, so it hands the two readings
+to two displays. VIMP gives the size of a variable’s contribution, and
+its sign says only whether the variable helped the forest predict. The
+dependence plots below give the direction and the shape.
 
 ### Minimal depth
 
-Minimal depth ([Ishwaran et al. 2010](#ref-Ishwaran:2010)) ranks
-variables by how close to the root node they first split, on average.
-Variables that partition large portions of the population early are
-considered most important.
+Minimal depth ([Ishwaran et al. 2010](#ref-Ishwaran:2010)) is the
+average depth at which a variable first splits in a tree. A variable
+that splits near the root separates a large part of the cohort, so
+smaller is more important, and the distribution of minimal depth under
+no association gives a threshold for selection.
 
 ``` r
 
-md_pbc <- max.subtree(rfsrc_pbc)
+md_hf <- max.subtree(rfsrc_hf)
+round(md_hf$threshold, 2)
 ```
 
-The
-[`max.subtree()`](https://www.randomforestsrc.org//reference/max.subtree.rfsrc.html)
-function computes minimal depth for each variable. The threshold is 5.8,
-selecting 8 variables: age, ascites, edema, bili, chol, albumin, copper,
-prothrombin.
-
-Both selection methods agree on the key continuous predictors: `bili`,
-`albumin`, `copper`, `prothrombin`, and `age`. Both also rank the
-categorical `edema` and `ascites` highly; we carry `edema` (selected by
-the Fleming and Harrington ([1991](#ref-fleming:1991)) model) forward
-for the remainder of the analysis.
+    #> [1] 5.67
 
 ``` r
 
-xvar     <- c("bili", "albumin", "copper", "prothrombin", "age")
-xvar_cat <- "edema"
-xvar_all <- c(xvar, xvar_cat)
+md_top <- names(sort(md_hf$order[md_hf$topvars, 1]))
+md_top
 ```
 
-## Variable Dependence
+    #>  [1] "bun"                 "peak.vo2"            "interval"
+    #>  [4] "lvef.metabl"         "sodium"              "age"
+    #>  [7] "crcl"                "resting.systolic.bp" "hgb"
+    #> [10] "resting.hr"          "peak.rer"            "bmi"
+    #> [13] "glucose"
 
-### Variable dependence plots
+Minimal depth selects 13 variables, led by BUN, peak VO₂ and exercise
+time. It favours continuous variables, which offer many split points,
+over binary ones, which offer one, so binary predictors that VIMP ranks
+highly can be missing from its list. That is worth remembering whenever
+the two measures part. Here they agree on the leading three, and every
+variable minimal depth selects is continuous.
 
-Variable dependence shows each patient’s predicted survival probability
-$`\hat{S}(t_0)`$ at a fixed time horizon $`t_0`$, plotted against a
-predictor of interest. Because $`\hat{S}(t_0)`$ is a probability, the
-y-axis is always bounded to \[0, 1\]. Points are colored by event
-status; a loess smooth traces the overall trend while the individual
-points show how much variance remains after the forest accounts for all
-other covariates.
+We carry forward the five continuous predictors with the largest VIMP.
 
 ``` r
 
-gg_v <- gg_variable(rfsrc_pbc, time = c(1, 3),
-                    time_labels = c("1 Year", "3 Years"))
-
-plot(gg_v, xvar = "bili", alpha = 0.4) +
-  labs(y = "Survival", x = st_labs["bili"]) +
-  theme(legend.position = "none") +
-  scale_color_manual(values = event_colors, labels = event_labels) +
-  scale_shape_manual(values = event_marks, labels = event_labels) +
-  coord_cartesian(ylim = c(-0.01, 1.01))
+cont <- vimp_top[vapply(peakVO2[vimp_top], function(v) length(unique(v)) > 10,
+                        logical(1))]
+xvar <- cont[1:5]
+xvar
 ```
 
-![](ggRandomForests-survival_files/figure-html/vardep-bili-1.png)
+    #> [1] "interval"    "peak.vo2"    "bun"         "lvef.metabl" "age"
 
-Variable dependence of survival at 1 and 3 years on bilirubin.
+## Response dependence
 
-Survival drops sharply with increasing bilirubin, and the 3-year curve
-drops further than the 1-year curve, suggesting a non-proportional
-hazards effect.
+### Variable dependence
+
+A variable dependence plot draws each patient’s predicted survival at a
+fixed time horizon, $`\hat{S}(t_0)`$, against a predictor. We use one
+and five years; median follow-up is about five years.
 
 ``` r
 
-plot(gg_v, xvar = xvar[-1], panel = TRUE, alpha = 0.4) +
+gg_v <- gg_variable(rfsrc_hf, time = c(1, 5),
+                    time_labels = c("1 year", "5 years"))
+# Shorter labels so five panels fit across the page
+short_labs <- c(st_labs, peak.vo2 = "Peak VO2", bun = "BUN (mg/dl)",
+                sodium = "Sodium (mmol/L)", lvef.metabl = "LVEF (%)")
+short_labs <- short_labs[!duplicated(names(short_labs), fromLast = TRUE)]
+plot(gg_v, xvar = xvar, panel = TRUE, alpha = 0.5, labels = short_labs) +
   labs(y = "Survival") +
   theme(legend.position = "none") +
   scale_color_manual(values = event_colors, labels = event_labels) +
@@ -513,441 +616,314 @@ plot(gg_v, xvar = xvar[-1], panel = TRUE, alpha = 0.4) +
   coord_cartesian(ylim = c(-0.05, 1.05))
 ```
 
-![](ggRandomForests-survival_files/figure-html/vardep-panel-1.png)
+![](ggRandomForests-survival_files/figure-html/vardep-1.png)
 
-Variable dependence at 1 and 3 years for continuous predictors.
+Variable dependence of survival at one and five years on the five
+continuous predictors with the largest VIMP. Blue points are censored
+patients, red points patients who died.
 
-The plots confirm survival increases with albumin and decreases with
-copper, prothrombin time, and age. The divergence between time curves
-for `copper` further supports a non-proportional hazards mechanism.
-
-``` r
-
-plot(gg_v, xvar = xvar_cat, alpha = 0.4) +
-  labs(y = "Survival") +
-  theme(legend.position = "none") +
-  scale_color_manual(values = event_colors, labels = event_labels) +
-  scale_shape_manual(values = event_marks, labels = event_labels) +
-  coord_cartesian(ylim = c(-0.01, 1.02))
-```
-
-![](ggRandomForests-survival_files/figure-html/vardep-categorical-1.png)
-
-Variable dependence on edema (categorical).
-
-Patients with edema = 1 (edema despite diuretics) have markedly lower
-predicted survival.
+Five-year survival rises steeply with peak VO₂ and levels off at the
+high end, rises with exercise time and falls with BUN, steeply at first.
+LV ejection fraction and age move it less. The one-year panels show the
+same directions, compressed near the top of the scale.
 
 ### Partial dependence
 
-Partial dependence integrates out the effects of other covariates,
-giving a risk-adjusted view of how each predictor influences the
-response ([Friedman 2001](#ref-Friedman:2000)). We use
+Partial dependence ([Friedman 2001](#ref-Friedman:2000)) averages the
+forest’s prediction over the other covariates with one predictor held
+fixed,
+
+``` math
+\tilde{f}(x) = \frac{1}{n} \sum_{i=1}^{n} \hat{f}(x, x_{i,o}),
+```
+
+here with $`\hat{f}`$ the predicted survival at a fixed time.
+[`partial.rfsrc()`](https://www.randomforestsrc.org//reference/partial.rfsrc.html)
+requires the time to lie on the forest’s grid of event times, so we take
+the grid points nearest one and five years.
 [`gg_partial_rfsrc()`](https://ehrlinger.github.io/ggRandomForests/reference/gg_partial_rfsrc.md)
-which calls
-[`randomForestSRC::partial.rfsrc()`](https://www.randomforestsrc.org//reference/partial.rfsrc.html)
-directly and returns a `gg_partial_rfsrc` object. For survival forests,
-the result includes a `time` column, and `plot(pd)` draws one curve per
-time horizon across the predictor’s values, faceted by variable name.
-Each curve stops at the 5th and 95th percentiles of its variable (the
-`trim` argument), and the rug under it marks the patients, so you can
-see where a curve rests on few of them.
+evaluates each curve at 25 quantiles of the variable from the 5th to the
+95th percentile (`n_eval` and `trim`), and
+[`plot()`](https://rdrr.io/r/graphics/plot.default.html) draws a rug of
+all the data under each panel. With `band = TRUE` it adds a pointwise 95
+percent band from `B` subsample forests, using the subsampling standard
+error that
+[`subsample()`](https://www.randomforestsrc.org//reference/subsample.rfsrc.html)
+uses for VIMP. In a small simulation in the companion paper the band ran
+somewhat narrow, and it does not see the forest’s own bias, so we read
+it as a guide to sampling variability rather than a confidence band for
+the true effect.
 
 ``` r
 
-# partial.rfsrc() requires times that match the model's time.interest grid;
-# gg_partial_rfsrc() snaps the requested values to the nearest observed times.
-ti   <- rfsrc_pbc$time.interest
+ti   <- rfsrc_hf$time.interest
 t1yr <- ti[which.min(abs(ti - 1))]
-t3yr <- ti[which.min(abs(ti - 3))]
-
-pd <- gg_partial_rfsrc(rfsrc_pbc, xvar.names = xvar,
-                       partial.time = c(t1yr, t3yr))
-
-# Quick S3 plot — survival forests produce time-series curves per predictor value
-plot(pd)
+t5yr <- ti[which.min(abs(ti - 5))]
+set.seed(42)
+pd <- gg_partial_rfsrc(rfsrc_hf, xvar.names = xvar,
+                       partial.time = c(t1yr, t5yr), band = TRUE, B = 100)
 ```
-
-![](ggRandomForests-survival_files/figure-html/partial-dep-1.png)
-
-Partial dependence of survival at approximately 1 and 3 years on
-continuous predictors.
-
-For a publication-ready layout with custom color scale, access
-`pd$continuous` directly:
 
 ``` r
 
-ggplot(pd$continuous, aes(x = x, y = yhat,
-                          color = factor(round(time, 2)),
-                          group = factor(time))) +
-  geom_line(linewidth = 1) +
-  facet_wrap(~name, scales = "free_x") +
-  labs(y = "Predicted Survival", x = "", color = "Year") +
-  scale_color_manual(values = setNames(c("steelblue", "firebrick"),
-                                       as.character(round(c(t1yr, t3yr), 2)))) +
-  theme_bw()
+plot(pd, labels = short_labs) +
+  theme(legend.position = "inside", legend.position.inside = c(0.95, 0.05),
+        legend.justification = c(1, 0)) +
+  scale_colour_manual(values = hv_series[1:2], labels = c("1 year", "5 years"),
+                      aesthetics = c("colour", "fill")) +
+  labs(colour = NULL)
 ```
 
-![](ggRandomForests-survival_files/figure-html/partial-dep-custom-1.png)
+![](ggRandomForests-survival_files/figure-html/partial-plot-1.png)
 
-Partial dependence (custom styling).
+Partial dependence of survival at about one and five years on the five
+continuous predictors with the largest VIMP, with pointwise 95% bands
+from 100 subsample forests and a rug of the observed values.
 
-The partial dependence curves at approximately 1 and 3 years confirm the
-variable dependence findings and support the log-transforms used in the
-Fleming and Harrington ([1991](#ref-fleming:1991)) model for `bili`,
-`albumin`, and `prothrombin`. The divergence between time curves for
-`bili` and `copper` supports non-proportional hazards.
+Once the other variables are averaged out the directions hold, over a
+narrower range. Peak VO₂ and exercise time rise and then level off in
+the upper part of their range. BUN changes little below its median of 23
+mg/dl and falls above it, so the steep early fall in the variable
+dependence plot probably reflects what else differs between patients
+with low and moderate BUN. LV ejection fraction and age move five-year
+survival by a few points at most. The one-year curves show the same
+shapes, smaller.
 
-### How far can these curves be trusted?
+### Reading the edges
 
 Partial dependence curves are smooth enough to read like a fitted model,
-so it helps to remember what the forest had to work with. The PBC trial
-has 312 patients and 125 deaths, and in a survival forest the events
-carry the information. Censored patients tell the forest who was still
-at risk, but every split and every terminal node estimate is built from
-the deaths. Three things follow when events are sparse.
+and the event count again sets how far they can be trusted. The lowest
+tenth of peak VO₂ holds 127 deaths and the highest tenth 29, so the high
+end of the peak VO₂ curve rests on far fewer events than the low end.
+Trees also cannot extrapolate. The terminal node covering the far end of
+a predictor averages everyone beyond the last split, so extreme values
+are pulled toward the middle and the curves flatten at both ends. A flat
+stretch at the edge of a partial dependence plot is as often an artefact
+of the method as a plateau in the risk. We read the shape where the rug
+is dense, check the edges against the variable dependence plots, where
+each point is a patient, and read the curves for direction and shape
+rather than taking the height of a rise or fall as the size of an
+effect.
 
-First, the tails are thin. Patients in the top tenth of bilirubin
-account for 29 deaths, and the bottom tenth for 4. The low end of the
-bilirubin curve rests on a handful of events, and a cohort with fewer
-deaths overall would be thin at both ends.
+## Interactions
 
-Second, trees cannot extrapolate. The terminal node that covers the far
-end of a predictor averages everyone beyond the last split point, so
-extreme values are pulled toward the middle of the range and the curves
-flatten at both ends. A flat stretch at the edge of a partial dependence
-plot is often an artefact of the method rather than a plateau in the
-risk, and a threshold or J-shaped effect at the extremes will be
-understated.
-
-Third, each tree is a step function. A tree’s prediction changes only at
-a split, and the terminal node size (`nodesize`, 15 here) controls how
-far a tree grows: a smaller value allows deeper trees whose leaves hold
-fewer patients, and so fewer events. Averaging over trees with different
-split points smooths the steps, so the averaged curve has no fixed step
-width. A narrow bump or dip can still be the work of a few patients,
-though, so before reading anything into one, refit the forest with a few
-different seeds, or on a few random subsamples of patients, and
-recompute the partial dependence on a common grid.
-`gg_partial_rfsrc(band = TRUE)` does the subsample version for you and
-draws the result as a pointwise band around each curve. A feature that
-comes and goes between refits is noise. With few events per node, a
-larger `nodesize` steadies the estimates, and
-[`randomForestSRC::tune.nodesize()`](https://www.randomforestsrc.org//reference/tune.rfsrc.html)
-searches for one on validation error (a holdout set by default at this
-sample size, out-of-bag error on larger data).
-
-In practice we read the shape where the data are dense, and we check the
-edges against the variable dependence plots above, where each point is a
-patient and gaps in the data are visible.
-[`plot()`](https://rdrr.io/r/graphics/plot.default.html) draws a rug of
-the predictor under each partial dependence curve for the same reason,
-and
-[`gg_partial_rfsrc()`](https://ehrlinger.github.io/ggRandomForests/reference/gg_partial_rfsrc.md)
-stops the grid at the 5th and 95th percentiles by default
-(`trim = 0.05`), so the curve’s end points do not each rest on a single
-patient. When the shape matters, a Cox model makes a useful cross-check,
-provided the comparison is like for like. Fit it with the same
-covariates as the forest and a spline on the predictor of interest. Then
-marginalise it the same way: set the predictor to each grid value for
-every patient, predict survival at the same horizon, and average over
-the same patients. If the two curves agree in the middle and part ways
-only in the tails, suspect the forest’s boundary behaviour first. A Cox
-fit on the single predictor answers a different, unadjusted question, so
-disagreement with it says nothing about the forest’s tails.
-
-The same caution applies to a forest grown on a single predictor. With
-one variable, every split is on that variable, so the random selection
-of candidate variables that decorrelates the trees has nothing to choose
-from, and the forest reduces to bagged survival trees. There is also
-nothing to integrate over, so partial dependence and the forest’s fitted
-curve are the same thing. The result is an unadjusted association, much
-like Kaplan–Meier curves split by that predictor. It can show the shape
-of the relationship, but it adjusts for nothing.
-
-### Conditional dependence
-
-To investigate interactions, we can condition variable dependence on
-group membership in another variable. Here we examine the dependence of
-survival on bilirubin, stratified by edema group.
+Conditioning on a third variable is a matter of adding a column to the
+[`gg_variable()`](https://ehrlinger.github.io/ggRandomForests/reference/gg_variable.md)
+data and a facet to the plot. We condition the dependence on peak VO₂ on
+serum BUN, the two leading physiological measures.
 
 ``` r
 
-gg_v1 <- gg_variable(rfsrc_pbc, time = 1)
-gg_v1$edema <- paste("edema =", gg_v1$edema)
-
-plot(gg_v1, xvar = "bili", alpha = 0.5) +
-  labs(y = "Survival at 1 Year", x = st_labs["bili"]) +
+gg_v5 <- gg_variable(rfsrc_hf, time = 5)
+bun_pts <- quantile_pts(gg_v5$bun, groups = 6, intervals = TRUE)
+gg_v5$bun_grp <- cut(gg_v5$bun, breaks = bun_pts, include.lowest = TRUE)
+levels(gg_v5$bun_grp) <- paste("BUN", levels(gg_v5$bun_grp))
+plot(gg_v5, xvar = "peak.vo2", alpha = 0.5) +
+  labs(y = "Survival at 5 years", x = st_labs["peak.vo2"]) +
   theme(legend.position = "none") +
   scale_color_manual(values = event_colors, labels = event_labels) +
   scale_shape_manual(values = event_marks, labels = event_labels) +
-  facet_grid(~edema) +
+  facet_wrap(~ bun_grp) +
   coord_cartesian(ylim = c(-0.01, 1.01))
 ```
 
-![](ggRandomForests-survival_files/figure-html/coplot-edema-1.png)
+![](ggRandomForests-survival_files/figure-html/coplot-1.png)
 
-Variable dependence on bilirubin, conditional on edema group.
+Variable dependence of five-year survival on peak VO2, conditional on
+six BUN groups.
 
-The decreasing trend with bilirubin holds across all edema groups, but
-survival is uniformly lower in the edema = 1 panel, confirming an
-additive effect.
-
-We can also condition on a continuous variable by binning into quantile
-groups:
+Survival rises with peak VO₂ in every BUN group, with a similar shape,
+and the curves sit lower as BUN rises. A conditioning plot conditions on
+patients who exist, so each panel mixes the two effects. Partial
+dependence conditional on BUN checks whether the forest itself carries
+an interaction: partial dependence on peak VO₂ at five years, at each of
+five BUN values held fixed for every patient. The `newx` argument only
+sets the evaluation grid, and the average always runs over the training
+data, so the chunk below both sets the BUN grid in `newx` and names BUN
+in `xvar2.name`.
 
 ``` r
 
-albumin_cts <- quantile_pts(gg_v1$albumin, groups = 6, intervals = TRUE)
-gg_v1$albumin_grp <- cut(gg_v1$albumin, breaks = albumin_cts)
-levels(gg_v1$albumin_grp) <- paste("albumin =",
-                                    levels(gg_v1$albumin_grp))
-
-plot(gg_v1, xvar = "bili", alpha = 0.5) +
-  labs(y = "Survival at 1 Year", x = st_labs["bili"]) +
-  theme(legend.position = "none") +
-  scale_color_manual(values = event_colors, labels = event_labels) +
-  scale_shape_manual(values = event_marks, labels = event_labels) +
-  facet_wrap(~albumin_grp) +
-  coord_cartesian(ylim = c(-0.01, 1.01))
+ti   <- rfsrc_hf$time.interest
+t5yr <- ti[which.min(abs(ti - 5))]
+bun_grid <- quantile_pts(peakVO2$bun, groups = 5)
+newx <- peakVO2[, rfsrc_hf$xvar.names]
+newx$bun <- rep_len(bun_grid, nrow(newx))
+# A grid given through newx is used as given, so trim peak VO2 here
+vo2_lim <- quantile(newx$peak.vo2, c(0.05, 0.95))
+newx$peak.vo2 <- pmin(pmax(newx$peak.vo2, vo2_lim[1]), vo2_lim[2])
+pd_surface <- gg_partial_rfsrc(rfsrc_hf, xvar.names = "peak.vo2",
+                               xvar2.name = "bun", newx = newx,
+                               partial.time = t5yr)
 ```
 
-![](ggRandomForests-survival_files/figure-html/coplot-albumin-1.png)
-
-Variable dependence on bilirubin, conditional on albumin groups.
-
-The effect of bilirubin attenuates at higher albumin levels, suggesting
-an interaction between these two liver function markers.
-
-## Partial Dependence Surfaces
-
-For a richer view of the interaction between bilirubin and albumin, we
-construct a partial dependence surface. We compute partial dependence on
-a grid of 5 albumin values, each evaluated at 25 bilirubin points.
-
 ``` r
 
-alb_grid <- quantile_pts(rfsrc_pbc$xvar$albumin, groups = 5)
-
-# newx only sets the evaluation grid: the bili quantile points, and the
-# distinct albumin values to condition on through xvar2.name. The average
-# itself always runs over the training data, so overwriting newx$albumin
-# alone would change nothing.
-newx <- rfsrc_pbc$xvar
-newx$albumin <- rep_len(alb_grid, nrow(newx))
-
-pd_surface <- gg_partial_rfsrc(rfsrc_pbc, xvar.names = "bili",
-                               xvar2.name = "albumin", newx = newx,
-                               partial.time = t1yr)
 surface_df <- pd_surface$continuous
-surface_df$albumin <- surface_df$grp
+surface_df$bun <- as.numeric(as.character(surface_df$grp))
+ggplot(surface_df, aes(x = x, y = yhat, color = factor(round(bun)))) +
+  geom_line(linewidth = 1) +
+  geom_rug(data = peakVO2, aes(x = peak.vo2), inherit.aes = FALSE,
+           sides = "b", alpha = 0.3) +
+  scale_color_viridis_d(name = "BUN", end = 0.75) +
+  labs(x = st_labs["peak.vo2"], y = "Survival at 5 years") +
+  coord_cartesian(xlim = range(surface_df$x))
 ```
 
-``` r
+![](ggRandomForests-survival_files/figure-html/surface-plot-1.png)
 
-if (!exists("surface_df")) {
-  message("surface_df not available --- skipping surface (see surface-data chunk error above).")
-} else {
-  ggplot(surface_df, aes(x = x, y = yhat, color = factor(round(albumin, 2)))) +
-    geom_line(linewidth = 1) +
-    scale_x_log10() +
-    scale_color_viridis_d(name = "Albumin\n(gm/dl)") +
-    labs(x = "Serum Bilirubin (mg/dl, log scale)", y = "Survival at 1 year") +
-    theme_bw()
-}
-```
+Partial dependence of five-year survival on peak VO2, one line for each
+BUN value held fixed across all patients.
 
-![](ggRandomForests-survival_files/figure-html/pd-surface-1.png)
+The lines are close to parallel, and the high-BUN lines sit lower. The
+forest carries the BUN effect as a shift, with little interaction with
+peak VO₂, which agrees with the conditioning plot. The grid runs from
+the lowest BUN in the cohort, 4.3 mg/dl, to the highest, 129 mg/dl, and
+each end is held by very few patients. A forest cannot extrapolate, so
+the line for the highest BUN is the forest’s answer for every BUN beyond
+its last split, and the line for the lowest, which sits just below the
+next two, is the same edge effect at the low end. The lines in the
+middle of the grid are the ones to read.
 
-Partial dependence of 1-year survival on bilirubin, one line for each of
-five albumin values held fixed across all patients.
+## Prediction accuracy: the Brier score
 
-The lines show that survival is highest when bilirubin is low and
-albumin is in the upper middle of its range (3.3 to 3.8 gm/dl; the lines
-for 3.55 and 3.80 coincide), and drops as bilirubin increases or albumin
-decreases; the line for the highest albumin sits somewhat lower and has
-a small bump near bilirubin 2 to 3. The bilirubin effect is close to
-constant across the middle three albumin values; it is steepest at the
-lowest albumin and flattest at the highest, and both of those values sit
-at the edges of the data, where forest estimates are least stable. The
-surface therefore gives only weak support to the interaction suggested
-by the conditional plots.
-
-### Brier Score and CRPS
-
-VIMP and minimal depth tell us which predictors matter, but they say
-nothing about how well the forest’s survival predictions are calibrated.
-The Brier score answers that question. At each point on the event-time
-grid it measures the mean squared difference between the predicted
-survival probability $`\hat{S}(t)`$ and the binary outcome (survived
-past $`t`$ or not). Because right-censored subjects have unknown true
-outcomes, the calculation uses inverse-probability-of-censoring
-weighting (IPCW): each subject’s squared error is upweighted by the
-inverse probability of being uncensored at that time, so the estimate
-remains unbiased even under heavy censoring ([Graf et al.
-1999](#ref-graf:1999)).
-
-Two reference values help interpret the curve. A Brier score of 0 is
-perfect prediction. A score around 0.25 is the uninformative reference:
-a model that assigns every subject a survival probability of 0.5,
-regardless of their covariates or the time horizon, scores near 0.25 by
-construction. That is a reference, not a ceiling; a forest can score
-above it. A forest below 0.25 at a given time beats that constant guess
-there. One above it is doing worse than the guess at that time, which
-tells you the forest is miscalibrated there but not why.
-
+Importance and dependence describe the forest. The Brier score asks how
+accurate its predictions are. At each event time it is the mean squared
+difference between the predicted survival probability and the observed
+status, with inverse probability of censoring weights so that censored
+patients do not bias the estimate ([Graf et al. 1999](#ref-graf:1999)).
+Zero is perfect. A score means little alone, so we compare it with the
+Kaplan–Meier estimate, which predicts the same survival curve for
+everyone.
 [`gg_brier()`](https://ehrlinger.github.io/ggRandomForests/reference/gg_brier.md)
 wraps
-[`randomForestSRC::get.brier.survival()`](https://www.randomforestsrc.org//reference/plot.survival.rfsrc.html)
-and returns a tidy data frame ready to plot.
+[`randomForestSRC::get.brier.survival()`](https://www.randomforestsrc.org//reference/plot.survival.rfsrc.html),
+which scores the forest’s OOB predictions. The Kaplan–Meier benchmark is
+fitted to the whole cohort and scored with the same censoring weights,
+which if anything favours the benchmark.
 
 ``` r
 
-gg_bs <- gg_brier(rfsrc_pbc)
-plot(gg_bs)
+gg_bs <- gg_brier(rfsrc_hf)
 ```
-
-![](ggRandomForests-survival_files/figure-html/brier-overall-1.png)
-
-Time-resolved Brier score for the PBC survival forest.
-
-Read the curve left to right. Early on it sits near zero; almost
-everyone is still alive, so predicting survival is easy. It then climbs
-for the rest of follow-up and is highest at the last event time, about
-11.5 years, at just under 0.2, so it never reaches the 0.25 reference.
-Deaths accumulate, so the outcome grows less certain, and the censoring
-weights grow as the at-risk pool thins, so the late estimates rest on
-fewer subjects.
-
-Setting `envelope = TRUE` adds a 15–85% ribbon around that line, showing
-how spread out the individual subjects’ Brier contributions are at each
-time. A narrow ribbon means the forest is assigning similar risks across
-subjects; a wide one means the predicted risks are pulling apart.
 
 ``` r
 
-plot(gg_bs, envelope = TRUE)
+# Brier score of the Kaplan-Meier prediction, with the same KM censoring
+# weights get.brier.survival() uses (cens.model = "km"): a death by t scores
+# S(t)^2 / G(T-), a patient still at risk scores (1 - S(t))^2 / G(t), and a
+# patient censored before t scores 0 but stays in the denominator.
+km_brier <- function(time, status, grid) {
+  s_km <- summary(survfit(Surv(time, status) ~ 1), times = grid,
+                  extend = TRUE)$surv
+  cens <- survfit(Surv(time, 1 - status) ~ 1)
+  g_cens <- stepfun(cens$time, c(1, cens$surv))
+  g_minus <- g_cens(time - 1e-8)
+  vapply(seq_along(grid), function(j) {
+    t <- grid[j]
+    case <- time <= t & status == 1
+    ctrl <- time > t
+    mean(ifelse(case, s_km[j]^2 / g_minus,
+                ifelse(ctrl, (1 - s_km[j])^2 / g_cens(t), 0)))
+  }, numeric(1))
+}
+crps_std <- function(t, b) {
+  ok <- is.finite(b)
+  t <- t[ok]
+  b <- b[ok]
+  sum(diff(t) * (head(b, -1) + tail(b, -1)) / 2) / max(t)
+}
+km_bs <- data.frame(time = gg_bs$time,
+                    brier = km_brier(peakVO2$ttodead, peakVO2$died, gg_bs$time))
+crps <- c(forest = attr(gg_bs, "crps_std"),
+          kaplan_meier = crps_std(km_bs$time, km_bs$brier))
+round(c(crps, ipa = unname(1 - crps["forest"] / crps["kaplan_meier"])), 3)
 ```
 
-![](ggRandomForests-survival_files/figure-html/brier-envelope-1.png)
-
-Brier score with 15–85% per-subject envelope.
-
-The running CRPS (continuous ranked probability score) integrates the
-Brier score over time and divides by the time elapsed since the first
-event, so each point on the curve is the average of the Brier curve up
-to that time. It collapses the whole trajectory into one running number,
-which is handy when you want a single calibration figure rather than a
-curve to read. Because it is an average of Brier scores it reads on the
-same scale: near 0 is good, and 0.25 is the constant-predictor reference
-from above. The value at the right edge of the plot is the average over
-the whole follow-up.
+    #>       forest kaplan_meier          ipa
+    #>        0.155        0.178        0.130
 
 ``` r
 
-plot(gg_bs, type = "crps")
+plot(gg_bs, envelope = TRUE) +
+  geom_line(data = km_bs, aes(x = time, y = brier), inherit.aes = FALSE,
+            linetype = "dashed")
 ```
 
-![](ggRandomForests-survival_files/figure-html/brier-crps-1.png)
+![](ggRandomForests-survival_files/figure-html/brier-plot-1.png)
 
-Running CRPS for the PBC survival forest.
+Time-resolved Brier score of the forest’s OOB predictions with the
+15–85% envelope of the per-patient contributions, and the Kaplan–Meier
+benchmark (dashed).
 
+The forest’s Brier score tracks the benchmark early and falls below it
+with follow-up, as deaths accumulate. The envelope is wide because a
+patient who dies early with a high predicted survival contributes a
+large squared error. The continuous ranked probability score (CRPS)
+([Gneiting and Raftery 2007](#ref-Gneiting:Raftery:2007)) averages the
+Brier curve over time; for censored survival data this is the integrated
+Brier score of Graf et al. ([1999](#ref-graf:1999)), estimated with the
+censoring weights of Gerds and Schumacher
+([2006](#ref-Gerds:Schumacher:2006)), and
 [`gg_brier()`](https://ehrlinger.github.io/ggRandomForests/reference/gg_brier.md)
-also keeps the integrated CRPS that
-[`randomForestSRC::get.brier.survival()`](https://www.randomforestsrc.org//reference/plot.survival.rfsrc.html)
-returns, as the `crps_integrated` attribute. Be careful with it. That
-number is the raw area under the Brier curve, *not* divided by elapsed
-time, so it carries the units of the time axis (years here) and grows
-with the length of follow-up. It is not on the 0 to 0.25 scale, and you
-cannot compare it across studies with different follow-up. For a single
-number to report, use the `crps_std` attribute instead. It is upstream’s
-`crps.std`, the raw integral divided by the largest event time,
-`max(gg_bs$time)`, and it is the value
-[`print()`](https://rdrr.io/r/base/print.html) and
-[`summary()`](https://rdrr.io/r/base/summary.html) report:
-
-``` r
-
-attr(gg_bs, "crps_integrated")  # area under the Brier curve, in years
-```
-
-    #> [1] 1.429645
-
-``` r
-
-attr(gg_bs, "crps_std")         # divided by max(gg_bs$time)
-```
-
-    #> [1] 0.124595
-
-``` r
-
-tail(gg_bs$crps, 1)             # right edge of the running CRPS plot
-```
-
-    #> [1] 0.125826
-
-The last two differ slightly. `crps_std` divides by the largest event
-time, while the running curve divides by the time elapsed since the
-first one.
+reports it standardised by the largest event time so that it stays on
+the Brier scale. The forest’s standardised CRPS is 0.155 against 0.178
+for Kaplan–Meier. One minus their ratio, 0.130, is the share of the
+benchmark’s error the covariates remove.
 
 ## Conclusion
 
-We have walked a full random survival forest analysis with
-**randomForestSRC** and **ggRandomForests**, and the results hang
-together:
+We have followed one random survival forest from fit to interpretation.
+Kaplan–Meier curves showed survival falling with each lower quarter of
+peak VO₂. VIMP agreed with Hsich et al. ([2011](#ref-Hsich:2011)) on the
+three leaders, peak VO₂, BUN and exercise time. Variable and partial
+dependence showed survival rising with peak VO₂ and exercise time and
+falling with BUN. Partial dependence conditional on BUN showed its
+effect to be a shift, with little interaction, and the forest’s OOB
+predictions beat the Kaplan–Meier benchmark.
 
-- [`gg_survival()`](https://ehrlinger.github.io/ggRandomForests/reference/gg_survival.md)
-  drew Kaplan–Meier curves that showed no treatment effect in the PBC
-  trial, the same conclusion reached in Fleming and Harrington
-  ([1991](#ref-fleming:1991)).
-- [`gg_error()`](https://ehrlinger.github.io/ggRandomForests/reference/gg_error.md)
-  showed the OOB error settling quickly as trees were added.
-- VIMP
-  ([`gg_vimp()`](https://ehrlinger.github.io/ggRandomForests/reference/gg_vimp.md))
-  and minimal depth
-  ([`max.subtree()`](https://www.randomforestsrc.org//reference/max.subtree.rfsrc.html))
-  landed on the same five continuous predictors (bilirubin, albumin,
-  copper, prothrombin, and age), plus edema and ascites, largely where
-  the proportional hazards model landed.
-- [`gg_variable()`](https://ehrlinger.github.io/ggRandomForests/reference/gg_variable.md)
-  exposed non-proportional hazards for bilirubin and copper, where the
-  gap between time horizons widens.
-- Partial dependence from
-  [`gg_partial_rfsrc()`](https://ehrlinger.github.io/ggRandomForests/reference/gg_partial_rfsrc.md)
-  gave the risk-adjusted version of those curves and backed the
-  log-transforms used in the parametric model.
-- Conditioning plots suggested a bilirubin–albumin interaction; the
-  partial dependence surface gives it only weak support.
-- [`gg_brier()`](https://ehrlinger.github.io/ggRandomForests/reference/gg_brier.md)
-  measured how accurate the predictions were, both across time and as a
-  single CRPS summary.
-
-Each `gg_*()` function returns a tidy object (often a data frame,
-sometimes a small list of data frames); the plotting comes after. Lean
-on the package’s
-[`plot()`](https://rdrr.io/r/graphics/plot.default.html) methods when
-the default figure works, and drop down to `ggplot2` directly when it
-does not.
+The events section changes the order in which we read those results.
+With 726 events for 39 candidate features, the cohort sits just below
+the floor we use in practice, and the seed refits and the learning curve
+are the evidence for or against reading its importance ranking as
+something a new cohort from the same population would reproduce. Here
+they support reading exercise time, peak VO₂ and BUN as the leading set,
+and not their order within it. That reading is narrower than the
+importance plot invites, and it is the one we would report. In our
+clinical work we now run that check first.
 
 ## References
 
 Breiman, Leo. 2001. “Random Forests.” *Machine Learning* 45 (1): 5–32.
 <https://doi.org/10.1023/A:1010933404324>.
 
-Fleming, Thomas R., and David P. Harrington. 1991. *Counting Processes
-and Survival Analysis*. Wiley Series in Probability and Statistics. John
-Wiley & Sons.
+Ehrlinger, John. 2026. “ggRandomForests: Exploring Random Forest
+Survival.” *arXiv Preprint*. <https://arxiv.org/abs/1612.08974>.
 
 Friedman, Jerome H. 2001. “Greedy Function Approximation: A Gradient
 Boosting Machine.” *The Annals of Statistics* 29 (5): 1189–232.
 <https://doi.org/10.1214/aos/1013203451>.
 
+Gerds, Thomas A., and Martin Schumacher. 2006. “Consistent Estimation of
+the Expected Brier Score in General Survival Models with Right-Censored
+Event Times.” *Biometrical Journal* 48 (6): 1029–40.
+<https://doi.org/10.1002/bimj.200610301>.
+
+Gneiting, Tilmann, and Adrian E. Raftery. 2007. “Strictly Proper Scoring
+Rules, Prediction, and Estimation.” *Journal of the American Statistical
+Association* 102 (477): 359–78.
+<https://doi.org/10.1198/016214506000001437>.
+
 Graf, Erika, Claudia Schmoor, Willi Sauerbrei, and Martin Schumacher.
 1999. “Assessment and Comparison of Prognostic Classification Schemes
 for Survival Data.” *Statistics in Medicine* 18 (17–18): 2529–45.
 <https://doi.org/10.1002/(SICI)1097-0258(19990915/30)18:17/18%3C2529::AID-SIM274%3E3.0.CO;2-5>.
+
+Hsich, Eileen, Eiran Z. Gorodeski, Eugene H. Blackstone, Hemant
+Ishwaran, and Michael S. Lauer. 2011. “Identifying Important Risk
+Factors for Survival in Systolic Heart Failure Patients Using Random
+Survival Forests.” *Circulation: Cardiovascular Quality and Outcomes* 4
+(1): 39–45. <https://doi.org/10.1161/CIRCOUTCOMES.110.939371>.
 
 Ishwaran, Hemant, and Udaya B. Kogalur. 2007. “Random Survival Forests
 for R.” *R News* 7 (2): 25–31.
@@ -964,6 +940,27 @@ Ishwaran, Hemant, Udaya B. Kogalur, Eiran Z. Gorodeski, Andy J. Minn,
 and Michael S. Lauer. 2010. “High-Dimensional Variable Selection for
 Survival Data.” *Journal of the American Statistical Association* 105
 (489): 205–17. <https://doi.org/10.1198/jasa.2009.tm08622>.
+
+Ishwaran, Hemant, and Min Lu. 2019. “Standard Errors and Confidence
+Intervals for Variable Importance in Random Forest Regression,
+Classification, and Survival.” *Statistics in Medicine* 38 (4): 558–82.
+<https://doi.org/10.1002/sim.7803>.
+
+Peduzzi, Peter, John Concato, Alvan R. Feinstein, and Theodore R.
+Holford. 1995. “Importance of Events Per Independent Variable in
+Proportional Hazards Regression Analysis. II. Accuracy and Precision of
+Regression Estimates.” *Journal of Clinical Epidemiology* 48 (12):
+1503–10. <https://doi.org/10.1016/0895-4356(95)00048-8>.
+
+Ploeg, Tjeerd van der, Peter C. Austin, and Ewout W. Steyerberg. 2014.
+“Modern Modelling Techniques Are Data Hungry: A Simulation Study for
+Predicting Dichotomous Endpoints.” *BMC Medical Research Methodology*
+14: 137. <https://doi.org/10.1186/1471-2288-14-137>.
+
+Uno, Hajime, Tianxi Cai, Michael J. Pencina, Ralph B. D’Agostino, and L.
+J. Wei. 2011. “On the C-Statistics for Evaluating Overall Adequacy of
+Risk Prediction Procedures with Censored Survival Data.” *Statistics in
+Medicine* 30 (10): 1105–17. <https://doi.org/10.1002/sim.4154>.
 
 Wickham, Hadley. 2016. *ggplot2: Elegant Graphics for Data Analysis*.
 2nd ed. Springer. <https://doi.org/10.1007/978-3-319-24277-4>.

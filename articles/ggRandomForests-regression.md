@@ -1,49 +1,39 @@
 # Random Forest Regression with ggRandomForests
 
-> **Work in progress**
->
-> This vignette is under active development. Code examples and narrative
-> may change before the next release.
-
 ## Introduction
 
-Random forests ([Breiman 2001](#ref-Breiman:2001)) are a non-parametric
-ensemble method that requires no distributional or functional
-assumptions on how covariates relate to the response. The method builds
-a large collection of de-correlated decision trees, each grown on a
-random subsample of the cases (by default randomForestSRC draws 63.2% of
-them without replacement) and choosing from a random subset of candidate
-variables at each split, then averages their predictions to smooth out
-the noise any single tree carries. The **randomForestSRC** package
-([Ishwaran and Kogalur 2026](#ref-Ishwaran:RFSRC:software:2026))
-provides a unified implementation for survival, regression, and
-classification forests.
+Random forests ([Breiman 2001](#ref-Breiman:2001)) average a large
+collection of decorrelated regression trees, each grown on a random
+sample of the data and each choosing its split variable from a random
+subset of the predictors at every node. They need no specification of
+the functional form, the interactions or the distribution of the
+response, and they predict well. The price is interpretability: a single
+tree can be drawn and read, a hundred cannot.
 
-**ggRandomForests** extracts tidy data objects from `rfsrc` fits and
-renders them with **ggplot2** ([Wickham 2016](#ref-Wickham:2009)),
-making it straightforward to explore how a forest is constructed, which
-variables matter, and how the response depends on individual predictors.
+**ggRandomForests** recovers the reading graphically, in two steps. A
+`gg_*()` extractor pulls one quantity out of a fitted forest and returns
+it as a tidy data object, and a
+[`plot()`](https://rdrr.io/r/graphics/plot.default.html) method draws
+that object with **ggplot2** ([Wickham 2016](#ref-Wickham:2009)). The
+default figure is usually enough. When it is not, the object is an
+ordinary data frame and the figure can be rebuilt by hand.
 
-This vignette demonstrates a complete random forest regression workflow
-on the Boston Housing data set ([Harrison and Rubinfeld
-1978](#ref-Harrison:1978); [Belsley et al. 1980](#ref-Belsley:1980)):
-
-1.  **Data exploration**: EDA scatter panels, variable descriptions
-2.  **Growing the forest**: fitting an RF, checking OOB error
-    convergence
-3.  **Variable selection**: VIMP and minimal depth via
-    [`max.subtree()`](https://www.randomforestsrc.org//reference/max.subtree.rfsrc.html)
-4.  **Dependence plots**: variable dependence and partial dependence via
-    [`gg_variable()`](https://ehrlinger.github.io/ggRandomForests/reference/gg_variable.md)
-    and
-    [`gg_partial_rfsrc()`](https://ehrlinger.github.io/ggRandomForests/reference/gg_partial_rfsrc.md)
-5.  **Variable interactions**: conditioning plots and partial dependence
-    surfaces
+This vignette follows one regression forest, grown with
+**randomForestSRC** ([Ishwaran and Kogalur
+2026](#ref-Ishwaran:RFSRC:software:2026)) on the Ames housing data, from
+fit to interpretation. It asks four questions: whether the forest has
+converged, which variables it relies on, how the response depends on
+them, alone and in pairs, and whether the data are large enough for
+those answers to be stable. It is the analysis of the companion paper
+([Ehrlinger 2026](#ref-Ehrlinger:2026reg)), run on 100 trees and smaller
+grids so that it fits inside CRAN’s check budget; the figures differ
+from the paper’s in detail but not in conclusion. Survival forests have
+their own vignette,
+[`vignette("ggRandomForests-survival")`](https://ehrlinger.github.io/ggRandomForests/articles/ggRandomForests-survival.md).
 
 ``` r
 
 library(ggplot2)
-library(dplyr)
 library(tidyr)
 library(randomForestSRC)
 
@@ -55,577 +45,752 @@ if (requireNamespace("ggRandomForests", quietly = TRUE)) {
   stop("Install ggRandomForests (or pkgload for dev builds) to render this vignette.")
 }
 
-theme_set(theme_bw())
+# A plain white manuscript theme: no panel grid or border, black axis lines
+# and axis text.
+theme_set(theme_bw() + theme(
+  panel.grid.major = element_blank(), panel.grid.minor = element_blank(),
+  panel.border = element_blank(), panel.background = element_blank(),
+  axis.line = element_line(colour = "black", linewidth = 0.8),
+  axis.text = element_text(colour = "black"),
+  strip.background = element_blank(), strip.text = element_text(size = 10),
+  legend.key = element_blank()))
+
+# Colours. Red and blue are role colours: blue for a positive VIMP, red for a
+# zero or negative one. Series take Okabe-Ito colours without its blue and
+# vermilion, ordered groups take viridis, and unordered groups take Paul
+# Tol's vibrant set from its third colour on.
+hv_red    <- "#CC3311"
+hv_blue   <- "#0077BB"
+hv_series <- c("#009E73", "#CC79A7", "#9D952B", "#000000")
+hv_groups <- c("#CC3311", "#0077BB", "#009988", "#EE3377", "#33BBEE")
+vimp_fill <- scale_fill_manual(values = c("TRUE" = hv_blue, "FALSE" = hv_red),
+                               aesthetics = c("fill", "colour"),
+                               guide = "none")
+f2 <- function(x) sprintf("%.2f", x)
 ```
 
-## Data: Boston Housing Values
+## Data: Ames housing sales
 
-The Boston Housing data ([Harrison and Rubinfeld
-1978](#ref-Harrison:1978); [Belsley et al. 1980](#ref-Belsley:1980)) is
-a standard benchmark for regression. It contains data for 506 census
-tracts of Boston from the 1970 census. The objective is to predict the
-median value of owner-occupied homes (`medv`, in \$1000s) from 13
-predictors covering crime, zoning, industry, environmental quality, and
-housing characteristics. We use the copy from the **MASS** package
-([Venables and Ripley 2002](#ref-mass:2002)).
+The first version of this tutorial used the Boston Housing data
+([Harrison and Rubinfeld 1978](#ref-Harrison:1978)), and this one does
+not. One of its 13 predictors, `black`, is not the proportion of Black
+residents in a town but $`1000(B_k - 0.63)^2`$, a parabolic transform
+chosen on the assumption that house values respond to racial composition
+in that particular shape. A predictor built on that assumption is a poor
+thing to teach with, and **scikit-learn** removed its copy of the data
+in version 1.2 for that reason.
+
+We use the Ames housing data ([De Cock 2011](#ref-DeCock:2011)) instead:
+residential sales in Ames, Iowa, between 2006 and 2010, assembled by De
+Cock as a replacement for Boston in teaching regression. The copy in the
+**modeldata** package ([Kuhn 2026](#ref-R-modeldata)) cleans the
+variable names and adds each property’s longitude and latitude. The
+response is the sale price, in thousands of dollars. Of the 73 candidate
+predictors we keep 18, chosen to cover size, age, condition, garage and
+location, so that every figure stays legible; the forest would accept
+all of them.
 
 ``` r
 
-data(Boston, package = "MASS")
-Boston$chas <- as.logical(Boston$chas) # nolint: object_name_linter
+data("ames", package = "modeldata")
+ames_vars <- c("Gr_Liv_Area", "Lot_Area", "Year_Built", "Year_Remod_Add",
+               "Overall_Cond", "Total_Bsmt_SF", "First_Flr_SF", "Full_Bath",
+               "Bedroom_AbvGr", "TotRms_AbvGrd", "Fireplaces", "Garage_Cars",
+               "Garage_Area", "Neighborhood", "Bldg_Type", "Central_Air",
+               "Longitude", "Latitude")
+ames_df <- as.data.frame(ames[, c("Sale_Price", ames_vars)])
+ames_df$Sale_Price <- ames_df$Sale_Price / 1000
+dim(ames_df)
 ```
+
+    #> [1] 2930   19
+
+None of these variables has a missing value. De Cock points out five
+houses with more than 4,000 square feet of living area, three of them
+partial sales that probably do not reflect market value, and suggests
+removing them before a class sees the data. We keep them: a forest has
+to cope with points like these in practice, and they show later how a
+partial dependence plot treats the edge of the data.
 
 ``` r
 
 st_labs <- c(
-  crim    = "Crime rate by town",
-  zn      = "Residential land zoned > 25k sq ft (%)",
-  indus   = "Non-retail business acres (%)",
-  chas    = "Borders Charles River",
-  nox     = "Nitrogen oxides (10 ppm)",
-  rm      = "Rooms per dwelling",
-  age     = "Units built before 1940 (%)",
-  dis     = "Distance to employment centers",
-  rad     = "Highway accessibility index",
-  tax     = "Property tax rate per $10,000",
-  ptratio = "Pupil-teacher ratio",
-  black   = "Proportion of Black residents",
-  lstat   = "Lower status population (%)",
-  medv    = "Median home value ($1000s)"
-)
+  Gr_Liv_Area = "Above-ground living area (sq ft)", Lot_Area = "Lot area (sq ft)",
+  Year_Built = "Year built", Year_Remod_Add = "Year remodelled",
+  Overall_Cond = "Overall condition", Total_Bsmt_SF = "Basement area (sq ft)",
+  First_Flr_SF = "First floor area (sq ft)", Full_Bath = "Full bathrooms",
+  Bedroom_AbvGr = "Bedrooms above ground", TotRms_AbvGrd = "Rooms above ground",
+  Fireplaces = "Fireplaces", Garage_Cars = "Garage capacity (cars)",
+  Garage_Area = "Garage area (sq ft)", Neighborhood = "Neighbourhood",
+  Bldg_Type = "Building type", Central_Air = "Central air",
+  Longitude = "Longitude", Latitude = "Latitude",
+  Sale_Price = "Sale price ($1000s)")
+# Short lower-case names for the prose
+nm <- function(v) tolower(sub(" \\(.*\\)$", "", st_labs[v]))
 ```
 
 ### Exploratory data analysis
 
-We plot each predictor against the response (`medv`), coloring by the
-sole categorical variable (`chas`, whether the tract borders the Charles
-River). A loess smooth highlights the marginal trend.
+We plot the sale price against each numeric predictor, coloured by
+whether the house has central air. Predictors with more than ten
+distinct values get a smooth for the trend; the counts, such as
+bathrooms and garage capacity, show as columns of points.
 
 ``` r
 
-dta <- Boston |>
-  pivot_longer(c(-medv, -chas), names_to = "variable", values_to = "value")
-
-ggplot(dta, aes(x = medv, y = value, color = chas)) +
-  geom_point(alpha = 0.4) +
-  geom_smooth(aes(x = medv, y = value), color = "gray30",
+num_vars <- ames_vars[vapply(ames_df[ames_vars], is.numeric, logical(1))]
+dta <- ames_df[, c("Sale_Price", "Central_Air", num_vars)] |>
+  pivot_longer(all_of(num_vars), names_to = "variable", values_to = "value")
+# Draw the few houses without central air last, so they sit on top.
+dta <- dta[order(dta$Central_Air == "N"), ]
+# A smooth needs more distinct values than a count has.
+many <- num_vars[vapply(ames_df[num_vars], function(x) length(unique(x)) > 10,
+                        logical(1))]
+ggplot(dta, aes(x = value, y = Sale_Price, color = Central_Air)) +
+  geom_point(alpha = 0.5, size = 0.6) +
+  geom_smooth(data = dta[dta$variable %in% many, ],
+              aes(x = value, y = Sale_Price), color = "gray30",
               inherit.aes = FALSE, se = FALSE) +
-  labs(y = "", x = st_labs["medv"]) +
-  scale_color_brewer(palette = "Set2") +
-  facet_wrap(~variable, scales = "free_y", ncol = 3)
+  labs(x = "", y = st_labs["Sale_Price"]) +
+  scale_color_manual(values = hv_groups[3:4], name = "Central air") +
+  guides(colour = guide_legend(override.aes = list(size = 3, alpha = 1))) +
+  facet_wrap(~ variable, scales = "free_x", ncol = 3,
+             labeller = as_labeller(st_labs)) +
+  scale_x_continuous(n.breaks = 3) +
+  theme(axis.text.x = element_text(size = 7),
+        legend.position = "inside", legend.position.inside = c(0.95, 0.05),
+        legend.justification = c(1, 0))
 ```
 
 ![](ggRandomForests-regression_files/figure-html/eda-1.png)
 
-EDA: each predictor vs. median home value, colored by Charles River
-indicator.
+Sale price against each numeric predictor, coloured by central air.
 
-Even from this simple view, two relationships stand out: `medv` against
-`lstat` (lower status %) and `medv` against `rm` (rooms per dwelling).
-Keep those two in mind. We expect the random forest to rank them as the
-most important predictors, and the rest of the vignette comes back to
-check.
+Before any model is fitted, price rises with the living, basement, first
+floor and garage areas and with the year the house was built or
+remodelled, mostly for houses built since about 1950. Houses without
+central air sit at the low end of the price range. The smooths for
+living area and the floor areas bend down at the far right, but that
+bend is drawn by a handful of points, chiefly the five very large
+houses, so it says more about the smoother than about large houses.
 
-## Growing a Random Forest
+## Growing the forest
 
-We grow a regression forest using all 13 predictors. The
-[`rfsrc()`](https://www.randomforestsrc.org//reference/rfsrc.html)
-function detects the regression family from the continuous response.
+The regression family is detected from the continuous response. We grow
+100 trees with anti-split importance, recording the out-of-bag (OOB)
+error every five trees.
 
 ``` r
 
 set.seed(42)
-rfsrc_Boston <- rfsrc(medv ~ ., data = Boston, # nolint: object_name_linter
-                      ntree = 100, importance = "anti",
-                      err.block = 5)
-rfsrc_Boston
+rfsrc_ames <- rfsrc(Sale_Price ~ ., data = ames_df, ntree = 100,
+                    importance = "anti", err.block = 5)
+rfsrc_ames
 ```
 
-    #>                          Sample size: 506
+    #>                          Sample size: 2930
     #>                      Number of trees: 100
     #>            Forest terminal node size: 5
-    #>        Average no. of terminal nodes: 66.61
-    #> No. of variables tried at each split: 5
-    #>               Total no. of variables: 13
+    #>        Average no. of terminal nodes: 400.17
+    #> No. of variables tried at each split: 6
+    #>               Total no. of variables: 18
     #>        Resampling used to grow trees: swor
-    #>     Resample size used to grow trees: 320
+    #>     Resample size used to grow trees: 1852
     #>                             Analysis: RF-R
     #>                               Family: regr
     #>                       Splitting rule: mse *random*
     #>        Number of random split points: 10
-    #>                      (OOB) R squared: 0.86450517
-    #>    (OOB) Requested performance error: 11.46106395
+    #>                      (OOB) R squared: 0.88353021
+    #>    (OOB) Requested performance error: 743.29665934
 
-The forest grew 100 trees, splitting on 5 randomly selected candidate
-variables at each node, and stopping at a minimum terminal node size of
-5.
+The forest splits on 6 randomly selected candidate variables at each
+node and stops at a terminal node size of 5. By default
+**randomForestSRC** grows each tree on 63.2 percent of the sales, drawn
+without replacement, and the sales left out of that sample (the
+out-of-bag sales) give an honest estimate of the tree’s prediction
+error.
 
-### OOB error convergence
-
-``` r
-
-plot(gg_error(rfsrc_Boston))
-```
-
-![](ggRandomForests-regression_files/figure-html/error-plot-1.png)
-
-OOB mean squared error vs. number of trees.
-
-The error falls steeply over the first 20 trees and changes little after
-that, so the 100 we grew are enough for reliable predictions.
-
-### OOB predictions
+### Has the forest converged?
 
 ``` r
 
-plot(gg_rfsrc(rfsrc_Boston), alpha = 0.5) +
-  coord_cartesian(ylim = c(5, 49))
+plot(gg_error(rfsrc_ames), min_trees = 25)
 ```
 
-![](ggRandomForests-regression_files/figure-html/rfsrc-predicted-1.png)
+![](ggRandomForests-regression_files/figure-html/error-1.png)
 
-OOB predicted median home values. Points are jittered; boxplot shows the
-distribution.
+OOB mean squared error against the number of trees, from 25 trees on.
 
-Each point is a single tract’s OOB prediction. The distribution is a
-sanity check; we are more interested in the *why* behind these
-predictions.
+The error at $`k`$ trees scores each sale on the trees, among the first
+$`k`$, that left it out of their sample, about 37 percent of them. Below
+25 trees each sale is scored by only a handful of trees, and those
+points stretch the vertical scale until the part that matters, where the
+curve flattens, cannot be read, so `min_trees` starts the plot past
+them. From 50 trees on the error moves up and down within a band 1.2
+percent of its mean, the Monte Carlo noise of a small forest rather than
+a trend. The companion paper grows 1,000.
 
-## Variable Selection
+``` r
+
+plot(gg_rfsrc(rfsrc_ames), alpha = 0.5)
+```
+
+![](ggRandomForests-regression_files/figure-html/predicted-1.png)
+
+OOB predicted sale prices, one point per sale, jittered over a boxplot.
+
+The OOB predictions are a check on the range of the forest’s answers
+rather than an explanation of them. The rest of the vignette is about
+the explanation.
+
+## Variable importance
+
+A forest uses every predictor it is given, so the first interpretive
+question is which ones it relies on. We look at three measures, built on
+different mechanisms, and read agreement between them as evidence and
+disagreement as something to investigate.
 
 ### Variable importance (VIMP)
 
-VIMP, computed by [randomForestSRC](https://www.randomforestsrc.org),
-measures the increase in OOB prediction error when a variable’s link to
-the response is broken on purpose. The forest here stores anti-split
-VIMP, the method `randomForestSRC` uses for `importance = TRUE` and for
-[`vimp()`](https://www.randomforestsrc.org//reference/vimp.rfsrc.html).
-Where a tree splits on the variable, anti-split VIMP sends each
-out-of-bag case down the opposite branch from the one its value picks,
-and the rise in OOB error is the variable’s score. Permutation VIMP
-(`importance = "permute"`) shuffles the variable’s values among the OOB
-cases instead ([Breiman 2001](#ref-Breiman:2001)). Anti-split VIMP is
-faster, and the two usually rank variables alike; the `randomForestSRC`
-documentation notes that anti-split VIMP may be less accurate for highly
-imbalanced classification, where permutation is the better choice. The
-regression, classification and survival vignettes all use anti-split
-VIMP, so their rankings can be compared. If breaking the link hurts
-accuracy, the variable is carrying real signal. Large positive values
-mean the variable is essential; negative values suggest it is no more
-informative than noise.
+VIMP ([Breiman 2001](#ref-Breiman:2001)) is the increase in OOB
+prediction error when the forest is denied one variable. We use
+anti-split VIMP, the default in **randomForestSRC**
+(`importance = "anti"`, which is also what `importance = TRUE` gives).
+Each OOB house runs down the tree as usual, except that at every split
+on the variable it goes to the opposite daughter node from the one its
+value calls for. If accuracy suffers, the forest was using that
+variable. Breiman’s permutation VIMP (`importance = "permute"`) shuffles
+the variable’s values among the OOB houses instead. Anti-split VIMP is
+cheaper on a large forest, and the two usually rank variables alike; the
+**randomForestSRC** documentation warns that anti-split VIMP may be less
+accurate for highly imbalanced classification, where permutation is the
+better choice. Large positive values mark important variables, and
+values near or below zero mark variables that are no more informative
+than noise.
 
-``` r
-
-plot(gg_vimp(rfsrc_Boston), labels = st_labs)
-```
-
-![](ggRandomForests-regression_files/figure-html/vimp-plot-1.png)
-
-VIMP ranking. Longer blue bars indicate more important variables.
-
-`lstat` and `rm` dominate, with a clear gap to the remaining predictors.
-All VIMP values are positive, so every predictor contributes at least
-marginally.
-
-VIMP contrasts with varPro release-rule importance ([Lu and Ishwaran
-2024](#ref-Lu2024varpro)), available through
-[`gg_varpro()`](https://ehrlinger.github.io/ggRandomForests/reference/gg_varpro.md).
-Rather than perturbing data synthetically, varPro compares local
-estimators on the observed data directly. Because the two methods
-measure different things, a variable can rank high under one and low
-under the other. When they agree, the evidence is strong; when they
-disagree, that disagreement itself is worth investigating, pointing
-either to a variable whose effect is highly non-linear or to one that
-matters only in combination with others.
-
-### Minimal depth
-
-Minimal depth ([Ishwaran et al. 2010](#ref-Ishwaran:2010)) ranks
-variables by how close to the root node they first split, on average.
-Variables that partition large portions of the population early are
-considered most important.
-
-``` r
-
-md_Boston <- max.subtree(rfsrc_Boston) # nolint: object_name_linter
-```
-
-The threshold is 3.02, selecting 5 variables: crim, nox, rm, ptratio,
-lstat.
-
-Both VIMP and minimal depth agree on the dominance of `lstat` and `rm`.
-We use the minimal depth top variables for the remainder of the
-analysis.
-
-``` r
-
-xvar <- md_Boston$topvars
-```
-
-## SHAP Analysis
-
-VIMP and varPro both rank *how much* a variable matters, averaged over
-the whole forest. They cannot tell you how much a variable mattered for
-one specific tract’s prediction. That requires a different kind of
-accounting. SHAP (SHapley Additive exPlanations) borrows an idea from
-cooperative game theory: treat the 13 predictors as players splitting a
-payout, and ask how much each one contributed to this tract’s predicted
-`medv`, averaged fairly over every order the players could have joined
-the game. The result is a signed contribution per predictor per tract,
-and those contributions add up exactly: the forest’s overall average
-prediction (the *baseline*) plus the sum of one tract’s contributions
-equals that tract’s actual predicted value. No other importance measure
-in this vignette makes that promise.
-
-[`gg_shap()`](https://ehrlinger.github.io/ggRandomForests/reference/gg_shap.md)
-computes these contributions by calling
-[kernelshap](https://cran.r-project.org/package=kernelshap), which needs
-one prediction per predictor per background draw, per tract explained.
-Scoring all 506 tracts is expensive, so we explain a random sample of 25
-instead, plenty to see the patterns at a fraction of the cost.
+[`gg_vimp()`](https://ehrlinger.github.io/ggRandomForests/reference/gg_vimp.md)
+also accepts the result of
+[`randomForestSRC::subsample()`](https://www.randomforestsrc.org//reference/subsample.rfsrc.html),
+which refits the forest on subsamples of the data, and then adds a 95
+percent interval to each bar from the delete-$`d`$ jackknife standard
+error of Ishwaran and Lu ([2019](#ref-Ishwaran:Lu:2019)).
 
 ``` r
 
 set.seed(42)
-shap_sample <- Boston[sample(nrow(Boston), 25), setdiff(colnames(Boston), "medv")]
-gg_shp <- gg_shap(rfsrc_Boston, newdata = shap_sample, bg_n = 30)
+gg_vimp_ci <- gg_vimp(subsample(rfsrc_ames, B = 100, verbose = FALSE))
 ```
-
-### SHAP importance
-
-Averaging the absolute contribution of each variable across the 25
-tracts gives a ranking directly comparable to VIMP.
 
 ``` r
 
-plot(gg_shp, type = "importance")
+plot(gg_vimp_ci, labels = st_labs) + vimp_fill
 ```
 
-![](ggRandomForests-regression_files/figure-html/shap-importance-plot-1.png)
+![](ggRandomForests-regression_files/figure-html/vimp-1.png)
 
-Mean absolute SHAP value per predictor.
+VIMP ranking with 95% delete-d jackknife intervals from 100 subsample
+forests. The most important variable is at the top.
 
-`lstat` and `rm` come out on top again, same as VIMP and minimal depth.
-Three different mechanisms, one answer. That agreement is reassuring,
-but it’s the next two plots where SHAP earns its keep.
+Above-ground living area leads, with 1.6 times the VIMP of the year
+built, which is followed by the basement area. The intervals are
+pointwise, with no adjustment for the number of variables, and 18 of the
+18 lie wholly above zero.
 
-### SHAP beeswarm
+### Size and direction
 
-The beeswarm plot is one dot per tract per variable: its horizontal
-position is the SHAP contribution (negative pulls the prediction down,
-positive pushes it up), and its color is that tract’s value for the
-variable, scaled low to high within each row so the pattern doesn’t get
-washed out by variables on very different scales.
+A standardized coefficient from a linear model carries two readings at
+once: how far the response moves for one standard deviation of the
+predictor, and which way. It can pack both into one number because the
+model assumes the effect is a straight line. A forest assumes no shape,
+so it hands the two readings to two displays. VIMP gives the size of a
+variable’s contribution; its sign says only whether the variable helped
+the forest predict, not which way the response moves. The dependence
+plots below give the direction and the shape.
+
+The table sets the standardized coefficients of a linear model on all 18
+predictors beside each numeric predictor’s VIMP rank.
 
 ``` r
 
-plot(gg_shp, type = "beeswarm")
+lm_df <- ames_df
+lm_df[c("Sale_Price", num_vars)] <- lapply(lm_df[c("Sale_Price", num_vars)],
+                                           function(x) as.numeric(scale(x)))
+beta <- coef(lm(Sale_Price ~ ., data = lm_df))[num_vars]
+beta_tab <- data.frame(Variable = unname(st_labs[num_vars]),
+                       beta = unname(beta),
+                       beta_rank = rank(-abs(beta)),
+                       vimp_rank = rank(-rfsrc_ames$importance[num_vars]))
+beta_tab <- beta_tab[order(beta_tab$vimp_rank), ]
+knitr::kable(beta_tab, digits = 2, row.names = FALSE,
+             col.names = c("Variable", "Standardized beta", "Rank by |beta|",
+                           "Rank by VIMP"))
 ```
 
-![](ggRandomForests-regression_files/figure-html/shap-beeswarm-plot-1.png)
+| Variable | Standardized beta | Rank by \|beta\| | Rank by VIMP |
+|:---|---:|---:|---:|
+| Above-ground living area (sq ft) | 0.38 | 1 | 1 |
+| Year built | 0.23 | 2 | 2 |
+| Basement area (sq ft) | 0.15 | 3 | 3 |
+| First floor area (sq ft) | 0.01 | 13 | 4 |
+| Garage capacity (cars) | 0.09 | 7 | 5 |
+| Year remodelled | 0.05 | 9 | 6 |
+| Garage area (sq ft) | 0.02 | 11 | 7 |
+| Fireplaces | 0.07 | 8 | 8 |
+| Rooms above ground | 0.01 | 14 | 9 |
+| Full bathrooms | 0.01 | 12 | 10 |
+| Lot area (sq ft) | 0.03 | 10 | 11 |
+| Latitude | 0.11 | 4 | 12 |
+| Bedrooms above ground | -0.09 | 6 | 13 |
+| Longitude | 0.10 | 5 | 14 |
 
-SHAP beeswarm: every dot is one tract’s contribution for one predictor.
+The two orderings have a Spearman correlation of 0.27. One coefficient
+is negative, for bedrooms above ground: with living area held fixed,
+more bedrooms means smaller rooms, and the linear model prices that,
+while the forest, which sees living area and bedrooms together, gives
+bedrooms little importance of its own. Where the two orderings part,
+correlated predictors are the usual reason. The linear model splits an
+effect that several predictors share among them, sometimes with opposite
+signs, while VIMP credits each variable with what the forest loses when
+that variable alone is withdrawn.
 
-`lstat` shows a clean color gradient: the yellow (high lower-status
-population) dots sit on the negative side, the purple (low) dots on the
-positive side. `rm` runs the other way. Both track what the EDA
-scatterplot already hinted at, but now stated as a contribution to an
-individual prediction rather than a marginal trend.
+### Minimal depth
 
-### SHAP dependence
-
-Plotting one variable’s SHAP contribution against its own value is the
-closest SHAP gets to a partial dependence plot, tract by tract instead
-of averaged.
+Minimal depth ([Ishwaran et al. 2010](#ref-Ishwaran:2010)) is a property
+of the forest’s structure rather than of its predictions. For each tree
+it records how close to the root a variable first splits, and averages
+that depth over the forest. A variable that splits near the root divides
+a large part of the sample, so a small minimal depth marks an important
+variable, and the distribution of minimal depth for a variable unrelated
+to the response gives a selection threshold. Both come from
+[`max.subtree()`](https://www.randomforestsrc.org//reference/max.subtree.rfsrc.html).
 
 ``` r
 
-plot(gg_shp, type = "dependence", xvar = "lstat")
+md_ames <- max.subtree(rfsrc_ames)
 ```
-
-![](ggRandomForests-regression_files/figure-html/shap-dependence-plot-1.png)
-
-SHAP dependence for lstat.
-
-The downward slope matches the sign of the correlation directly: tracts
-with more lower-status population get pulled below the baseline
-prediction, tracts with less get pushed above it. The next section asks
-the same question a second way, partial dependence averaged over the
-whole forest instead of tract by tract, and the two views should agree
-on the shape even though they’re built from entirely different
-mechanics.
-
-## Variable Dependence
-
-### Variable dependence plots
-
-Variable dependence shows each tract’s OOB predicted `medv` plotted
-against a predictor, with a loess smooth indicating the trend.
 
 ``` r
 
-gg_v <- gg_variable(rfsrc_Boston)
-
-plot(gg_v, xvar = xvar, panel = TRUE, alpha = 0.5) +
-  labs(y = st_labs["medv"], x = "")
+round(md_ames$threshold, 2)
 ```
 
-![](ggRandomForests-regression_files/figure-html/vardep-panel-1.png)
-
-Variable dependence for top predictors (minimal depth top variables).
-
-The panels confirm what EDA suggested: `medv` decreases sharply with
-`lstat` and increases with `rm`, both in strongly non-linear ways. The
-remaining variables show weaker but still discernible trends.
+    #> [1] 3.13
 
 ``` r
 
-plot(gg_v, xvar = "chas", alpha = 0.4) +
-  labs(y = st_labs["medv"])
+md_top <- names(sort(md_ames$order[md_ames$topvars, 1]))
+md_top
 ```
 
-![](ggRandomForests-regression_files/figure-html/vardep-chas-1.png)
+    #> [1] "Gr_Liv_Area"    "Garage_Cars"    "Year_Built"     "Total_Bsmt_SF"
+    #> [5] "First_Flr_SF"   "Garage_Area"    "Fireplaces"     "Year_Remod_Add"
 
-Variable dependence for Charles River (categorical).
+Minimal depth selects 8 variables, led by the above-ground living area,
+the garage capacity and the year built. It needs no perturbation and no
+refitting, which makes it cheap on large forests. It rewards a variable
+that splits the whole sample early, such as garage capacity, a count
+that tracks the size and age of the house, even when that variable adds
+less to accuracy once the others are known. Five panels are about as
+many as a dependence figure can show legibly, so we carry forward the
+five selected variables with the smallest minimal depth.
 
-Most tracts do not border the Charles River, and the predicted value
-distributions largely overlap, consistent with `chas` ranking near the
-bottom by both minimal depth and VIMP.
+``` r
+
+xvar <- md_top[1:5]
+```
+
+### SHAP values
+
+VIMP and minimal depth rank variables across the whole forest. Neither
+says how much a variable contributed to the prediction for a single
+sale. SHAP values ([Lundberg and Lee 2017](#ref-Lundberg:2017)) do. They
+borrow the Shapley value from cooperative game theory: the 18 predictors
+are treated as players sharing a payout, the house’s predicted price,
+and each is credited with its average marginal contribution over every
+order in which the players could join. The contributions are additive,
+so the mean prediction over the background sample plus the sum of one
+sale’s contributions equals that sale’s prediction.
+
+[`gg_shap()`](https://ehrlinger.github.io/ggRandomForests/reference/gg_shap.md)
+estimates them with the
+[kernelshap](https://cran.r-project.org/package=kernelshap) package.
+Every coalition of predictors costs one forest prediction per background
+row, so we explain a random sample of 25 sales against 30 background
+draws.
+
+``` r
+
+set.seed(42)
+shap_sample <- ames_df[sample(nrow(ames_df), 25), ames_vars]
+gg_shp <- gg_shap(rfsrc_ames, newdata = shap_sample, bg_n = 30)
+```
+
+``` r
+
+plot(gg_shp, type = "importance", labels = st_labs)
+```
+
+![](ggRandomForests-regression_files/figure-html/shap-importance-1.png)
+
+Mean absolute SHAP value per predictor over the sampled sales.
+
+``` r
+
+plot(gg_shp, type = "beeswarm", labels = st_labs)
+```
+
+![](ggRandomForests-regression_files/figure-html/shap-beeswarm-1.png)
+
+SHAP beeswarm. Each point is one sale’s contribution for one predictor,
+coloured by the predictor’s value scaled within each row.
+
+The mean absolute SHAP value also puts living area first, so all three
+measures agree on the leader. SHAP and VIMP agree on the next two as
+well, the year built and the basement area, while minimal depth puts the
+garage capacity second, for the reason given above. The beeswarm adds
+the direction. Large houses and new houses are pushed up, small and old
+ones down, and the largest contributions come from a few very large
+houses.
+
+## Response dependence
+
+Importance says which variables matter. Dependence plots say how.
+
+### Variable dependence
+
+A variable dependence plot draws each sale’s OOB prediction against a
+predictor, with a smooth for the trend. It shows the forest’s
+predictions as they are, including the scatter left by every other
+covariate.
+
+``` r
+
+gg_v <- gg_variable(rfsrc_ames)
+plot(gg_v, xvar = xvar, panel = TRUE, alpha = 0.5, labels = st_labs) +
+  labs(y = st_labs["Sale_Price"], x = "")
+```
+
+![](ggRandomForests-regression_files/figure-html/vardep-1.png)
+
+Variable dependence for the five variables carried forward: OOB
+predicted sale price against each predictor.
+
+Predicted price rises steeply with living, basement and first floor
+area, and each smooth turns down at the far right, where it rests on a
+few houses, the very large ones among them. It changes little across
+houses built before about 1960 and rises for newer ones. A count with
+only a few values, such as garage capacity, shows as columns of points,
+and the smoother draws no line through them.
 
 ### Partial dependence
 
-Partial dependence integrates out the effects of all other covariates,
-giving a risk-adjusted view of each predictor’s marginal effect
-([Friedman 2001](#ref-Friedman:2000)):
+Partial dependence ([Friedman 2001](#ref-Friedman:2000)) adjusts for the
+other covariates by averaging over them. For a predictor $`x`$, the
+forest’s prediction $`\hat{f}(x, x_{i,o})`$ is calculated for every
+observation $`i`$ with its own values $`x_{i,o}`$ of the other
+covariates and $`x`$ fixed, and averaged:
 
 ``` math
-\tilde{f}(x) = \frac{1}{n} \sum_{i=1}^n \hat{f}(x, x_{i,o})
+\tilde{f}(x) = \frac{1}{n} \sum_{i=1}^{n} \hat{f}(x, x_{i,o}).
 ```
 
-We use
-[`gg_partial_rfsrc()`](https://ehrlinger.github.io/ggRandomForests/reference/gg_partial_rfsrc.md),
-which calls
+[`gg_partial_rfsrc()`](https://ehrlinger.github.io/ggRandomForests/reference/gg_partial_rfsrc.md)
+calls
 [`randomForestSRC::partial.rfsrc()`](https://www.randomforestsrc.org//reference/partial.rfsrc.html)
-directly and returns a `gg_partial_rfsrc` object. The quickest path to a
-figure is `plot(pd)`, which sorts out continuous and categorical
-variables for you. When you want to control the layout yourself, the
-underlying data is in `pd$continuous`.
+and returns the curves as a tidy object. By default it evaluates each
+curve at 25 points (`n_eval`) placed at evenly spaced quantiles of the
+variable, from the 5th to the 95th percentile (`trim = 0.05`). Without
+the trim each end point would sit on a single extreme observation, where
+the curve has no real support;
+[`plot()`](https://rdrr.io/r/graphics/plot.default.html) still draws a
+rug of all the data under each panel. A variable with fewer than 10
+distinct values (`cat_limit`) is treated as categorical and drawn as
+boxes of the per-observation predictions at each level.
+
+With `band = TRUE`,
+[`gg_partial_rfsrc()`](https://ehrlinger.github.io/ggRandomForests/reference/gg_partial_rfsrc.md)
+adds a pointwise 95 percent band. It grows the forest again on `B`
+subsamples drawn without replacement and takes the subsampling standard
+error that
+[`subsample()`](https://www.randomforestsrc.org//reference/subsample.rfsrc.html)
+uses for VIMP ([Ishwaran and Lu 2019](#ref-Ishwaran:Lu:2019)). In a
+small simulation in the companion paper the band ran somewhat narrow,
+covering the forest’s expected curve at about 90 percent of grid points,
+and it does not see the forest’s own bias, so we read it as a guide to
+sampling variability rather than a confidence band for the true effect.
 
 ``` r
 
-pd <- gg_partial_rfsrc(rfsrc_Boston, xvar.names = xvar)
-
-# Quick S3 plot — works out of the box for the standard regression case
-plot(pd)
+set.seed(42)
+pd <- gg_partial_rfsrc(rfsrc_ames, xvar.names = xvar, band = TRUE, B = 100)
 ```
-
-![](ggRandomForests-regression_files/figure-html/partial-dep-1.png)
-
-Partial dependence for top predictors.
-
-For a publication-ready layout with custom axis labels, access the
-underlying data frame directly:
 
 ``` r
 
-ggplot(pd$continuous, aes(x = x, y = yhat)) +
-  geom_line(color = "steelblue", linewidth = 1) +
-  facet_wrap(~name, scales = "free_x") +
-  labs(y = st_labs["medv"], x = "") +
-  theme_bw()
+plot(pd, labels = st_labs)
 ```
 
-![](ggRandomForests-regression_files/figure-html/partial-dep-custom-1.png)
+![](ggRandomForests-regression_files/figure-html/partial-plot-1.png)
 
-Partial dependence (custom styling).
+Partial dependence of sale price on the five variables carried forward,
+with pointwise 95% bands from 100 subsample forests and a rug of the
+observed values.
 
-`lstat` falls steeply up to about 10 percent and then levels off, while
-`rm` stays flat up to about 6.5 rooms and then climbs sharply. Each
-curve stops at the 5th and 95th percentiles of its variable, where the
-data still support it (the `trim` argument), and the rug under it marks
-the tracts. Shapes like these are awkward to capture with a simple
-parametric transform, since you would have to guess the form in advance,
-but the random forest picks them up on its own.
+We trust a partial dependence curve where the rug is dense and read it
+with care where the rug thins out, because there the forest is averaging
+over few observations, or none. The ranges are narrower than in the
+variable dependence plot, because partial dependence averages the other
+variables out instead of letting them move with the one plotted. And
+trees cannot extrapolate: the terminal node covering the far end of a
+predictor averages every sale beyond the last split, so a curve flattens
+at both ends whether or not the response does. A plateau at the edge of
+a panel is as often an artefact of the method as a feature of the data.
 
-## Variable Interactions and Conditioning Plots
+### Accumulated local effects
 
-### Conditioning on a categorical variable
-
-The simplest coplot conditions on a categorical variable. Here we
-examine `medv` vs. `lstat`, split by Charles River status:
+Partial dependence sets every house in turn to each grid value, so near
+the ends of the grid it asks the forest about houses no sale resembles:
+a small, old house given the living area of the largest new ones.
+Accumulated local effects (ALE) ([Apley and Zhu
+2020](#ref-Apley2020ale)) avoid building those houses. ALE cuts the
+variable into quantile bins, moves each house only across its own bin,
+and accumulates those local differences into a centred curve.
+[`gg_ale_rfsrc()`](https://ehrlinger.github.io/ggRandomForests/reference/gg_ale_rfsrc.md)
+computes it for regression and classification forests.
 
 ``` r
 
-gg_v$chas_label <- ifelse(gg_v$chas, "Borders Charles River",
-                          "Does not border")
-
-plot(gg_v, xvar = "lstat", alpha = 0.5) +
-  labs(y = st_labs["medv"], x = st_labs["lstat"]) +
-  theme(legend.position = "none") +
-  facet_wrap(~chas_label)
+xvar_num <- xvar[vapply(ames_df[xvar], is.numeric, logical(1))]
+ale <- gg_ale_rfsrc(rfsrc_ames, xvar.names = xvar_num, n_eval = 25)
 ```
 
-![](ggRandomForests-regression_files/figure-html/coplot-chas-1.png)
+``` r
 
-Variable dependence on lstat, conditional on Charles River.
+plot(ale, labels = st_labs)
+```
 
-The decreasing trend holds in both groups, with slightly higher values
-along the Charles River at every `lstat` level.
+![](ggRandomForests-regression_files/figure-html/ale-plot-1.png)
 
-### Conditioning on a continuous variable
+Accumulated local effects of the variables carried forward, in thousands
+of dollars, centred at zero.
 
-To investigate the `lstat`–`rm` interaction, we bin `rm` into six
-quantile groups using
+ALE is drawn over the full range of each variable rather than the
+trimmed one. The long straight stretch at the right of each area panel
+is the last of its 25 quantile bins, which runs from about the 96th
+percentile to the largest house and holds 4 percent of the sales; it
+shows where the data end, not a linear effect. Over the range the two
+methods share, the shapes match the partial dependence curves. The two
+answer different questions: partial dependence averages over every
+house, including combinations that do not exist, while ALE accumulates
+local changes among houses that are actually near each value. Where the
+two part, we read ALE as the local effect and partial dependence as the
+average one.
+
+## Interactions
+
+### Conditioning plots
+
+A conditioning plot ([Cleveland 1993](#ref-cleveland:1993)) repeats a
+dependence plot within groups of a third variable. Because
+[`gg_variable()`](https://ehrlinger.github.io/ggRandomForests/reference/gg_variable.md)
+returns a data frame, grouping is a matter of adding a column and a
+facet. We bin the year built into six quantile groups with
 [`quantile_pts()`](https://ehrlinger.github.io/ggRandomForests/reference/quantile_pts.md)
-and facet:
+and plot the dependence on living area within each.
 
 ``` r
 
-rm_pts <- quantile_pts(rfsrc_Boston$xvar$rm, groups = 6, intervals = TRUE)
-gg_v$rm_grp <- cut(rfsrc_Boston$xvar$rm, breaks = rm_pts)
-levels(gg_v$rm_grp) <- paste("rm in", levels(gg_v$rm_grp))
-
-plot(gg_v, xvar = "lstat", alpha = 0.5) +
-  labs(y = st_labs["medv"], x = st_labs["lstat"]) +
+yb_pts <- quantile_pts(rfsrc_ames$xvar$Year_Built, groups = 6,
+                       intervals = TRUE)
+gg_v$yb_grp <- cut(rfsrc_ames$xvar$Year_Built, breaks = yb_pts,
+                   include.lowest = TRUE, dig.lab = 4)
+levels(gg_v$yb_grp) <- paste("Built in", levels(gg_v$yb_grp))
+plot(gg_v, xvar = "Gr_Liv_Area", alpha = 0.5) +
+  labs(y = st_labs["Sale_Price"], x = st_labs["Gr_Liv_Area"]) +
   theme(legend.position = "none") +
-  scale_color_brewer(palette = "Set3") +
-  facet_wrap(~rm_grp)
+  facet_wrap(~ yb_grp)
 ```
 
-![](ggRandomForests-regression_files/figure-html/coplot-rm-1.png)
+![](ggRandomForests-regression_files/figure-html/coplot-1.png)
 
-Predicted medv vs. lstat, conditional on rooms-per-dwelling groups.
+Predicted sale price against above-ground living area, conditional on
+six groups of the year built.
 
-Median values decrease with `lstat` within every `rm` group, but the
-intercept shifts upward with more rooms. Smaller homes in low-`lstat`
-(high-status) neighborhoods still command high prices.
+Price rises with living area in every group, more steeply for the newer
+houses, which suggests an interaction between size and age.
 
-The complement view (`medv` vs. `rm`, conditional on `lstat` groups)
-completes the picture:
+### Partial dependence conditional on a second variable
+
+A conditioning plot conditions on houses that exist. Partial dependence
+conditional on a second variable instead holds that variable at a fixed
+value for every house, and repeats the curve for each of several values.
+We evaluate the partial dependence on living area at each of six values
+of the year built. The `newx` argument sets only the evaluation grid;
+the average still runs over the training data, so the year must also be
+named in `xvar2.name`.
 
 ``` r
 
-lstat_pts <- quantile_pts(rfsrc_Boston$xvar$lstat, groups = 6,
-                          intervals = TRUE)
-gg_v$lstat_grp <- cut(rfsrc_Boston$xvar$lstat, breaks = lstat_pts)
-levels(gg_v$lstat_grp) <- paste("lstat in", levels(gg_v$lstat_grp))
-
-plot(gg_v, xvar = "rm", alpha = 0.5) +
-  labs(y = st_labs["medv"], x = st_labs["rm"]) +
-  theme(legend.position = "none") +
-  scale_color_brewer(palette = "Set3") +
-  facet_wrap(~lstat_grp)
+yb_grid <- quantile_pts(rfsrc_ames$xvar$Year_Built, groups = 6)
+newx <- rfsrc_ames$xvar
+newx$Year_Built <- rep_len(yb_grid, nrow(newx))
+# A grid given through newx is used as given, so trim living area here
+gla_lim <- quantile(newx$Gr_Liv_Area, c(0.05, 0.95))
+newx$Gr_Liv_Area <- pmin(pmax(newx$Gr_Liv_Area, gla_lim[1]), gla_lim[2])
+pd_surface <- gg_partial_rfsrc(rfsrc_ames, xvar.names = "Gr_Liv_Area",
+                               xvar2.name = "Year_Built", newx = newx)
 ```
 
-![](ggRandomForests-regression_files/figure-html/coplot-lstat-1.png)
-
-Predicted medv vs. rooms, conditional on lower-status groups.
-
-The `rm` effect is strongest in low-`lstat` tracts (the top row of
-panels) and nearly flat in high-`lstat` tracts (the bottom row),
-confirming a meaningful interaction.
-
-## Partial Dependence Surface
-
-To visualize the joint partial dependence of `medv` on `lstat` and `rm`,
-we compute partial dependence on a grid: 6 values of `rm`, each
-evaluated at 25 points along `lstat`.
-
 ``` r
 
-rm_grid <- quantile_pts(rfsrc_Boston$xvar$rm, groups = 6)
-
-# newx only sets the evaluation grid: the lstat quantile points, and the
-# distinct rm values to condition on through xvar2.name. The average itself
-# always runs over the training data, so overwriting newx$rm alone would
-# change nothing.
-newx <- rfsrc_Boston$xvar
-newx$rm <- rep_len(rm_grid, nrow(newx))
-
-pd_surface <- gg_partial_rfsrc(rfsrc_Boston, xvar.names = "lstat",
-                               xvar2.name = "rm", newx = newx)
 surface_df <- pd_surface$continuous
-surface_df$rm <- surface_df$grp
+ggplot(surface_df, aes(x = x, y = yhat, color = factor(round(grp)))) +
+  geom_line(linewidth = 1) +
+  geom_rug(data = rfsrc_ames$xvar, aes(x = Gr_Liv_Area), inherit.aes = FALSE,
+           sides = "b", alpha = 0.3) +
+  scale_color_viridis_d(name = "Year built", end = 0.75) +
+  labs(x = st_labs["Gr_Liv_Area"], y = st_labs["Sale_Price"]) +
+  coord_cartesian(xlim = range(surface_df$x))
+```
+
+![](ggRandomForests-regression_files/figure-html/surface-plot-1.png)
+
+Partial dependence of sale price on above-ground living area, one line
+for each year built held fixed across all houses.
+
+The lines rise together, with the newest houses above the oldest at
+every size. Across the living area grid the line for 2010 rises by 63
+thousand dollars against 48 thousand for 1872. The forest carries an age
+effect that mostly adds to the size effect, with a smaller interaction
+in the same direction as the conditioning plot. The rest of the steeper
+slopes in the conditioning plot comes from what else differs between new
+and old houses of the same size, not from the forest’s response to the
+two variables together. For a direct measure of the departure from
+additivity,
+[`gg_ale_rfsrc()`](https://ehrlinger.github.io/ggRandomForests/reference/gg_ale_rfsrc.md)
+with `xvar2.name` computes the second-order accumulated local effect,
+which is zero everywhere when the forest carries no interaction between
+the two variables.
+
+## Is the sample large enough?
+
+Everything above was read from one forest grown on one sample of 2930
+sales. The OOB error estimates how well the forest predicts new sales.
+It does not say whether the importance ranking, and the dependence plots
+drawn from the top of it, would reproduce in a second sample of the same
+size. A forest can predict well while its ranking shifts from sample to
+sample, because several correlated predictors can carry the same signal.
+
+[`learning_subsample()`](https://ehrlinger.github.io/ggRandomForests/reference/learning_subsample.md)
+refits the forest with
+[`randomForestSRC::subsample()`](https://www.randomforestsrc.org//reference/subsample.rfsrc.html)
+on subsamples at several fractions of the data, several times at each,
+plus a double bootstrap at the full sample size.
+[`gg_learning()`](https://ehrlinger.github.io/ggRandomForests/reference/gg_learning.md)
+tidies two curves from those refits: the OOB error, and the agreement
+between refits on their top $`k`$ variables by VIMP. Agreement is
+measured two ways. The Jaccard index of two top-$`k`$ sets is the number
+of variables they share divided by the number in either, 1 when two
+refits pick the same top $`k`$; with $`k = 5`$ a single swapped variable
+drops it to 4/6, about 0.67. Kendall’s $`\tau`$ over their union asks
+about order rather than membership, from 1 for identical orderings
+through 0 for unrelated ones. We set $`k = 5`$, the number of variables
+carried forward.
+
+``` r
+
+set.seed(42)
+subs <- learning_subsample(rfsrc_ames, fractions = c(0.125, 0.25, 0.5),
+                           replicates = 20)
+lc <- gg_learning(subs, top_k = 5)
 ```
 
 ``` r
 
-ggplot(surface_df, aes(x = x, y = yhat, color = factor(round(rm, 2)))) +
-  geom_line(linewidth = 1) +
-  scale_color_viridis_d(name = "Rooms per\nDwelling") +
-  labs(x = st_labs["lstat"], y = st_labs["medv"]) +
-  theme_bw()
+plot(lc) + theme_get() + scale_colour_manual(values = hv_series[1:2])
 ```
 
-![](ggRandomForests-regression_files/figure-html/pd-surface-1.png)
+![](ggRandomForests-regression_files/figure-html/learning-plot-1.png)
 
-Partial dependence of median home value on lstat, one line for each of
-six rm values held fixed across all tracts.
+Agreement of the top five VIMP variables between refits, against the
+number of observations in each refit. The square is the double bootstrap
+of the whole sample.
 
-Each line is one value of `rm`, held fixed for every tract while `lstat`
-sweeps its range. Two things stand out. The four lowest lines, `rm` from
-3.6 to 6.4 rooms, nearly coincide; the room effect only appears above
-that, averaging about 2 thousand dollars more at 6.75 rooms and another
-5.5 at 8.8, with the larger gaps at low `lstat`. That is the threshold
-the one-variable partial dependence curve for `rm` showed. And the lines
-are close to parallel. Value falls by about 12 thousand dollars as
-`lstat` climbs from 2 to 38 percent at every `rm` up to 6.4, and by
-about 13 at 6.75 and 8.8 rooms, with most of the drop coming before
-`lstat` reaches 15 percent.
+We read the curve by three rules. *Agreement*: at the full-sample point
+both the Jaccard index and Kendall’s $`\tau`$ reach 0.8, a chosen
+benchmark rather than a derived one. *Levelling off*: neither measure
+changes by more than 0.05 between the last two points; a curve still
+moving says that more data would still change the ranking. *Enough at
+each point*: no refit rests on fewer than 50 observations. When all
+three hold, the ranking is not an artefact of which observations
+happened to be drawn.
 
-So the interaction the forest itself carries between `lstat` and `rm` is
-modest: holding everything else as observed, moving from the smallest to
-the largest homes adds 9.6 thousand dollars at the low end of the
-`lstat` axis, 2 percent, and 8.7 at the high end, 38 percent. The
-coplots above suggested something stronger, and the two views answer
-different questions. A coplot conditions on tracts that exist, and large
-homes in high-`lstat` tracts are rare, so each panel mixes the `rm`
-effect with everything else that differs between those tracts. Partial
-dependence scores every tract at every (`lstat`, `rm`) pair, which
-isolates the forest’s response to the two variables but also scores
-combinations the data never contain, such as nine-room homes in the
-poorest tracts.
+Here the full-sample point has a Jaccard index of 0.89 and a Kendall
+$`\tau`$ of 0.66, against 1.00 and 0.74 at half the sample, a change of
+0.11: by the rules, “not yet”.
+
+Three cautions apply. Subsamples at large fractions share most of their
+observations, so their agreement overstates what a fresh sample would
+show;
+[`gg_learning()`](https://ehrlinger.github.io/ggRandomForests/reference/gg_learning.md)
+flags fractions above one half as optimistic, and the double bootstrap
+supplies the full-sample point instead. That point, drawn as a square,
+is not comparable with the others: bootstrap pairs overlap more than
+half-samples do, which pushes agreement up, and each holds only about 63
+percent of the distinct observations, which pushes it down. Second,
+every refit is also a new seed, so the curve carries Monte Carlo
+variation as well as sampling variation, and with only 100 trees here
+that ceiling is lower than in the paper. And the curve stops at the
+sample in hand; it cannot say what a larger study would show. In
+regression the count on the horizontal axis is observations. In survival
+the count that matters is events, and the survival vignette takes the
+question up in detail.
 
 ## Conclusion
 
-We have walked a full random forest regression analysis with
-**randomForestSRC** and **ggRandomForests**, and the pieces line up:
+We have followed one regression forest from fit to interpretation. The
+OOB error stopped falling by about 50 trees. VIMP, minimal depth and
+SHAP values agreed that above-ground living area leads, and VIMP and
+SHAP agreed on the next two. Variable and partial dependence showed
+price rising with size across the range the data support. Conditioning
+plots suggested that size matters more for newer houses, while partial
+dependence conditional on the year built showed the forest’s own version
+of that interaction to be smaller. The learning curve says how far the
+ranking itself can be trusted: the refits agree on which five variables
+lead, with a Jaccard index of 0.89, but not yet on their order, with a
+Kendall $`\tau`$ of 0.66.
 
-- [`gg_error()`](https://ehrlinger.github.io/ggRandomForests/reference/gg_error.md)
-  showed the OOB error settling within the first 20 of the 100 trees.
-- VIMP
-  ([`gg_vimp()`](https://ehrlinger.github.io/ggRandomForests/reference/gg_vimp.md))
-  and minimal depth
-  ([`max.subtree()`](https://www.randomforestsrc.org//reference/max.subtree.rfsrc.html))
-  agreed on the same story: `lstat` and `rm` dominate, with a clear gap
-  to everything else.
-- [`gg_variable()`](https://ehrlinger.github.io/ggRandomForests/reference/gg_variable.md)
-  traced strongly non-linear predictor–response curves, the same shapes
-  the raw-data EDA hinted at.
-- Partial dependence from
-  [`gg_partial_rfsrc()`](https://ehrlinger.github.io/ggRandomForests/reference/gg_partial_rfsrc.md)
-  gave the risk-adjusted version of those curves: steep then flat for
-  `lstat`, threshold-like for `rm`.
-- Conditioning plots suggested an `lstat`–`rm` interaction. The partial
-  dependence surface shows the forest’s own version is modest: the two
-  effects are close to additive, with the room-size effect only slightly
-  larger in high-status tracts.
-
-Notice the pattern in all of this. Each `gg_*()` function returns a tidy
-object (often a data frame, sometimes a small list of data frames); the
-plotting is a separate step. Use the package’s
-[`plot()`](https://rdrr.io/r/graphics/plot.default.html) methods when
-the default figure is what you want, and reach for `ggplot2` directly
-when it is not.
+Most of that reading came from one-line calls, and the rest came from
+not having to stop at them. Each `gg_*()` function returns a tidy data
+frame, and drawing it is a separate step. The conditioning plots were a
+column and a facet added to the
+[`gg_variable()`](https://ehrlinger.github.io/ggRandomForests/reference/gg_variable.md)
+data, and the conditional partial dependence was a few lines of
+**ggplot2** over the
+[`gg_partial_rfsrc()`](https://ehrlinger.github.io/ggRandomForests/reference/gg_partial_rfsrc.md)
+output. The [`plot()`](https://rdrr.io/r/graphics/plot.default.html)
+methods give a usable figure in one call, and because they return a
+**ggplot2** object rather than printing one, the default is a starting
+point a reader can add to.
 
 ## References
 
-Belsley, David A., Edwin Kuh, and Roy E. Welsch. 1980. *Regression
-Diagnostics: Identifying Influential Data and Sources of Collinearity*.
-John Wiley & Sons. <https://doi.org/10.1002/0471725153>.
+Apley, Daniel W., and Jingyu Zhu. 2020. “Visualizing the Effects of
+Predictor Variables in Black Box Supervised Learning Models.” *Journal
+of the Royal Statistical Society Series B: Statistical Methodology* 82
+(4): 1059–86. <https://doi.org/10.1111/rssb.12377>.
 
 Breiman, Leo. 2001. “Random Forests.” *Machine Learning* 45 (1): 5–32.
 <https://doi.org/10.1023/A:1010933404324>.
+
+Cleveland, William S. 1993. *Visualizing Data*. Hobart Press.
+
+De Cock, Dean. 2011. “Ames, Iowa: Alternative to the Boston Housing Data
+as an End of Semester Regression Project.” *Journal of Statistics
+Education* 19 (3). <https://jse.amstat.org/v19n3/decock.pdf>.
+
+Ehrlinger, John. 2026. “ggRandomForests: Random Forests for Regression.”
+*arXiv Preprint*. <https://arxiv.org/abs/1501.07196>.
 
 Friedman, Jerome H. 2001. “Greedy Function Approximation: A Gradient
 Boosting Machine.” *The Annals of Statistics* 29 (5): 1189–232.
@@ -645,13 +810,17 @@ and Michael S. Lauer. 2010. “High-Dimensional Variable Selection for
 Survival Data.” *Journal of the American Statistical Association* 105
 (489): 205–17. <https://doi.org/10.1198/jasa.2009.tm08622>.
 
-Lu, M., and H. Ishwaran. 2024. “Model-Independent Variable Selection via
-the Rule-Based Variable Priority.” *arXiv Preprint*.
-<https://arxiv.org/abs/2409.09003>.
+Ishwaran, Hemant, and Min Lu. 2019. “Standard Errors and Confidence
+Intervals for Variable Importance in Random Forest Regression,
+Classification, and Survival.” *Statistics in Medicine* 38 (4): 558–82.
+<https://doi.org/10.1002/sim.7803>.
 
-Venables, William N., and Brian D. Ripley. 2002. *Modern Applied
-Statistics with S*. 4th ed. Springer.
-<https://doi.org/10.1007/978-0-387-21706-2>.
+Kuhn, Max. 2026. *Modeldata: Data Sets Useful for Modeling Examples*.
+<https://CRAN.R-project.org/package=modeldata>.
+
+Lundberg, Scott M., and Su-In Lee. 2017. “A Unified Approach to
+Interpreting Model Predictions.” *Advances in Neural Information
+Processing Systems 30 (NeurIPS)*, 4765–74.
 
 Wickham, Hadley. 2016. *ggplot2: Elegant Graphics for Data Analysis*.
 2nd ed. Springer. <https://doi.org/10.1007/978-3-319-24277-4>.
