@@ -222,7 +222,7 @@ We target *virginica* (`which.class = 3`), the harder of the two overlapping
 species. With only four predictors, `kernelshap` runs in exact mode, so
 explaining all 150 flowers takes about two seconds, so there is no need for
 the random-sample workaround the regression vignette uses on the larger,
-higher-dimensional Boston housing data.
+higher-dimensional Ames housing data.
 
 ```{r shap-fit, eval=FALSE}
 set.seed(43)
