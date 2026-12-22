@@ -163,6 +163,15 @@ v_boston <- if (is.null(.vp$v_boston)) {
 str(v_boston, max.level = 1)
 ```
 
+::: {.callout-note}
+## Why 50 trees
+CRAN rebuilds every vignette when it checks the package, within a fixed
+compute budget, so every `varpro()` fit in this vignette grows 50 trees, well
+below varPro's default of 500. We treat 500 trees as the bare minimum, enough
+only to check that the code runs, and grow about 5,000 for results we report,
+so do not copy the tree count here into an analysis.
+:::
+
 `varpro()` builds the importance machinery (release rules, per-tree
 scores, the splitweight vector) once. Every subsequent figure in this
 section reads off that single fit. The formula interface is intentional:

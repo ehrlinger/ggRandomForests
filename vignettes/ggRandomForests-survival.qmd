@@ -227,6 +227,15 @@ rfsrc_hf <- rfsrc(Surv(ttodead, died) ~ ., data = peakVO2,
 rfsrc_hf
 ```
 
+::: {.callout-note}
+## Why 100 trees
+CRAN rebuilds every vignette when it checks the package, within a fixed
+compute budget, so this vignette grows 100 trees, and the companion paper
+grows 1,000. We treat 500 trees as the bare minimum, enough only to check that
+the code runs, and grow about 5,000 for results we report, so do not copy the
+tree count here into an analysis.
+:::
+
 ```{r use-precomputed, include=FALSE}
 # The bundle matches when it was made from this same forest.
 pre_match <- !is.null(.pre) &&

@@ -224,6 +224,15 @@ tune_iauc <- randomForestRHF::tune.iAUC.rhf(
 )
 ```
 
+::: {.callout-note}
+## Why so few trees
+This article was cut to fit CRAN's check budget before it moved to the package
+website, and it still builds on every change, so the forest here grows 50
+trees and the tuning runs 20. We treat 500 trees as the bare minimum, enough
+only to check that the code runs, and grow about 5,000 for results we report,
+so do not copy the tree count here into an analysis.
+:::
+
 The loaded fit can be checked without growing another forest:
 
 ```{r fit-summary}
