@@ -366,6 +366,28 @@ summary.gg_isopro <- function(object, ...) {
 
 #' @rdname summary.gg
 #' @export
+summary.gg_outpro <- function(object, ...) {
+  prov <- attr(object, "provenance")
+  q    <- stats::quantile(object$distance, probs = c(0.05, 0.50, 0.95),
+                          na.rm = TRUE, names = FALSE)
+  body <- c(
+    sprintf("rows: %d", nrow(object)),
+    if (length(prov$variables)) {
+      sprintf("variables: %s", paste(prov$variables, collapse = ", "))
+    },
+    sprintf("distance quantiles (5%%/50%%/95%%): %.4g / %.4g / %.4g",
+            q[1], q[2], q[3]),
+    if (!all(is.na(object$percentile))) {
+      sprintf("cases above the 95th reference percentile: %d of %d",
+              sum(object$percentile > 0.95, na.rm = TRUE),
+              sum(!is.na(object$percentile)))
+    }
+  )
+  .summary_skel(object, "gg_outpro", body)
+}
+
+#' @rdname summary.gg
+#' @export
 summary.gg_beta_varpro <- function(object, ...) {
   prov   <- attr(object, "provenance")
   family <- if (!is.null(prov)) prov$family %||% "regr" else "regr"

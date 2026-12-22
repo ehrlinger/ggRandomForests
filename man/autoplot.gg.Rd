@@ -21,6 +21,7 @@
 \alias{autoplot.gg_varpro}
 \alias{autoplot.gg_udependent}
 \alias{autoplot.gg_isopro}
+\alias{autoplot.gg_outpro}
 \alias{autoplot.gg_shap}
 \alias{autoplot.gg_ale_rfsrc}
 \alias{autoplot.gg_ale_interaction}
@@ -64,6 +65,8 @@
 
 \method{autoplot}{gg_isopro}(object, ...)
 
+\method{autoplot}{gg_outpro}(object, ...)
+
 \method{autoplot}{gg_shap}(object, ...)
 
 \method{autoplot}{gg_ale_rfsrc}(object, ...)
@@ -97,6 +100,7 @@ The following \code{gg_*} classes are supported:
 \item{\code{gg_partial_varpro}}{Partial dependence (via \pkg{varPro})}
 \item{\code{gg_partialpro}}{Partial dependence via \pkg{varPro} (deprecated alias)}
 \item{\code{gg_varpro}}{Variable importance from \pkg{varPro}}
+\item{\code{gg_outpro}}{Out-of-distribution scores from \pkg{varPro}}
 \item{\code{gg_roc}}{ROC curve}
 \item{\code{gg_survival}}{Survival / cumulative hazard curves}
 \item{\code{gg_brier}}{Time-resolved Brier score and CRPS}

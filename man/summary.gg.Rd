@@ -24,6 +24,7 @@
 \alias{summary.gg_learning}
 \alias{summary.gg_rhf_importance}
 \alias{summary.gg_isopro}
+\alias{summary.gg_outpro}
 \alias{summary.gg_beta_varpro}
 \alias{summary.gg_ivarpro}
 \alias{summary.gg_auct}
@@ -73,6 +74,8 @@
 \method{summary}{gg_rhf_importance}(object, ...)
 
 \method{summary}{gg_isopro}(object, ...)
+
+\method{summary}{gg_outpro}(object, ...)
 
 \method{summary}{gg_beta_varpro}(object, ...)
 

@@ -272,6 +272,17 @@ print.gg_isopro <- function(x, ...) {
 
 #' @rdname print.gg
 #' @export
+print.gg_outpro <- function(x, ...) {
+  prov <- attr(x, "provenance")
+  ref  <- if (isTRUE(prov$has_null)) {
+    sprintf("  |  reference n: %d", prov$n_null)
+  }
+  cat(.gg_header(x, "gg_outpro"), ref, "\n", sep = "")
+  invisible(x)
+}
+
+#' @rdname print.gg
+#' @export
 print.gg_beta_varpro <- function(x, ...) {
   prov           <- attr(x, "provenance")
   family         <- if (!is.null(prov)) prov$family %||% NA_character_ else NA_character_
