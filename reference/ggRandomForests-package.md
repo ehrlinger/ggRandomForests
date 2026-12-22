@@ -107,6 +107,9 @@ object.
 - [`gg_isopro`](https://ehrlinger.github.io/ggRandomForests/reference/gg_isopro.md):
   isolation-forest outlier scores.
 
+- [`gg_outpro`](https://ehrlinger.github.io/ggRandomForests/reference/gg_outpro.md):
+  out-of-distribution scores.
+
 - [`gg_ivarpro`](https://ehrlinger.github.io/ggRandomForests/reference/gg_ivarpro.md):
   individual (per-observation) importance.
 

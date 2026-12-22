@@ -168,6 +168,7 @@ is the unsupervised one, which needs no outcome.
 | [`gg_ivarpro()`](https://ehrlinger.github.io/ggRandomForests/reference/gg_ivarpro.md) | `varpro` fit | Individual (local) variable importance |
 | [`gg_partial_varpro()`](https://ehrlinger.github.io/ggRandomForests/reference/gg_partial_varpro.md) | `varpro` fit | Partial dependence (alias: [`gg_partialpro()`](https://ehrlinger.github.io/ggRandomForests/reference/gg_partial_varpro.md)) |
 | [`gg_isopro()`](https://ehrlinger.github.io/ggRandomForests/reference/gg_isopro.md) | `isopro` fit | Isolation-forest anomaly scores |
+| [`gg_outpro()`](https://ehrlinger.github.io/ggRandomForests/reference/gg_outpro.md) | `outpro()` result | Out-of-distribution scores: how far a case sits from the training data |
 | [`gg_udependent()`](https://ehrlinger.github.io/ggRandomForests/reference/gg_udependent.md) | `uvarpro` fit | Variable dependency graph |
 | [`gg_beta_uvarpro()`](https://ehrlinger.github.io/ggRandomForests/reference/gg_beta_uvarpro.md) | `uvarpro` fit | Per-variable lasso-beta importance |
 | [`gg_sdependent()`](https://ehrlinger.github.io/ggRandomForests/reference/gg_sdependent.md) | `uvarpro` fit | Signal-variable detection |

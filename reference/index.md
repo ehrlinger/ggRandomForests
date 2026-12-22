@@ -125,6 +125,10 @@ Score and plot per-observation anomaly scores.
   : Tidy data from a varPro isolation-forest fit
 - [`plot(`*`<gg_isopro>`*`)`](https://ehrlinger.github.io/ggRandomForests/reference/plot.gg_isopro.md)
   : Plot a varPro isolation-forest anomaly score
+- [`gg_outpro()`](https://ehrlinger.github.io/ggRandomForests/reference/gg_outpro.md)
+  : Tidy data from varPro out-of-distribution scores
+- [`plot(`*`<gg_outpro>`*`)`](https://ehrlinger.github.io/ggRandomForests/reference/plot.gg_outpro.md)
+  : Plot varPro out-of-distribution scores
 
 ## Variable Dependence
 
@@ -273,6 +277,7 @@ Standard R generics implemented for all gg\_\* data objects.
   [`autoplot(`*`<gg_varpro>`*`)`](https://ehrlinger.github.io/ggRandomForests/reference/autoplot.gg.md)
   [`autoplot(`*`<gg_udependent>`*`)`](https://ehrlinger.github.io/ggRandomForests/reference/autoplot.gg.md)
   [`autoplot(`*`<gg_isopro>`*`)`](https://ehrlinger.github.io/ggRandomForests/reference/autoplot.gg.md)
+  [`autoplot(`*`<gg_outpro>`*`)`](https://ehrlinger.github.io/ggRandomForests/reference/autoplot.gg.md)
   [`autoplot(`*`<gg_shap>`*`)`](https://ehrlinger.github.io/ggRandomForests/reference/autoplot.gg.md)
   [`autoplot(`*`<gg_ale_rfsrc>`*`)`](https://ehrlinger.github.io/ggRandomForests/reference/autoplot.gg.md)
   [`autoplot(`*`<gg_ale_interaction>`*`)`](https://ehrlinger.github.io/ggRandomForests/reference/autoplot.gg.md)
@@ -302,6 +307,7 @@ Standard R generics implemented for all gg\_\* data objects.
   [`print(`*`<summary.gg_udependent>`*`)`](https://ehrlinger.github.io/ggRandomForests/reference/print.gg.md)
   [`print(`*`<gg_varpro>`*`)`](https://ehrlinger.github.io/ggRandomForests/reference/print.gg.md)
   [`print(`*`<gg_isopro>`*`)`](https://ehrlinger.github.io/ggRandomForests/reference/print.gg.md)
+  [`print(`*`<gg_outpro>`*`)`](https://ehrlinger.github.io/ggRandomForests/reference/print.gg.md)
   [`print(`*`<gg_beta_varpro>`*`)`](https://ehrlinger.github.io/ggRandomForests/reference/print.gg.md)
   [`print(`*`<gg_ivarpro>`*`)`](https://ehrlinger.github.io/ggRandomForests/reference/print.gg.md)
   [`print(`*`<gg_shap>`*`)`](https://ehrlinger.github.io/ggRandomForests/reference/print.gg.md)
@@ -330,6 +336,7 @@ Standard R generics implemented for all gg\_\* data objects.
   [`summary(`*`<gg_learning>`*`)`](https://ehrlinger.github.io/ggRandomForests/reference/summary.gg.md)
   [`summary(`*`<gg_rhf_importance>`*`)`](https://ehrlinger.github.io/ggRandomForests/reference/summary.gg.md)
   [`summary(`*`<gg_isopro>`*`)`](https://ehrlinger.github.io/ggRandomForests/reference/summary.gg.md)
+  [`summary(`*`<gg_outpro>`*`)`](https://ehrlinger.github.io/ggRandomForests/reference/summary.gg.md)
   [`summary(`*`<gg_beta_varpro>`*`)`](https://ehrlinger.github.io/ggRandomForests/reference/summary.gg.md)
   [`summary(`*`<gg_ivarpro>`*`)`](https://ehrlinger.github.io/ggRandomForests/reference/summary.gg.md)
   [`summary(`*`<gg_auct>`*`)`](https://ehrlinger.github.io/ggRandomForests/reference/summary.gg.md)

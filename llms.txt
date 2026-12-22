@@ -168,6 +168,7 @@ is the unsupervised one, which needs no outcome.
 | [`gg_ivarpro()`](https://ehrlinger.github.io/ggRandomForests/reference/gg_ivarpro.md) | `varpro` fit | Individual (local) variable importance |
 | [`gg_partial_varpro()`](https://ehrlinger.github.io/ggRandomForests/reference/gg_partial_varpro.md) | `varpro` fit | Partial dependence (alias: [`gg_partialpro()`](https://ehrlinger.github.io/ggRandomForests/reference/gg_partial_varpro.md)) |
 | [`gg_isopro()`](https://ehrlinger.github.io/ggRandomForests/reference/gg_isopro.md) | `isopro` fit | Isolation-forest anomaly scores |
+| [`gg_outpro()`](https://ehrlinger.github.io/ggRandomForests/reference/gg_outpro.md) | `outpro()` result | Out-of-distribution scores: how far a case sits from the training data |
 | [`gg_udependent()`](https://ehrlinger.github.io/ggRandomForests/reference/gg_udependent.md) | `uvarpro` fit | Variable dependency graph |
 | [`gg_beta_uvarpro()`](https://ehrlinger.github.io/ggRandomForests/reference/gg_beta_uvarpro.md) | `uvarpro` fit | Per-variable lasso-beta importance |
 | [`gg_sdependent()`](https://ehrlinger.github.io/ggRandomForests/reference/gg_sdependent.md) | `uvarpro` fit | Signal-variable detection |
@@ -433,6 +434,10 @@ Score and plot per-observation anomaly scores.
   : Tidy data from a varPro isolation-forest fit
 - [`plot(`*`<gg_isopro>`*`)`](https://ehrlinger.github.io/ggRandomForests/reference/plot.gg_isopro.md)
   : Plot a varPro isolation-forest anomaly score
+- [`gg_outpro()`](https://ehrlinger.github.io/ggRandomForests/reference/gg_outpro.md)
+  : Tidy data from varPro out-of-distribution scores
+- [`plot(`*`<gg_outpro>`*`)`](https://ehrlinger.github.io/ggRandomForests/reference/plot.gg_outpro.md)
+  : Plot varPro out-of-distribution scores
 
 ## Variable Dependence
 
@@ -581,6 +586,7 @@ Standard R generics implemented for all gg\_\* data objects.
   [`autoplot(`*`<gg_varpro>`*`)`](https://ehrlinger.github.io/ggRandomForests/reference/autoplot.gg.md)
   [`autoplot(`*`<gg_udependent>`*`)`](https://ehrlinger.github.io/ggRandomForests/reference/autoplot.gg.md)
   [`autoplot(`*`<gg_isopro>`*`)`](https://ehrlinger.github.io/ggRandomForests/reference/autoplot.gg.md)
+  [`autoplot(`*`<gg_outpro>`*`)`](https://ehrlinger.github.io/ggRandomForests/reference/autoplot.gg.md)
   [`autoplot(`*`<gg_shap>`*`)`](https://ehrlinger.github.io/ggRandomForests/reference/autoplot.gg.md)
   [`autoplot(`*`<gg_ale_rfsrc>`*`)`](https://ehrlinger.github.io/ggRandomForests/reference/autoplot.gg.md)
   [`autoplot(`*`<gg_ale_interaction>`*`)`](https://ehrlinger.github.io/ggRandomForests/reference/autoplot.gg.md)
@@ -610,6 +616,7 @@ Standard R generics implemented for all gg\_\* data objects.
   [`print(`*`<summary.gg_udependent>`*`)`](https://ehrlinger.github.io/ggRandomForests/reference/print.gg.md)
   [`print(`*`<gg_varpro>`*`)`](https://ehrlinger.github.io/ggRandomForests/reference/print.gg.md)
   [`print(`*`<gg_isopro>`*`)`](https://ehrlinger.github.io/ggRandomForests/reference/print.gg.md)
+  [`print(`*`<gg_outpro>`*`)`](https://ehrlinger.github.io/ggRandomForests/reference/print.gg.md)
   [`print(`*`<gg_beta_varpro>`*`)`](https://ehrlinger.github.io/ggRandomForests/reference/print.gg.md)
   [`print(`*`<gg_ivarpro>`*`)`](https://ehrlinger.github.io/ggRandomForests/reference/print.gg.md)
   [`print(`*`<gg_shap>`*`)`](https://ehrlinger.github.io/ggRandomForests/reference/print.gg.md)
@@ -638,6 +645,7 @@ Standard R generics implemented for all gg\_\* data objects.
   [`summary(`*`<gg_learning>`*`)`](https://ehrlinger.github.io/ggRandomForests/reference/summary.gg.md)
   [`summary(`*`<gg_rhf_importance>`*`)`](https://ehrlinger.github.io/ggRandomForests/reference/summary.gg.md)
   [`summary(`*`<gg_isopro>`*`)`](https://ehrlinger.github.io/ggRandomForests/reference/summary.gg.md)
+  [`summary(`*`<gg_outpro>`*`)`](https://ehrlinger.github.io/ggRandomForests/reference/summary.gg.md)
   [`summary(`*`<gg_beta_varpro>`*`)`](https://ehrlinger.github.io/ggRandomForests/reference/summary.gg.md)
   [`summary(`*`<gg_ivarpro>`*`)`](https://ehrlinger.github.io/ggRandomForests/reference/summary.gg.md)
   [`summary(`*`<gg_auct>`*`)`](https://ehrlinger.github.io/ggRandomForests/reference/summary.gg.md)

@@ -4,7 +4,7 @@ CRAN R package. A visualisation and exploration layer over
 `randomForestSRC`, `randomForest` and `varPro` objects, built on
 ggplot2. The public API is the `gg_*` extractor family plus their
 [`plot()`](https://rdrr.io/r/graphics/plot.default.html) and
-`autoplot()` methods (19 of each, as declared in `NAMESPACE`).
+`autoplot()` methods (27 of each, as declared in `NAMESPACE`).
 
 This file is the operational contract for any agent working in this
 repo. It is deliberately short. Structure, the `gg_*` design pattern,
@@ -54,7 +54,7 @@ those 37 tests. A green check is not evidence that they pass; only the
 ## The one thing that destroys work
 
 **A suite run with `VDIFFR_RUN_TESTS` unset deletes every vdiffr
-baseline as “unused.”** There are 58 of them under
+baseline as “unused.”** There are 72 of them under
 `tests/testthat/_snaps/snapshots/`, and they are the package’s only
 visual regression coverage.
 
@@ -111,7 +111,7 @@ Further notes, so nobody re-derives them:
   since you branched**, then merge `main` in, regenerate, and push.
   `git diff --stat <merge-commit>..HEAD` afterwards should name only the
   baselines you meant to touch.
-- All 58 baselines are tracked today. That was not true on 2026-08-06,
+- All 72 baselines are tracked today. That was not true on 2026-08-06,
   when one unguarded run pruned 49 files and the 9 untracked ones
   survived only because a stale copy happened to remain in
   `ggRandomForests.Rcheck/00_pkg_src/`. That is not a backup and will
@@ -160,9 +160,9 @@ yourself.
 
 Orient on the public API surface and where things live **before**
 editing. Do not infer the structure of this package from a partial file
-read: `NAMESPACE` carries 29 `export()` directives and 115 `S3method()`
-registrations across 19 extractor families, and the S3 dispatch layer
-means the function you found is often not the one that runs.
+read: `NAMESPACE` carries 38 `export()` directives and 155 `S3method()`
+registrations across 27 plotted `gg_*` classes, and the S3 dispatch
+layer means the function you found is often not the one that runs.
 
 ## Generated files: never hand-edit
 
@@ -197,7 +197,7 @@ sources. Editing it reddens CI and the next recompose reverts you.
 - Every [`plot()`](https://rdrr.io/r/graphics/plot.default.html) /
   `autoplot()` method should have a
   [`vdiffr::expect_doppelganger()`](https://vdiffr.r-lib.org/reference/expect_doppelganger.html)
-  test in `test_snapshots.R`. There are 58 today against 38 methods;
+  test in `test_snapshots.R`. There are 72 today against 54 methods;
   coverage is broad but has not been audited per method.
 - **Tests are deterministic, and every `test_that()` block that touches
   the RNG calls [`set.seed()`](https://rdrr.io/r/base/Random.html)

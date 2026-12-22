@@ -67,6 +67,9 @@ autoplot(object, ...)
 # S3 method for class 'gg_isopro'
 autoplot(object, ...)
 
+# S3 method for class 'gg_outpro'
+autoplot(object, ...)
+
 # S3 method for class 'gg_shap'
 autoplot(object, ...)
 
@@ -130,6 +133,10 @@ The following `gg_*` classes are supported:
 - `gg_varpro`:
 
   Variable importance from varPro
+
+- `gg_outpro`:
+
+  Out-of-distribution scores from varPro
 
 - `gg_roc`:
 

@@ -72,6 +72,9 @@ summary(object, ...)
 # S3 method for class 'gg_isopro'
 summary(object, ...)
 
+# S3 method for class 'gg_outpro'
+summary(object, ...)
+
 # S3 method for class 'gg_beta_varpro'
 summary(object, ...)
 
@@ -131,5 +134,5 @@ summary(gg_vimp(rf))
 #> <gg_vimp>  from randomForestSRC  |  family: regr  |  ntree: 50  |  n: 111
 #>   variables: 5
 #>   positive VIMP: 5 / negative: 0
-#>   top 5: Temp (393.7), Wind (241.8), Solar.R (53.75), Month (49.78), Day (20.44)
+#>   top 5: Temp (394.6), Wind (238.4), Solar.R (40.17), Month (39.24), Day (23.9)
 ```
