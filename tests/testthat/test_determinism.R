@@ -17,6 +17,7 @@
 
 rng_consumers <- paste0(
   "^(rfsrc|randomForest|varpro|uvarpro|isopro|ivarpro|partialpro|beta\\.varpro|",
+  "outpro|outpro\\.null|",
   "sample|sample\\.int|rnorm|runif|rbinom|rpois|rexp|rgamma|rbeta)$"
 )
 

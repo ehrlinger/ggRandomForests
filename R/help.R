@@ -87,6 +87,7 @@
 #'   \code{\link{gg_partialpro}}): partial effects on an interpretable scale.
 #' \item \code{\link{gg_beta_varpro}}: per-region lasso coefficients.
 #' \item \code{\link{gg_isopro}}: isolation-forest outlier scores.
+#' \item \code{\link{gg_outpro}}: out-of-distribution scores.
 #' \item \code{\link{gg_ivarpro}}: individual (per-observation) importance.
 #' }
 #'

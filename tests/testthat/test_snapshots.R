@@ -401,6 +401,29 @@ if (requireNamespace("varPro", quietly = TRUE)) {
   })
 }
 
+## ── gg_outpro snapshots ───────────────────────────────────────────────────
+test_that("gg-outpro-distance", {
+  skip_if_not_installed("vdiffr")
+  if (!identical(Sys.getenv("VDIFFR_RUN_TESTS", "false"), "true")) {
+    skip("vdiffr snapshots skipped (set VDIFFR_RUN_TESTS=true to run)")
+  }
+  set.seed(42L)
+  op <- varPro::outpro(.varpro_mtcars())
+  vdiffr::expect_doppelganger("gg-outpro-distance", plot(gg_outpro(op)))
+})
+
+test_that("gg-outpro-percentile", {
+  skip_if_not_installed("vdiffr")
+  if (!identical(Sys.getenv("VDIFFR_RUN_TESTS", "false"), "true")) {
+    skip("vdiffr snapshots skipped (set VDIFFR_RUN_TESTS=true to run)")
+  }
+  set.seed(42L)
+  v  <- varPro::varpro(mpg ~ ., data = mtcars[1:20, ], ntree = 50)
+  gg <- gg_outpro(varPro::outpro(v, newdata = mtcars[21:32, ]),
+                  null = varPro::outpro.null(v))
+  vdiffr::expect_doppelganger("gg-outpro-percentile", plot(gg, threshold = 0.95))
+})
+
 ## ── gg_beta_varpro default snapshot (Phase 4c) ─────────────────────────────
 test_that("gg-beta-varpro-default", {
   skip_if_not_installed("vdiffr")

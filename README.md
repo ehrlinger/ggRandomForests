@@ -152,6 +152,7 @@ supervised fit; `varPro::uvarpro()` is the unsupervised one, which needs no outc
 | `gg_ivarpro()` | `varpro` fit | Individual (local) variable importance |
 | `gg_partial_varpro()` | `varpro` fit | Partial dependence (alias: `gg_partialpro()`) |
 | `gg_isopro()` | `isopro` fit | Isolation-forest anomaly scores |
+| `gg_outpro()` | `outpro()` result | Out-of-distribution scores: how far a case sits from the training data |
 | `gg_udependent()` | `uvarpro` fit | Variable dependency graph |
 | `gg_beta_uvarpro()` | `uvarpro` fit | Per-variable lasso-beta importance |
 | `gg_sdependent()` | `uvarpro` fit | Signal-variable detection |

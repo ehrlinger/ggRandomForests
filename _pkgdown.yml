@@ -103,6 +103,8 @@ reference:
     contents:
       - gg_isopro
       - plot.gg_isopro
+      - gg_outpro
+      - plot.gg_outpro
 
   - title: "Variable Dependence"
     desc: "Marginal variable dependence plots."

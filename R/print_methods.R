@@ -272,6 +272,24 @@ print.gg_isopro <- function(x, ...) {
 
 #' @rdname print.gg
 #' @export
+print.gg_outpro <- function(x, ...) {
+  prov <- attr(x, "provenance")
+  ref  <- if (isTRUE(prov$has_null)) {
+    sprintf("  |  reference n: %d", prov$n_null)
+  }
+  cat(.gg_header(.outpro_count_rows(x), "gg_outpro"), ref, "\n", sep = "")
+  invisible(x)
+}
+
+# rbind() and row subsetting keep the first object's provenance, so the header
+# counts the rows there are now.
+.outpro_count_rows <- function(x) {
+  if (!is.null(attr(x, "provenance"))) attr(x, "provenance")$n <- nrow(x)
+  x
+}
+
+#' @rdname print.gg
+#' @export
 print.gg_beta_varpro <- function(x, ...) {
   prov           <- attr(x, "provenance")
   family         <- if (!is.null(prov)) prov$family %||% NA_character_ else NA_character_

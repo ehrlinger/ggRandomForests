@@ -37,6 +37,7 @@ NULL
 #'   \item{\code{gg_partial_varpro}}{Partial dependence (via \pkg{varPro})}
 #'   \item{\code{gg_partialpro}}{Partial dependence via \pkg{varPro} (deprecated alias)}
 #'   \item{\code{gg_varpro}}{Variable importance from \pkg{varPro}}
+#'   \item{\code{gg_outpro}}{Out-of-distribution scores from \pkg{varPro}}
 #'   \item{\code{gg_roc}}{ROC curve}
 #'   \item{\code{gg_survival}}{Survival / cumulative hazard curves}
 #'   \item{\code{gg_brier}}{Time-resolved Brier score and CRPS}
@@ -175,6 +176,12 @@ autoplot.gg_udependent <- function(object, ...) {
 #' @rdname autoplot.gg
 #' @export
 autoplot.gg_isopro <- function(object, ...) {
+  plot(object, ...)
+}
+
+#' @rdname autoplot.gg
+#' @export
+autoplot.gg_outpro <- function(object, ...) {
   plot(object, ...)
 }
 

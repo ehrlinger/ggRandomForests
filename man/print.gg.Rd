@@ -25,6 +25,7 @@
 \alias{print.summary.gg_udependent}
 \alias{print.gg_varpro}
 \alias{print.gg_isopro}
+\alias{print.gg_outpro}
 \alias{print.gg_beta_varpro}
 \alias{print.gg_ivarpro}
 \alias{print.gg_shap}
@@ -75,6 +76,8 @@
 \method{print}{gg_varpro}(x, ...)
 
 \method{print}{gg_isopro}(x, ...)
+
+\method{print}{gg_outpro}(x, ...)
 
 \method{print}{gg_beta_varpro}(x, ...)
 
