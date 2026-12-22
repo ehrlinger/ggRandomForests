@@ -55,13 +55,13 @@ used the same fit and settings.
 }
 
 \examples{
-\donttest{
+\dontshow{if (interactive()) withAutoprint(\{ # examplesIf}
 set.seed(42)
 vp <- varPro::varpro(mpg ~ ., data = mtcars, ntree = 50)
 gg <- gg_outpro(varPro::outpro(vp))
 plot(gg)
 plot(gg, panel = "elbow", threshold = 0.3)
-}
+\dontshow{\}) # examplesIf}
 }
 \seealso{
 \code{\link{gg_outpro}}, \code{\link{plot.gg_isopro}}

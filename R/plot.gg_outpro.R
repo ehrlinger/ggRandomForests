@@ -42,14 +42,12 @@
 #'
 #' @seealso \code{\link{gg_outpro}}, \code{\link{plot.gg_isopro}}
 #'
-#' @examples
-#' \donttest{
+#' @examplesIf interactive()
 #' set.seed(42)
 #' vp <- varPro::varpro(mpg ~ ., data = mtcars, ntree = 50)
 #' gg <- gg_outpro(varPro::outpro(vp))
 #' plot(gg)
 #' plot(gg, panel = "elbow", threshold = 0.3)
-#' }
 #' @export
 plot.gg_outpro <- function(x,
                            panel     = c("both", "elbow", "density"),

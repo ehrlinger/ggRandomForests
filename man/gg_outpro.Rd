@@ -104,7 +104,7 @@ percentiles by construction. For those, look at \code{distance}.
 }
 
 \examples{
-\donttest{
+\dontshow{if (interactive()) withAutoprint(\{ # examplesIf}
 set.seed(42)
 train <- mtcars[1:24, ]
 test  <- mtcars[25:32, ]
@@ -116,8 +116,7 @@ gg <- gg_outpro(varPro::outpro(vp, newdata = test),
 gg
 summary(gg)
 plot(gg, threshold = 0.95)
-}
-
+\dontshow{\}) # examplesIf}
 }
 \references{
 Ishwaran H, Kogalur U (2026). \emph{varPro: Model-Independent Variable

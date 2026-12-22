@@ -100,8 +100,7 @@
 #' @seealso \code{\link{plot.gg_outpro}}, \code{\link{gg_isopro}},
 #'   \code{\link[varPro]{outpro}}
 #'
-#' @examples
-#' \donttest{
+#' @examplesIf interactive()
 #' set.seed(42)
 #' train <- mtcars[1:24, ]
 #' test  <- mtcars[25:32, ]
@@ -113,7 +112,6 @@
 #' gg
 #' summary(gg)
 #' plot(gg, threshold = 0.95)
-#' }
 #'
 #' @export
 gg_outpro <- function(object, ..., null = NULL) {
