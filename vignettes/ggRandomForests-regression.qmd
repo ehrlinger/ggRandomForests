@@ -240,11 +240,11 @@ rfsrc_ames
 
 ::: {.callout-note}
 ## Why 100 trees
-CRAN rebuilds every vignette when it checks the package, within a fixed
-compute budget, so this vignette grows 100 trees, and the companion paper
-grows 1,000. We treat 500 trees as the bare minimum, enough only to check that
-the code runs, and grow about 5,000 for results we report, so do not copy the
-tree count here into an analysis.
+CRAN rebuilds every vignette within a fixed compute budget, so the forests
+here are sized to it: 100 trees, where the companion paper grows 1,000. We
+treat 500 trees as the bare minimum, enough only to check that the code runs;
+about 5,000 is typical in production, so do not copy the tree count here into
+an analysis.
 :::
 
 ```{r use-precomputed, include=FALSE}

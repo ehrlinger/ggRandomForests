@@ -165,11 +165,12 @@ str(v_boston, max.level = 1)
 
 ::: {.callout-note}
 ## Why 50 trees
-CRAN rebuilds every vignette when it checks the package, within a fixed
-compute budget, so every `varpro()` fit this vignette runs grows 50 trees,
-well below varPro's default of 500. We treat 500 trees as the bare minimum,
-enough only to check that the code runs, and grow about 5,000 for results we
-report, so do not copy the tree count here into an analysis.
+CRAN rebuilds every vignette within a fixed compute budget, so the forests
+here are sized to it: each `varpro()` fit this vignette runs, or loads from
+its precomputed bundle, has 50 trees, well below varPro's default of 500. We
+treat 500 trees as the bare minimum, enough only to check that the code runs;
+about 5,000 is typical in production, so do not copy the tree count here into
+an analysis.
 :::
 
 `varpro()` builds the importance machinery (release rules, per-tree

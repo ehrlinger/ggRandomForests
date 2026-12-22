@@ -82,11 +82,10 @@ u <- varPro::uvarpro(mtcars, ntree = 50)
 
 ::: {.callout-note}
 ## Why 50 trees
-This article was cut to fit CRAN's check budget before it moved to the package
-website, and it still builds on every change, so `uvarpro()` grows 50 trees
-here. We treat 500 trees as the bare minimum, enough only to check that the
-code runs, and grow about 5,000 for results we report, so do not copy the tree
-count here into an analysis.
+This article was sized for CRAN's check budget before it moved to the package
+website, and kept small: `uvarpro()` grows 50 trees. We treat 500 trees as the
+bare minimum, enough only to check that the code runs; about 5,000 is typical
+in production, so do not copy the tree count here into an analysis.
 :::
 
 Notice what `uvarpro()` was handed: the data frame, and nothing else. No

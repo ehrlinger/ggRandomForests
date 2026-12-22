@@ -62,10 +62,10 @@ head(err_df)
 
 ::: {.callout-note}
 ## Why 100 trees
-CRAN rebuilds every vignette when it checks the package, within a fixed
-compute budget, so the forests in this vignette grow 100 trees. We treat 500
-trees as the bare minimum, enough only to check that the code runs, and grow
-about 5,000 for results we report, so do not copy the tree count here into an
+CRAN rebuilds every vignette within a fixed compute budget, so the forests
+here are sized to it: the `randomForest()` fits grow 100 trees. We treat 500
+trees as the bare minimum, enough only to check that the code runs; about
+5,000 is typical in production, so do not copy the tree count here into an
 analysis.
 :::
 
