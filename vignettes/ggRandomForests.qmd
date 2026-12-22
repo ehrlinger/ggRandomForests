@@ -60,6 +60,15 @@ err_df <- ggRandomForests::gg_error(rf_iris, training = TRUE)
 head(err_df)
 ```
 
+::: {.callout-note}
+## Why 100 trees
+CRAN rebuilds every vignette within a fixed compute budget, so the forests
+here are sized to it: the `randomForest()` fits grow 100 trees. We treat 500
+trees as the bare minimum, enough only to check that the code runs; about
+5,000 is typical in production, so do not copy the tree count here into an
+analysis.
+:::
+
 A forest's error rate settles down as trees are added, and the `gg_error()`
 object lets you watch that happen. It holds the cumulative out-of-bag (OOB)
 error rate for each outcome column, indexed by the `ntree` counter. Ask for
