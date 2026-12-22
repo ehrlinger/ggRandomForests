@@ -290,3 +290,32 @@ test_that("print and summary report the reference and the variables", {
   expect_true(any(grepl(sprintf("percentile: %d of 6", above), s$body)))
   expect_false(any(grepl("percentile", summary(raw)$body)))
 })
+
+test_that("print and summary count the rows the object has now", {
+  a <- gg_outpro(.mock_outpro())
+  b <- gg_outpro(.mock_outpro_new(), null = .mock_outpro_null())
+
+  # one object: the header is the one its provenance describes
+  expect_identical(
+    utils::capture.output(print(a)),
+    "<gg_outpro>  from varPro::outpro  |  n: 32"
+  )
+  expect_identical(summary(a)$header, "<gg_outpro>  from varPro::outpro  |  n: 32")
+
+  # rbind() and row subsetting carry the first object's provenance along
+  ab  <- rbind(a, b)
+  txt <- utils::capture.output(out <- print(ab))
+  expect_match(txt, "n: 38$")
+  expect_match(summary(ab)$header, "n: 38$")
+  expect_identical(out, ab)
+  expect_identical(attr(out, "provenance")$n, 32L)
+
+  top <- b[b$distance > 1, ]
+  expect_match(utils::capture.output(print(top)), "\\| +n: 3 +\\| +reference n: 32$")
+  expect_match(summary(top)$header, "n: 3$")
+
+  # no provenance, no n
+  attr(a, "provenance") <- NULL
+  expect_identical(utils::capture.output(print(a)), "<gg_outpro>")
+  expect_identical(summary(a)$header, "<gg_outpro>")
+})

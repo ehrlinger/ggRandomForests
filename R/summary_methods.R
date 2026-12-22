@@ -383,7 +383,7 @@ summary.gg_outpro <- function(object, ...) {
               sum(!is.na(object$percentile)))
     }
   )
-  .summary_skel(object, "gg_outpro", body)
+  .summary_skel(.outpro_count_rows(object), "gg_outpro", body)
 }
 
 #' @rdname summary.gg
