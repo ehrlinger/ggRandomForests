@@ -7,7 +7,7 @@
 #
 # CRAN check time is the constraint. On CRAN these tests read the hand-built
 # lists below, which cost nothing; every test that fits a forest, calls varPro
-# or renders a plot has skip_on_cran(). The first real-varPro test checks the
+# or builds a plot has skip_on_cran(). The first real-varPro test checks the
 # hand-built lists against what outpro() and outpro.null() return.
 
 # The fields gg_outpro() reads from an outpro() list.
@@ -183,6 +183,7 @@ test_that("gg_outpro: newdata with a null gives the reference percentile", {
 })
 
 test_that("plot.gg_outpro: each panel builds and plots the right scale", {
+  skip_on_cran()
   op  <- .mock_outpro_new()
   raw <- gg_outpro(op)
   pct <- gg_outpro(op, null = .mock_outpro_null())
@@ -226,6 +227,7 @@ test_that("plot.gg_outpro: the panels render", {
 })
 
 test_that("plot.gg_outpro: threshold is on the plotted scale", {
+  skip_on_cran()
   op  <- .mock_outpro_new()
   raw <- gg_outpro(op)
   pct <- gg_outpro(op, null = .mock_outpro_null())
