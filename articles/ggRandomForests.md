@@ -43,6 +43,15 @@ head(err_df)
 
     <gg_error>  from randomForest  |  family: classification  |  ntree: 100  |  n: 150
 
+> **Why 100 trees**
+>
+> CRAN rebuilds every vignette within a fixed compute budget, so the
+> forests here are sized to it: the
+> [`randomForest()`](https://rdrr.io/pkg/randomForest/man/randomForest.html)
+> fits grow 100 trees. We treat 500 trees as the bare minimum, enough
+> only to check that the code runs; about 5,000 is typical in
+> production, so do not copy the tree count here into an analysis.
+
 A forest’s error rate settles down as trees are added, and the
 [`gg_error()`](https://ehrlinger.github.io/ggRandomForests/reference/gg_error.md)
 object lets you watch that happen. It holds the cumulative out-of-bag

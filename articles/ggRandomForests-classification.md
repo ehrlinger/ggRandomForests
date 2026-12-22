@@ -152,6 +152,14 @@ rfsrc_iris
     #> Random-classifier baselines (uniform):
     #>    Brier: 0.22222222   Normalized Brier: 1   Log-loss: 1.09861229
 
+> **Why 100 trees**
+>
+> CRAN rebuilds every vignette within a fixed compute budget, so the
+> forests here are sized to it: 100 trees. We treat 500 trees as the
+> bare minimum, enough only to check that the code runs; about 5,000 is
+> typical in production, so do not copy the tree count here into an
+> analysis.
+
 The forest grew 100 trees. The confusion matrix confirms what the EDA
 suggested: every *setosa* is classified correctly, while *versicolor*
 and *virginica* trade three misclassifications each way, for an overall

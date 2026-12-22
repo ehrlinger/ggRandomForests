@@ -86,7 +86,7 @@
       <h1>Exploring variable importance with varPro</h1>
 
       <p class="author">John Ehrlinger</p>
-      <p class="date">2026-12-21</p>
+      <p class="date">2026-12-22</p>
 
       <small class="dont-index">Source: <a href="https://github.com/ehrlinger/ggRandomForests/blob/main/vignettes/varpro.qmd" class="external-link"><code>vignettes/varpro.qmd</code></a></small>
       <div class="d-none name"><code></code></div>
@@ -165,6 +165,12 @@
  $ model.info      :List of 6
  - attr(*, "class")= chr "varpro"</code></pre>
 </div>
+</div>
+<div>
+<blockquote>
+<p><strong>Why 50 trees</strong></p>
+<p>CRAN rebuilds every vignette within a fixed compute budget, so the forests here are sized to it: each <code>varpro()</code> fit this vignette runs, or loads from its precomputed bundle, has 50 trees, well below varPro’s default of 500. We treat 500 trees as the bare minimum, enough only to check that the code runs; about 5,000 is typical in production, so do not copy the tree count here into an analysis.</p>
+</blockquote>
 </div>
 <p><code>varpro()</code> builds the importance machinery (release rules, per-tree scores, the splitweight vector) once. Every subsequent figure in this section reads off that single fit. The formula interface is intentional: varPro is model-independent in the sense that it doesn’t assume a linear or parametric relationship between predictors and response, but it does require you to name a response so the guided splitting has something to optimize toward.</p>
 <section class="level2"><h3 id="per-tree-importance-with-gg_varpro">Per-tree importance with <code>gg_varpro()</code>

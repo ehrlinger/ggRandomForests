@@ -59,6 +59,14 @@ set.seed(1)
 u <- varPro::uvarpro(mtcars, ntree = 50)
 ```
 
+> **Why 50 trees**
+>
+> This article was sized for CRAN’s check budget before it moved to the
+> package website, and kept small: `uvarpro()` grows 50 trees. We treat
+> 500 trees as the bare minimum, enough only to check that the code
+> runs; about 5,000 is typical in production, so do not copy the tree
+> count here into an analysis.
+
 Notice what `uvarpro()` was handed: the data frame, and nothing else. No
 formula, no outcome column singled out. All three views below read off
 this one fit. Two of them rest on the same `get.beta.entropy()` matrix,

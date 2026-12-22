@@ -86,7 +86,7 @@
       <h1>Random Hazard Forests with ggRandomForests</h1>
 
       <p class="author">John Ehrlinger</p>
-      <p class="date">2026-12-21</p>
+      <p class="date">2026-12-22</p>
 
       <small class="dont-index">Source: <a href="https://github.com/ehrlinger/ggRandomForests/blob/main/vignettes/articles/rhf.qmd" class="external-link"><code>vignettes/articles/rhf.qmd</code></a></small>
       <div class="d-none name"><code></code></div>
@@ -250,6 +250,12 @@
 <span>  max.evals <span class="op">=</span> <span class="fl">5L</span>, seed <span class="op">=</span> <span class="fl">20260825L</span>, verbose <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  forest <span class="op">=</span> <span class="cn">FALSE</span></span>
 <span><span class="op">)</span></span></code></pre></div>
+</div>
+<div>
+<blockquote>
+<p><strong>Why so few trees</strong></p>
+<p>This article was sized for CRAN’s check budget before it moved to the package website, and kept small: the forest has 50 trees and the tuning runs 20, and the build loads these fits from a precomputed bundle rather than growing them. We treat 500 trees as the bare minimum, enough only to check that the code runs; about 5,000 is typical in production, so do not copy the tree count here into an analysis.</p>
+</blockquote>
 </div>
 <p>The loaded fit can be checked without growing another forest:</p>
 <div class="cell" data-layout-align="center">

@@ -86,7 +86,7 @@
       <h1>Random Forest Classification with ggRandomForests</h1>
 
       <p class="author">John Ehrlinger</p>
-      <p class="date">2026-12-21</p>
+      <p class="date">2026-12-22</p>
 
       <small class="dont-index">Source: <a href="https://github.com/ehrlinger/ggRandomForests/blob/main/vignettes/ggRandomForests-classification.qmd" class="external-link"><code>vignettes/ggRandomForests-classification.qmd</code></a></small>
       <div class="d-none name"><code></code></div>
@@ -220,6 +220,12 @@
 <span><span class="co">#&gt; Random-classifier baselines (uniform):</span></span>
 <span><span class="co">#&gt;    Brier: 0.22222222   Normalized Brier: 1   Log-loss: 1.09861229</span></span></code></pre>
 </div>
+</div>
+<div>
+<blockquote>
+<p><strong>Why 100 trees</strong></p>
+<p>CRAN rebuilds every vignette within a fixed compute budget, so the forests here are sized to it: 100 trees. We treat 500 trees as the bare minimum, enough only to check that the code runs; about 5,000 is typical in production, so do not copy the tree count here into an analysis.</p>
+</blockquote>
 </div>
 <p>The forest grew 100 trees. The confusion matrix confirms what the EDA suggested: every <em>setosa</em> is classified correctly, while <em>versicolor</em> and <em>virginica</em> trade three misclassifications each way, for an overall OOB misclassification rate of 4%.</p>
 <section class="level2"><h3 id="oob-error-convergence">OOB error convergence<a class="anchor" aria-label="anchor" href="#oob-error-convergence"></a>

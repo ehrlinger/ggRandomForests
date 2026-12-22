@@ -149,6 +149,15 @@ str(v_boston, max.level = 1)
      $ model.info      :List of 6
      - attr(*, "class")= chr "varpro"
 
+> **Why 50 trees**
+>
+> CRAN rebuilds every vignette within a fixed compute budget, so the
+> forests here are sized to it: each `varpro()` fit this vignette runs,
+> or loads from its precomputed bundle, has 50 trees, well below
+> varPro’s default of 500. We treat 500 trees as the bare minimum,
+> enough only to check that the code runs; about 5,000 is typical in
+> production, so do not copy the tree count here into an analysis.
+
 `varpro()` builds the importance machinery (release rules, per-tree
 scores, the splitweight vector) once. Every subsequent figure in this
 section reads off that single fit. The formula interface is intentional:

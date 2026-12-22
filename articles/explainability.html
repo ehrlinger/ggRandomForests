@@ -86,7 +86,7 @@
       <h1>Explaining a forest: five views of a variable’s effect</h1>
 
       <p class="author">John Ehrlinger</p>
-      <p class="date">2026-12-21</p>
+      <p class="date">2026-12-22</p>
 
       <small class="dont-index">Source: <a href="https://github.com/ehrlinger/ggRandomForests/blob/main/vignettes/articles/explainability.qmd" class="external-link"><code>vignettes/articles/explainability.qmd</code></a></small>
       <div class="d-none name"><code></code></div>
@@ -173,6 +173,12 @@ No. of variables tried at each split: 5
                      (OOB) R squared: 0.8662281
    (OOB) Requested performance error: 11.31532636</code></pre>
 </div>
+</div>
+<div>
+<blockquote>
+<p><strong>Why 500 trees</strong></p>
+<p>The forest grows 500 trees, randomForestSRC’s default. On 506 tracts that takes a fraction of a second, and the slow SHAP and varPro objects load from a precomputed bundle, so the article had no need to cut it further. We treat 500 trees as the bare minimum, enough only to check that the code runs; about 5,000 is typical in production, so do not copy the tree count here into an analysis.</p>
+</blockquote>
 </div>
 <p>Before going further, look at how tangled the predictors are. This is the fact the rest of the vignette hangs on.</p>
 <div class="cell">

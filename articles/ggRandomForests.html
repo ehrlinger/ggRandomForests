@@ -86,7 +86,7 @@
       <h1>Exploring Random Forests with ggRandomForests</h1>
 
       <p class="author">John Ehrlinger</p>
-      <p class="date">2026-12-21</p>
+      <p class="date">2026-12-22</p>
 
       <small class="dont-index">Source: <a href="https://github.com/ehrlinger/ggRandomForests/blob/main/vignettes/ggRandomForests.qmd" class="external-link"><code>vignettes/ggRandomForests.qmd</code></a></small>
       <div class="d-none name"><code></code></div>
@@ -119,6 +119,12 @@
 <div class="cell-output cell-output-stdout">
 <pre><code>&lt;gg_error&gt;  from randomForest  |  family: classification  |  ntree: 100  |  n: 150</code></pre>
 </div>
+</div>
+<div>
+<blockquote>
+<p><strong>Why 100 trees</strong></p>
+<p>CRAN rebuilds every vignette within a fixed compute budget, so the forests here are sized to it: the <code><a href="https://rdrr.io/pkg/randomForest/man/randomForest.html" class="external-link">randomForest()</a></code> fits grow 100 trees. We treat 500 trees as the bare minimum, enough only to check that the code runs; about 5,000 is typical in production, so do not copy the tree count here into an analysis.</p>
+</blockquote>
 </div>
 <p>A forest’s error rate settles down as trees are added, and the <code><a href="../reference/gg_error.html">gg_error()</a></code> object lets you watch that happen. It holds the cumulative out-of-bag (OOB) error rate for each outcome column, indexed by the <code>ntree</code> counter. Ask for <code>training = TRUE</code> and the function reconstructs the original model frame and adds the in-bag error trajectory (<code>train</code>) as well, so you can see both curves at once:</p>
 <div class="cell">

@@ -204,6 +204,14 @@ rfsrc_ames
     #>                      (OOB) R squared: 0.88353021
     #>    (OOB) Requested performance error: 743.29665934
 
+> **Why 100 trees**
+>
+> CRAN rebuilds every vignette within a fixed compute budget, so the
+> forests here are sized to it: 100 trees, where the companion paper
+> grows 1,000. We treat 500 trees as the bare minimum, enough only to
+> check that the code runs; about 5,000 is typical in production, so do
+> not copy the tree count here into an analysis.
+
 The forest splits on 6 randomly selected candidate variables at each
 node and stops at a terminal node size of 5. By default
 **randomForestSRC** grows each tree on 63.2 percent of the sales, drawn

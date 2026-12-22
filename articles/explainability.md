@@ -69,6 +69,15 @@ rfsrc_boston
                          (OOB) R squared: 0.8662281
        (OOB) Requested performance error: 11.31532636
 
+> **Why 500 trees**
+>
+> The forest grows 500 trees, randomForestSRC’s default. On 506 tracts
+> that takes a fraction of a second, and the slow SHAP and varPro
+> objects load from a precomputed bundle, so the article had no need to
+> cut it further. We treat 500 trees as the bare minimum, enough only to
+> check that the code runs; about 5,000 is typical in production, so do
+> not copy the tree count here into an analysis.
+
 Before going further, look at how tangled the predictors are. This is
 the fact the rest of the vignette hangs on.
 

@@ -86,7 +86,7 @@
       <h1>Random Forest Regression with ggRandomForests</h1>
 
       <p class="author">John Ehrlinger</p>
-      <p class="date">2026-12-21</p>
+      <p class="date">2026-12-22</p>
 
       <small class="dont-index">Source: <a href="https://github.com/ehrlinger/ggRandomForests/blob/main/vignettes/ggRandomForests-regression.qmd" class="external-link"><code>vignettes/ggRandomForests-regression.qmd</code></a></small>
       <div class="d-none name"><code></code></div>
@@ -235,6 +235,12 @@
 <span><span class="co">#&gt;                      (OOB) R squared: 0.88353021</span></span>
 <span><span class="co">#&gt;    (OOB) Requested performance error: 743.29665934</span></span></code></pre>
 </div>
+</div>
+<div>
+<blockquote>
+<p><strong>Why 100 trees</strong></p>
+<p>CRAN rebuilds every vignette within a fixed compute budget, so the forests here are sized to it: 100 trees, where the companion paper grows 1,000. We treat 500 trees as the bare minimum, enough only to check that the code runs; about 5,000 is typical in production, so do not copy the tree count here into an analysis.</p>
+</blockquote>
 </div>
 <p>The forest splits on 6 randomly selected candidate variables at each node and stops at a terminal node size of 5. By default <strong>randomForestSRC</strong> grows each tree on 63.2 percent of the sales, drawn without replacement, and the sales left out of that sample (the out-of-bag sales) give an honest estimate of the tree’s prediction error.</p>
 <section class="level2"><h3 id="has-the-forest-converged">Has the forest converged?<a class="anchor" aria-label="anchor" href="#has-the-forest-converged"></a>

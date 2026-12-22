@@ -86,7 +86,7 @@
       <h1>Random Forest Survival Analysis with ggRandomForests</h1>
 
       <p class="author">John Ehrlinger</p>
-      <p class="date">2026-12-21</p>
+      <p class="date">2026-12-22</p>
 
       <small class="dont-index">Source: <a href="https://github.com/ehrlinger/ggRandomForests/blob/main/vignettes/ggRandomForests-survival.qmd" class="external-link"><code>vignettes/ggRandomForests-survival.qmd</code></a></small>
       <div class="d-none name"><code></code></div>
@@ -263,6 +263,12 @@
 <span><span class="co">#&gt;              (OOB) standardized CRPS: 0.15454623</span></span>
 <span><span class="co">#&gt;    (OOB) Requested performance error: 0.31158231</span></span></code></pre>
 </div>
+</div>
+<div>
+<blockquote>
+<p><strong>Why 100 trees</strong></p>
+<p>CRAN rebuilds every vignette within a fixed compute budget, so the forests here are sized to it: 100 trees, where the companion paper grows 1,000. We treat 500 trees as the bare minimum, enough only to check that the code runs; about 5,000 is typical in production, so do not copy the tree count here into an analysis.</p>
+</blockquote>
 </div>
 <p>The forest has 100 trees (the companion paper grows 1,000), tries 7 candidate variables at each split and stops at a terminal node size of 15. Each tree is grown on 63.2 percent of the patients, drawn without replacement, and the out-of-bag patients left over give an honest test set for that tree. For a survival forest the OOB error is one minus the concordance index: the proportion of usable patient pairs in which the patient predicted to be at higher risk is the one who died first. Since <strong>randomForestSRC</strong> 3.5.0 it is computed with the inverse probability of censoring weights of <span class="citation" data-cites="Uno:2011">Uno et al. (<a href="#ref-Uno:2011" role="doc-biblioref">2011</a>)</span>. An error of 0.5 is no better than a coin toss, and 0 is a perfect ordering.</p>
 <div class="cell" data-layout-align="center">
