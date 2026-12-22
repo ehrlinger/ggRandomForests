@@ -53,10 +53,15 @@ reaching.
 
 A distance has no natural units, so on its own it only ranks.
 \code{\link[varPro]{outpro.null}} supplies the ruler: it scores a reference
-sample (the training cases, or typical cases you give it as
-\code{nulldata}) and keeps the empirical distribution of those distances.
-A \code{percentile} of 0.99 says that 99 percent of the reference distances
+sample and keeps the empirical distribution of those distances. A
+\code{percentile} of 0.99 says that 99 percent of the reference distances
 are no larger than this one.
+
+To use the training cases as the reference, leave \code{nulldata} out.
+Then no case counts as its own neighbor. If you pass the training data as
+\code{nulldata}, each case matches itself at distance zero, the reference
+distances shrink, and the percentiles of new cases come out too high. Keep
+\code{nulldata} for typical cases the forest was not trained on.
 }
 
 \section{Which variables the distance looks at}{
@@ -65,11 +70,13 @@ The variables come from the \code{varpro} fit. With the default
 \code{reduce = TRUE}, \code{outpro} uses only the variables that were
 selected as important for the outcome, weighted by that importance (when
 fewer than two pass its cutoff, it falls back to every variable in the
-importance table). A case can be very unusual on a variable the outcome does not depend on and still
-get a small distance. To measure the distance on every variable in the
-forest, or on a set you name, set \code{reduce} in the \code{outpro} call.
-The variables used are in the \code{provenance} attribute, and
-\code{summary()} prints them.
+importance table). varPro squares the importance to get the weight, so in
+the default distance a variable with half the importance counts a quarter
+as much. A case can be very unusual on a variable the outcome does not
+depend on and still get a small distance. To measure the distance on every
+variable in the forest, or on a set you name, set \code{reduce} in the
+\code{outpro} call. The variables used are in the \code{provenance}
+attribute, and \code{summary()} prints them.
 
 \code{outpro} takes a \code{varpro} fit or an \code{rfsrc} forest. It
 refuses a \code{\link[varPro]{uvarpro}} fit.
@@ -94,17 +101,19 @@ computed the same way, so make both calls from the same fit with the same
 \code{reduce}, \code{cutoff}, \code{neighbor} and \code{distancef}.
 \code{gg_outpro()} compares the variables, weights, training means and
 standard deviations, neighbor count and distance method, and stops when
-they differ. It cannot see \code{max.tree} or \code{max.rules.tree}, which
-matter for the forest-based distances. With \code{distancef = "kernel"} the
-scale is estimated separately in each call, so distances from two calls are
-not strictly comparable.
+they differ. For the forest-based distances (every \code{distancef} but the
+default \code{"knn"}) there are differences it cannot see:
+\code{max.tree}, \code{max.rules.tree}, and a different forest with the
+same variables and weights. With \code{distancef = "kernel"} the scale is
+estimated separately in each call, so distances from two calls are not
+strictly comparable.
 
 Training cases scored against their own reference have evenly spread
 percentiles by construction. For those, look at \code{distance}.
 }
 
 \examples{
-\dontshow{if (interactive()) withAutoprint(\{ # examplesIf}
+\dontshow{if (interactive() || identical(Sys.getenv("IN_PKGDOWN"), "true")) withAutoprint(\{ # examplesIf}
 set.seed(42)
 train <- mtcars[1:24, ]
 test  <- mtcars[25:32, ]

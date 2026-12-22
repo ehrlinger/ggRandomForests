@@ -48,14 +48,22 @@ those without \code{null}.
 
 \section{Comparing cohorts}{
 
-Bind several \code{\link{gg_outpro}} results with a \code{method} label
-column and both panels color by it. Percentiles are drawn only when every
-scored case has one. Raw distances are comparable only between calls that
-used the same fit and settings.
+Give each \code{\link{gg_outpro}} result a \code{method} label column, bind
+them, and both panels color by it:
+\preformatted{
+a$method <- "train"
+b$method <- "new"
+plot(rbind(a, b))
+}
+Add the column with \code{$}, as here. \code{cbind()} returns a plain
+\code{data.frame}, and \code{plot()} then misses this method.
+
+Percentiles are drawn only when every scored case has one. Raw distances
+are comparable only between calls that used the same fit and settings.
 }
 
 \examples{
-\dontshow{if (interactive()) withAutoprint(\{ # examplesIf}
+\dontshow{if (interactive() || identical(Sys.getenv("IN_PKGDOWN"), "true")) withAutoprint(\{ # examplesIf}
 set.seed(42)
 vp <- varPro::varpro(mpg ~ ., data = mtcars, ntree = 50)
 gg <- gg_outpro(varPro::outpro(vp))

@@ -259,6 +259,17 @@ test_that("plot.gg_outpro: a method column colors by cohort", {
   # some percentiles are missing, so both cohorts are drawn as distances
   expect_match(p$labels$y, "Distance")
   expect_length(unique(ggplot2::layer_data(plot(gg, panel = "density"))$fill), 2L)
+
+  # the idiom in ?plot.gg_outpro keeps the class, so plot() finds the method
+  a <- gg_outpro(.mock_outpro())
+  b <- gg_outpro(.mock_outpro_new(), null = .mock_outpro_null())
+  a$method <- "train"
+  b$method <- "new"
+  ab <- rbind(a, b)
+  expect_s3_class(ab, c("gg_outpro", "data.frame"), exact = TRUE)
+  d <- plot(ab, panel = "elbow")$data
+  cols <- c("score", "method", "rank")
+  expect_equal(as.list(d[cols]), as.list(p$data[cols]))
 })
 
 test_that("print and summary report the reference and the variables", {
