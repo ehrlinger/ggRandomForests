@@ -108,6 +108,17 @@ same variables and weights. With \code{distancef = "kernel"} the scale is
 estimated separately in each call, so distances from two calls are not
 strictly comparable.
 
+The same settings are not always enough. With \code{reduce = TRUE}, varPro
+recomputes the variable weights in each call, from a random sample of at
+most 150 trees and at most 150 rules per tree (the defaults of the
+\code{varpro} fit). With more trees than that, or larger trees, two calls
+get different weights, and sometimes different variables, and
+\code{gg_outpro()} stops.
+Call \code{set.seed()} with the same value right before \code{outpro} and
+again right before \code{outpro.null}, as in the example. Raising
+\code{max.tree} in those two calls does not help: it is not used for the
+weights.
+
 Training cases scored against their own reference have evenly spread
 percentiles by construction. For those, look at \code{distance}.
 }
@@ -120,8 +131,12 @@ test  <- mtcars[25:32, ]
 vp <- varPro::varpro(mpg ~ ., data = train, ntree = 50)
 
 # Score the held-out cars, with the training cars as the reference.
-gg <- gg_outpro(varPro::outpro(vp, newdata = test),
-                null = varPro::outpro.null(vp))
+# The same seed before each call gives both the same variable weights.
+set.seed(1)
+op <- varPro::outpro(vp, newdata = test)
+set.seed(1)
+ref <- varPro::outpro.null(vp)
+gg <- gg_outpro(op, null = ref)
 gg
 summary(gg)
 plot(gg, threshold = 0.95)

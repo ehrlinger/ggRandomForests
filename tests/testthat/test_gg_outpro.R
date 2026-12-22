@@ -77,6 +77,21 @@ test_that("gg_outpro: every setting is compared with the null", {
                "differ in distancef\\.")
 })
 
+test_that("gg_outpro: a weights mismatch says to reseed, others do not", {
+  op  <- .mock_outpro()
+  ref <- .mock_outpro_null()
+  ref$distance.args$weights.used <- c(0.8, 0.3)
+  expect_error(gg_outpro(op, null = ref), "same value right before each call")
+  ref <- .mock_outpro_null()
+  ref$selected.variables <- c("disp", "wt")
+  expect_error(gg_outpro(op, null = ref), "same value right before each call")
+
+  ref <- .mock_outpro_null()
+  ref$neighbor <- 10
+  err <- expect_error(gg_outpro(op, null = ref), "differ in neighbor\\.")
+  expect_no_match(conditionMessage(err), "set.seed", fixed = TRUE)
+})
+
 test_that("gg_outpro: columns, percentile and provenance", {
   op <- .mock_outpro()
   gg <- gg_outpro(op)
@@ -139,6 +154,22 @@ test_that("gg_outpro: a null computed with other settings errors", {
                "differ in neighbor")
   expect_error(gg_outpro(op, null = varPro::outpro.null(v, distancef = "euclidean")),
                "distancef")
+})
+
+test_that("gg_outpro: with over 150 trees the two calls need the same seed", {
+  skip_on_cran()
+  # varPro weighs the variables from a random 150 of these 200 trees.
+  set.seed(42)
+  v <- varPro::varpro(mpg ~ ., data = mtcars, ntree = 200)
+  set.seed(1)
+  op <- varPro::outpro(v, newdata = .outpro_newcars())
+  set.seed(1)
+  ref <- varPro::outpro.null(v)
+  expect_false(anyNA(gg_outpro(op, null = ref)$percentile))
+
+  set.seed(2)
+  ref <- varPro::outpro.null(v)
+  expect_error(gg_outpro(op, null = ref), "same value right before each call")
 })
 
 test_that("gg_outpro: in-sample result has one row per training case", {
