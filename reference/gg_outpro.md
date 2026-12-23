@@ -166,8 +166,8 @@ gg
 summary(gg)
 #> <gg_outpro>  from varPro::outpro  |  n: 8
 #>   rows: 8
-#>   variables: wt, hp, cyl, disp, drat
-#>   distance quantiles (5%/50%/95%): 0.07884 / 0.1538 / 0.2167
+#>   variables: wt, cyl, disp, hp, drat
+#>   distance quantiles (5%/50%/95%): 0.02833 / 0.123 / 0.2005
 #>   cases above the 95th reference percentile: 0 of 8
 plot(gg, threshold = 0.95)
 ```
