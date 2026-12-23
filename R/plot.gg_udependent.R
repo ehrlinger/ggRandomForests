@@ -203,6 +203,15 @@ plot.gg_udependent <- function(x, layout = "fr", labels = NULL, ...) {
 ## them.
 #' @noRd
 .udep_label_cm <- function(label) {
+  ## Measuring text needs a graphics device.  Always use a null one: with none
+  ## open, R would open its default and leave Rplots.pdf behind, and measuring
+  ## on the caller's would start a page there before the plot is drawn.
+  old <- grDevices::dev.cur()
+  grDevices::pdf(NULL)
+  on.exit({
+    grDevices::dev.off()
+    if (old > 1L) grDevices::dev.set(old)
+  })
   unclass(ggraph::label_rect(label, fontsize = 3 * ggplot2::.pt))[
     c("width", "height")]
 }
