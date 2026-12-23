@@ -1,56 +1,70 @@
 ##=============================================================================
 #' Individual (local) variable importance from a varPro fit
 #'
-#' Tidy wrapper around [varPro::ivarpro()] for the regression or
-#' classification family. Returns one row per (observation, variable)
-#' pair where the local-importance cell is non-NA; classification adds
-#' a `class` column. `which_obs` collapses to a per-observation
+#' Tidy wrapper around [varPro::ivarpro()] for regression, classification
+#' and survival fits. Each value is a local slope: how the forest's
+#' prediction for one observation changes as one variable changes. Returns
+#' one row per (observation, variable) pair where the local-importance cell
+#' is non-NA; classification adds a `class` column. `which_obs` collapses to a per-observation
 #' profile; `which_class` collapses to a single class. Optional
 #' `ivarpro_fit` argument lets callers cache the expensive
 #' `ivarpro()` call.
 #'
 #' @section What this is doing:
-#' The varPro framework builds importance from release rules: for a given
-#' rule region, it compares a local estimator inside that region to what
-#' the estimator becomes after the constraint on the tested variable is
-#' removed ("released"). That contrast is summed over many rules and trees
-#' to get a global z-score: the quantity [gg_varpro()] shows. What
-#' `ivarpro()` adds is a per-observation view of the same mechanism.
+#' `ivarpro()` explains the forest's own out-of-bag predictions, one
+#' observation at a time. Its scores are local slopes (Lu and Ishwaran call
+#' them gradients): how the prediction changes as one predictor changes, near
+#' that observation. They are not the release-rule contrasts that
+#' [gg_varpro()] summarizes, although they are computed on the same rules.
 #'
-#' Concretely: `ivarpro()` walks the forest's rules and, for each
-#' (observation, variable) pair, computes a scaled per-rule contribution
-#' to predicting that observation. Per-rule LOO removes the observation
-#' from its own rule before scoring, so the contribution is not inflated
-#' by the observation having helped define the region. Per-region scaling
-#' (`scale = "local"`, default) standardizes the contribution by the
-#' rule's local response standard deviation so values are comparable
-#' across rules of different size. Aggregating those per-rule scores into
-#' one number per (obs, variable) pair gives the `local_imp` cell.
+#' Each forest rule marks out a region. To study one predictor, `ivarpro()`
+#' drops the rule's restrictions on that predictor and keeps the others, which
+#' adds observations to the comparison group. For a continuous predictor it
+#' then fits a straight line to the predictions of the observations near the
+#' rule's center and keeps the slope. For a 0/1 predictor the slope is the
+#' difference in mean prediction between the two levels. With
+#' `use.loo = TRUE` (the default), leave-one-out prediction error chooses how
+#' wide that neighborhood is. Each rule's slope goes to the rule's
+#' out-of-bag members, and an observation's score is the average over the
+#' rules that apply to it.
 #'
-#' No permutation, no synthetic data: the contrast is always between real
-#' subsets of the observed data, defined by the forest's own rules. This
-#' is the same no-synthetic-features property that distinguishes
-#' [gg_varpro()] from the permutation (or anti-split) importance that
-#' [gg_vimp()] reports.
+#' No permutation and no synthetic data: every slope is fitted to observed
+#' rows. This is the property that separates the varPro family from the
+#' permutation (or anti-split) importance that [gg_vimp()] reports.
 #'
 #' @section What `local_imp` actually is (pedantic):
-#' `local_imp[i, v]` is the **scaled aggregated rule contribution** of
-#' variable `v` to predicting observation `i`, NOT a permutation
-#' importance and NOT a SHAP value. **Sign carries direction** of the
-#' local response shift inside the rule's region. **Magnitude is on
-#' the response scale** when `scale = "global"`, or unit-free when
-#' `scale = "local"` (the default). The matrix is **heavily sparse**:
-#' an observation contributes only to rules that retain it as OOB; on
-#' real data, per-variable NA fractions of 50-95% are common.
+#' `local_imp[i, v]` is the **average local slope** of the prediction in
+#' variable `v` for observation `i`, NOT a permutation importance and NOT a
+#' SHAP value: a row's scores do not add up to its prediction. **Sign carries
+#' direction**: positive means the prediction rises with `v` near observation
+#' `i`, negative means it falls. **Magnitude depends on `scale`**.
+#' `scale = "local"` (the default) multiplies the slope by the predictor's
+#' spread in the neighborhood, and `scale = "global"` by its standard
+#' deviation over the training data; both are in the units of the prediction.
+#' `scale = "none"` leaves the slope per unit of the predictor, so variables
+#' in different units cannot be ranked against each other. `use.abs = TRUE`
+#' averages absolute slopes and discards the direction.
+#'
+#' The matrix is **heavily sparse**: an observation is scored only by rules
+#' that hold it out-of-bag, and only where there are enough observations to
+#' fit a slope. On real data, per-variable NA fractions of 50-95% are common.
 #' Comparison with `gg_varpro()` (aggregate split-strength) and
 #' `gg_beta_varpro()` (per-rule lasso beta) is diagnostic: a variable
-#' that's important globally but has low per-observation contribution
-#' for a specific case is interesting; the inverse (high local but
-#' low global) flags a regime-specific signal.
+#' that's important globally but has a flat slope for a specific case is
+#' interesting; the inverse (steep locally but unimportant globally) flags a
+#' regime-specific signal.
+#'
+#' @section Survival:
+#' For a survival fit the prediction is the forest's ensemble mortality, a
+#' relative-risk score and not a probability. A positive `local_imp` means
+#' predicted mortality rises with the variable near that observation, so
+#' higher is worse. The output has the same columns as a regression fit.
+#' A `varpro()` fit to several RMST horizons is multivariate regression
+#' (`regr+`), which this wrapper does not support.
 #'
 #' @section What's in the output:
-#' Long-format tidy frame. Regression has columns `obs`, `variable`,
-#' `local_imp`, `selected`. Classification adds a `class` column
+#' Long-format tidy frame. Regression and survival have columns `obs`,
+#' `variable`, `local_imp`, `selected`. Classification adds a `class` column
 #' (factor in response-level order). `variable` is a factor whose
 #' levels run in ascending `mean(|local_imp|)` across all rows, so the
 #' most important variable is the last level and plots at the top;
@@ -61,8 +75,8 @@
 #' defined.
 #'
 #' Provenance attribute carries `source`, `family`, `ntree`, `cutoff`
-#' (named numeric vector: length 1 named `"regr"` for regression,
-#' length K named with class levels for classification),
+#' (named numeric vector: length 1 named `"regr"` for regression or
+#' `"surv"` for survival, length K named with class levels for classification),
 #' `cutoff_default`, `use.loo`, `scale`, `n_train`, `n_obs`, `n_var`,
 #' `precomputed`, `xvar.names`, `class_levels` (classification only),
 #' `which_obs`, `which_class`.
@@ -75,8 +89,8 @@
 #' locally but not globally (or vice versa).
 #'
 #' @section Caching:
-#' `ivarpro()` is **the most expensive call in varPro** (per-rule
-#' leave-one-out + per-region scaling, often minutes on real data).
+#' `ivarpro()` is **the most expensive call in varPro** (a neighborhood
+#' search for every rule, often minutes on real data).
 #' Compute it once and reuse:
 #'
 #' ```r
@@ -115,11 +129,11 @@
 #' per-rule LOO subsampling can drift across separate calls. Reuse
 #' `ivarpro_fit` when reproducibility matters.
 #'
-#' @note Multivariate regression (`regr+`) and survival fits are not
-#'   supported. The unsupported-family path reports the family it received.
+#' @note Multivariate regression (`regr+`) fits are not supported. The
+#'   unsupported-family path reports the family it received.
 #'
-#' @param object A `varpro` fit from [varPro::varpro()] (regression or
-#'   classification family).
+#' @param object A `varpro` fit from [varPro::varpro()] (regression,
+#'   classification or survival family).
 #' @param ... Forwarded to [varPro::ivarpro()] when `ivarpro_fit = NULL`;
 #'   ignored otherwise (with a warning). Documented forwardables:
 #'   `adaptive`, `cut`, `cut.max`, `ncut`, `nmin`, `nmax`, `noise.na`,
@@ -130,21 +144,27 @@
 #'   binary classification fit resolves to the last factor level
 #'   (positive-class convention), or to the one level that has a profile
 #'   when the fit was not mirrored. Ignored with a warning on regression
-#'   fits.
+#'   and survival fits.
 #' @param cutoff Selection threshold on `|local_imp|`. `NULL` (default)
 #'   resolves to the per-class `mean(|local_imp|)` (or per-frame mean
-#'   for regression). A numeric scalar broadcasts. A named numeric
+#'   for regression and survival). A numeric scalar broadcasts. A named numeric
 #'   vector (names a subset of class levels) overrides per class with
 #'   fallback to the per-class mean for missing names.
 #' @param ivarpro_fit Optional pre-computed [varPro::ivarpro()] result
 #'   for the same `object`. Shape-validated.
 #'
 #' @return A `data.frame` of class `c("gg_ivarpro", "data.frame")`.
-#'   Regression: columns `obs / variable / local_imp / selected`.
+#'   Regression and survival: columns
+#'   `obs / variable / local_imp / selected`.
 #'   Classification: long-format with an extra `class` column.
 #'   `variable` is a factor whose levels run in ascending
 #'   `mean(|local_imp|)` across all rows, most important last (the unified
 #'   ranking axis shared across facets / panels).
+#'
+#' @references
+#' Lu, M. and Ishwaran, H. (2025). Individual variable priority: a
+#' model-independent local gradient method for variable importance.
+#' \emph{Artificial Intelligence Review}, 58:407.
 #'
 #' @seealso [gg_varpro()], [gg_vimp()], [gg_beta_varpro()], [varPro::ivarpro()].
 #'
@@ -180,10 +200,10 @@ gg_ivarpro.varpro <- function(object, ..., which_obs = NULL,
                               which_class = NULL, cutoff = NULL,
                               ivarpro_fit = NULL) {
   fam <- object$family
-  if (!fam %in% c("regr", "class")) {
+  if (!fam %in% c("regr", "class", "surv")) {
     stop(sprintf(
-      paste0("gg_ivarpro supports varPro regression and classification ",
-             "fits only; got family = '%s'."),
+      paste0("gg_ivarpro supports varPro regression, classification and ",
+             "survival fits only; got family = '%s'."),
       fam
     ), call. = FALSE)
   }
@@ -200,17 +220,19 @@ gg_ivarpro.varpro <- function(object, ..., which_obs = NULL,
 
   iv <- .resolve_ivarpro_fit(ivarpro_fit, object, fam, list(...))
 
-  # Warn on which_class with regression
-  if (fam == "regr" && !is.null(which_class)) {
-    warning("gg_ivarpro: which_class ignored for regression family.",
+  # Warn on which_class with regression or survival
+  if (fam != "class" && !is.null(which_class)) {
+    warning("gg_ivarpro: which_class ignored for ",
+            if (fam == "surv") "survival" else "regression", " family.",
             call. = FALSE)
     which_class <- NULL
   }
 
-  n_train <- if (fam == "regr") nrow(iv) else nrow(iv[[1L]])
+  n_train <- if (fam == "class") nrow(iv[[1L]]) else nrow(iv)
   which_obs <- .validate_which_obs(which_obs, n_train)
 
-  if (fam == "regr") {
+  # Survival has the regression shape: one frame, explaining OOB mortality.
+  if (fam != "class") {
     return(.gg_ivarpro_regr(object, iv, cutoff, which_obs, ivarpro_fit,
                             dots_use_loo, dots_scale))
   }
@@ -315,10 +337,11 @@ gg_ivarpro.varpro <- function(object, ..., which_obs = NULL,
   xvars <- object$xvar.org.names
   n_train <- nrow(object$x)
 
-  if (fam == "regr") {
+  if (fam != "class") {
     if (!is.data.frame(ivarpro_fit)) {
       stop("gg_ivarpro: ivarpro_fit does not look like a varPro::ivarpro() ",
-           "result (expected a data.frame for the regression family).",
+           "result (expected a data.frame for the regression or survival ",
+           "family).",
            call. = FALSE)
     }
     # varPro::ivarpro() may omit columns for variables it deems
@@ -453,9 +476,9 @@ gg_ivarpro.varpro <- function(object, ..., which_obs = NULL,
   class(long) <- c("gg_ivarpro", "data.frame")
   attr(long, "provenance") <- list(
     source         = "varPro::ivarpro",
-    family         = "regr",
+    family         = object$family,
     ntree          = if (!is.null(object$ntree)) as.integer(object$ntree) else NA_integer_,
-    cutoff         = stats::setNames(resolved_cutoff, "regr"),
+    cutoff         = stats::setNames(resolved_cutoff, object$family),
     cutoff_default = is.null(cutoff),
     use.loo        = use_loo,
     scale          = scale_arg,

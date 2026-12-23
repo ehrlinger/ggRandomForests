@@ -338,17 +338,59 @@ test_that("gg_ivarpro warns when ... is supplied alongside ivarpro_fit", {
 # ---- family guard ---------------------------------------------------------
 
 test_that("gg_ivarpro names its supported families in unsupported-family errors", {
-  surv <- structure(list(family = "surv"), class = "varpro")
   regr_plus <- structure(list(family = "regr+"), class = "varpro")
 
   expect_error(
-    gg_ivarpro(surv),
-    "^gg_ivarpro supports varPro regression and classification fits only; got family = 'surv'\\.$"
-  )
-  expect_error(
     gg_ivarpro(regr_plus),
-    "^gg_ivarpro supports varPro regression and classification fits only; got family = 'regr\\+'\\.$"
+    "^gg_ivarpro supports varPro regression, classification and survival fits only; got family = 'regr\\+'\\.$"
   )
+})
+
+# ---- survival -------------------------------------------------------------
+
+test_that("gg_ivarpro survival carries ivarpro's signed mortality slopes", {
+  v  <- .varpro_pbc()
+  iv <- .ivarpro_pbc()
+  gg <- gg_ivarpro(v, ivarpro_fit = iv)
+
+  expect_s3_class(gg, "gg_ivarpro")
+  expect_named(gg, c("obs", "variable", "local_imp", "selected"))
+  prov <- attr(gg, "provenance")
+  expect_identical(prov$family, "surv")
+  expect_named(prov$cutoff, "surv")
+  expect_true(prov$precomputed)
+
+  # Every finite cell survives, unchanged and in place.
+  expect_equal(nrow(gg), sum(is.finite(as.matrix(iv))))
+  src <- mapply(function(i, j) iv[[j]][i], gg$obs, as.character(gg$variable))
+  expect_equal(gg$local_imp, unname(src))
+
+  # The prediction explained is OOB mortality, which rises with bilirubin.
+  expect_equal(attr(iv, "data")$y, as.numeric(v$rf$predicted.oob))
+  expect_gt(mean(gg$local_imp[gg$variable == "bili"]), 0)
+})
+
+test_that("gg_ivarpro survival runs ivarpro() itself and filters to one obs", {
+  v   <- .varpro_pbc()
+  gg  <- gg_ivarpro(v)
+  expect_false(attr(gg, "provenance")$precomputed)
+  one <- gg_ivarpro(v, ivarpro_fit = .ivarpro_pbc(), which_obs = gg$obs[1L])
+  expect_true(all(one$obs == gg$obs[1L]))
+})
+
+test_that("gg_ivarpro survival warns on which_class and rejects a list fit", {
+  v  <- .varpro_pbc()
+  iv <- .ivarpro_pbc()
+  expect_warning(gg_ivarpro(v, ivarpro_fit = iv, which_class = "a"),
+                 "ignored for survival family")
+  expect_error(gg_ivarpro(v, ivarpro_fit = list(iv)), "regression or survival")
+})
+
+test_that("gg_ivarpro survival plots, prints and summarizes", {
+  gg <- gg_ivarpro(.varpro_pbc(), ivarpro_fit = .ivarpro_pbc())
+  expect_s3_class(ggplot2::ggplot_build(plot(gg)), "ggplot_built")
+  expect_output(print(gg), "surv")
+  expect_s3_class(summary(gg), "summary.gg_ivarpro")
 })
 
 # ---- plot dispatch matrix --------------------------------------------------

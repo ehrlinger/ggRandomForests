@@ -162,6 +162,27 @@ test_that("plot.gg_udependent default returns a ggplot", {
   expect_s3_class(p, "ggplot")
 })
 
+test_that("plot.gg_udependent draws arrowheads only on a directed graph", {
+  skip_on_cran()
+  skip_if_not_installed("ggraph")
+  edge_arrow <- function(p) {
+    is_edge <- vapply(p$layers, function(l) inherits(l$geom, "GeomEdgePath"),
+                      logical(1))
+    p$layers[[which(is_edge)]]$geom_params$arrow
+  }
+  expect_s3_class(edge_arrow(plot(make_ggu(directed = TRUE))), "arrow")
+  expect_null(edge_arrow(plot(make_ggu(directed = FALSE))))
+})
+
+test_that("plot.gg_udependent labels have an opaque fill", {
+  skip_on_cran()
+  skip_if_not_installed("ggraph")
+  d <- ggplot2::ggplot_build(plot(make_ggu()))$data
+  lab <- Filter(function(x) all(c("label", "fill") %in% names(x)), d)
+  expect_length(lab, 1L)
+  expect_true(all(lab[[1L]]$fill == "white"))
+})
+
 test_that("plot.gg_udependent layout='kk' returns a ggplot", {
   skip_on_cran()
   skip_if_not_installed("ggraph")

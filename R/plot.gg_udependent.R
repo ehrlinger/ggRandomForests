@@ -18,6 +18,13 @@
 #' stronger dependencies; thin, faint edges sit near the threshold and
 #' are the ones that would disappear first if you raised it.
 #'
+#' In a directed graph each edge ends in an arrowhead. The edge from
+#' \eqn{i} to \eqn{j} carries \eqn{I[i, j]}: how much knowing \eqn{j}
+#' helps separate \eqn{i}'s regions from their release. The arrow does not
+#' mean that \eqn{i} causes \eqn{j}. An edge with a head at both ends is
+#' two dependencies, one each way. With \code{directed = FALSE} there are
+#' no arrowheads.
+#'
 #' Gray, low-degree nodes are the ones UVarPro thinks are not
 #' contributing much to the structure. (Truly isolated nodes are
 #' dropped by `gg_udependent()` before the graph is drawn; what you
@@ -54,7 +61,8 @@
 #' A signal variable (\code{selected = TRUE}) gets a blue node
 #' (\code{#4e8fcd}); the rest are gray (\code{#888888}).  Node size grows
 #' with degree.  Edge width and opacity both grow with the raw dependency
-#' weight \code{I[i,j]}.
+#' weight \code{I[i,j]}.  Each label sits just above its node, on a white
+#' background, so the node's color and size stay visible.
 #'
 #' @return A \code{ggplot} object (built via ggraph).
 #'
@@ -126,20 +134,37 @@ plot.gg_udependent <- function(x, layout = "fr", labels = NULL, ...) {
   igraph::V(x$graph)$node_label <-
     .apply_forest_labels(igraph::V(x$graph)$name, lab_lookup)
 
-  ggraph::ggraph(x$graph, layout = layout) +
+  edge_aes <- ggplot2::aes(width = .data[["weight"]],
+                           alpha = .data[["weight"]])
+  edges <- if (igraph::is_directed(x$graph)) {
+    ## Stop each edge short of its node so the arrowhead shows.  An edge coming
+    ## down steeply from above stops earlier, clear of the node's label.
+    cap <- ggplot2::aes(end_cap = ggraph::circle(
+      ifelse(.data[["y"]] - .data[["yend"]] >
+               abs(.data[["x"]] - .data[["xend"]]), 7, 3.5), "mm"))
     ggraph::geom_edge_link(
-      ggplot2::aes(width = .data[["weight"]],
-                   alpha = .data[["weight"]]),
-      color = "#4e8fcd"
-    ) +
+      utils::modifyList(edge_aes, cap),
+      color = "#4e8fcd",
+      arrow = ggplot2::arrow(length = ggplot2::unit(2.5, "mm"),
+                             type = "closed")
+    )
+  } else {
+    ggraph::geom_edge_link(edge_aes, color = "#4e8fcd")
+  }
+
+  ggraph::ggraph(x$graph, layout = layout) +
+    edges +
     ggraph::geom_node_point(
       ggplot2::aes(color = factor(.data[["selected"]]),
                    size  = .data[["degree"]])
     ) +
     ggraph::geom_node_label(
       ggplot2::aes(label = .data[["node_label"]]),
-      size = 3, show.legend = FALSE
+      ## theme_void()'s paper is transparent from ggplot2 4.0, and geom_label
+      ## takes its default fill from it, so set the fill here.
+      fill = "white", size = 3, vjust = -0.6, show.legend = FALSE
     ) +
+    ggplot2::coord_cartesian(clip = "off") +
     ggplot2::scale_color_manual(
       values = c("TRUE" = "#4e8fcd", "FALSE" = "#888888"),
       guide  = "none"
