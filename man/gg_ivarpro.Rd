@@ -117,6 +117,8 @@ For a survival fit the prediction is the forest's ensemble mortality, a
 relative-risk score and not a probability. A positive \code{local_imp} means
 predicted mortality rises with the variable near that observation, so
 higher is worse. The output has the same columns as a regression fit.
+This holds for a \code{varpro()} fit with a single \code{rmst} horizon too: it is
+still a survival fit, and the scores explain mortality, not RMST.
 A \code{varpro()} fit to several RMST horizons is multivariate regression
 (\verb{regr+}), which this wrapper does not support.
 }

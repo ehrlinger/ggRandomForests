@@ -175,12 +175,22 @@ test_that("plot.gg_udependent draws arrowheads only on a directed graph", {
 })
 
 test_that("directed edges from above stop clear of the node's label", {
+  skip_on_cran()
   skip_if_not_installed("ggraph")
   cap <- unclass(.udep_end_cap(above = c(TRUE, TRUE, FALSE),
                                label = c("Sepal.Length", "rm", "rm")))
   expect_identical(cap$geometry, c("rect", "rect", "circle"))
   expect_gt(cap$width[1L], cap$width[2L])      # follows the label's width
   expect_gt(cap$height[2L], cap$height[3L])
+})
+
+test_that("plot.gg_udependent leaves room for a long node label", {
+  skip_on_cran()
+  skip_if_not_installed("ggraph")
+  gg   <- make_ggu()
+  long <- stats::setNames(strrep("W", 30L), igraph::V(gg$graph)$name[1L])
+  room <- function(p) as.numeric(p$theme$legend.box.spacing)
+  expect_gt(room(plot(gg, labels = long)), room(plot(gg)))
 })
 
 test_that("plot.gg_udependent labels have an opaque fill", {

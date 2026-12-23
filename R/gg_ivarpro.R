@@ -59,6 +59,8 @@
 #' relative-risk score and not a probability. A positive `local_imp` means
 #' predicted mortality rises with the variable near that observation, so
 #' higher is worse. The output has the same columns as a regression fit.
+#' This holds for a `varpro()` fit with a single `rmst` horizon too: it is
+#' still a survival fit, and the scores explain mortality, not RMST.
 #' A `varpro()` fit to several RMST horizons is multivariate regression
 #' (`regr+`), which this wrapper does not support.
 #'

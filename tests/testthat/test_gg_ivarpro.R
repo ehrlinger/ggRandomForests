@@ -349,6 +349,7 @@ test_that("gg_ivarpro names its supported families in unsupported-family errors"
 # ---- factor predictors ----------------------------------------------------
 
 test_that("gg_ivarpro keeps every encoded level of a factor predictor", {
+  skip_on_cran()
   skip_if_not_installed("varPro")
   set.seed(20261223L)
   n <- 300L
@@ -377,6 +378,7 @@ test_that("gg_ivarpro keeps every encoded level of a factor predictor", {
 # ---- survival -------------------------------------------------------------
 
 test_that("gg_ivarpro survival carries ivarpro's signed mortality slopes", {
+  skip_on_cran()
   v  <- .varpro_pbc()
   iv <- .ivarpro_pbc()
   gg <- gg_ivarpro(v, ivarpro_fit = iv)
@@ -399,14 +401,19 @@ test_that("gg_ivarpro survival carries ivarpro's signed mortality slopes", {
 })
 
 test_that("gg_ivarpro survival runs ivarpro() itself and filters to one obs", {
+  skip_on_cran()
   v   <- .varpro_pbc()
+  set.seed(20260526L)
   gg  <- gg_ivarpro(v)
   expect_false(attr(gg, "provenance")$precomputed)
-  one <- gg_ivarpro(v, ivarpro_fit = .ivarpro_pbc(), which_obs = gg$obs[1L])
+  set.seed(20260526L)
+  one <- gg_ivarpro(v, which_obs = gg$obs[1L])
+  expect_gt(nrow(one), 0L)
   expect_true(all(one$obs == gg$obs[1L]))
 })
 
 test_that("gg_ivarpro survival warns on which_class and rejects a list fit", {
+  skip_on_cran()
   v  <- .varpro_pbc()
   iv <- .ivarpro_pbc()
   expect_warning(gg_ivarpro(v, ivarpro_fit = iv, which_class = "a"),
@@ -415,6 +422,7 @@ test_that("gg_ivarpro survival warns on which_class and rejects a list fit", {
 })
 
 test_that("gg_ivarpro survival plots, prints and summarizes", {
+  skip_on_cran()
   gg <- gg_ivarpro(.varpro_pbc(), ivarpro_fit = .ivarpro_pbc())
   expect_s3_class(ggplot2::ggplot_build(plot(gg)), "ggplot_built")
   expect_output(print(gg), "surv")

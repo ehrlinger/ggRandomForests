@@ -15,5 +15,5 @@
   over the levels now included.
 * `plot.gg_udependent()` draws arrowheads on a directed graph. Node labels have
   a white background again (ggplot2 4.0 had made it transparent) and sit just
-  above their nodes, so a node's color and size stay visible. Labels at the
-  edge of the panel are no longer cut off.
+  above their nodes, so a node's color and size stay visible. The
+  plot leaves room for the labels at its edges.
