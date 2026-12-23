@@ -361,7 +361,7 @@ gradual slope that never levels off.
 The wrappers so far aggregate across observations.
 [`gg_ivarpro()`](https://ehrlinger.github.io/ggRandomForests/reference/gg_ivarpro.md)
 does the opposite: it returns one value per (observation, variable)
-pair, capturing how much variable *v* contributed to predicting
+pair, the local slope of the forest’s prediction in variable *v* near
 observation *i*. The aggregate view is a distribution of those local
 importances per variable; the per-observation view is a horizontal bar
 of one row’s local importances across variables.
@@ -398,14 +398,15 @@ The distribution view tells you which variables drive predictions
 question for a specific case, useful for explaining one prediction back
 to whoever asked.
 
-The per-observation importance is computed by replaying the release-rule
-contrasts restricted to the rules that fire for that observation. It is
-not a Shapley value, but it shares the local-attribution spirit: each
-bar shows how much that variable’s release shifted the local estimator
-for this specific row, averaged over the rules that covered it. Cases
-that are well-represented in the training data (dense rule coverage)
-will have sharper attribution than cases in sparse regions of the
-predictor space.
+Each value is a slope. For every rule that holds the observation
+out-of-bag, `ivarpro()` drops the rule’s restriction on one variable,
+fits a straight line to the forest’s predictions near the rule’s center,
+and averages those slopes over the rules. A bar to the right says the
+predicted value rises with that variable around this row, a bar to the
+left says it falls. It is not a Shapley value, and the bars do not add
+up to the prediction. Cases that are well-represented in the training
+data (dense rule coverage) will have sharper attribution than cases in
+sparse regions of the predictor space.
 
 ## Classification: iris
 
@@ -565,12 +566,11 @@ when you want it.
 Survival is the family where the varPro toolchain shows its limits, and
 being explicit about those limits is more useful than pretending they
 don’t exist. The forest-fitting and the family-agnostic wrappers all
-work; the lasso-refined and individual-importance wrappers don’t,
-because the underlying
+work, and so does individual importance
+([`gg_ivarpro()`](https://ehrlinger.github.io/ggRandomForests/reference/gg_ivarpro.md));
+the lasso-refined wrapper doesn’t, because the underlying
 [`varPro::beta.varpro()`](https://www.randomforestsrc.org/reference/utilities_internal.html)
-and
-[`varPro::ivarpro()`](https://www.randomforestsrc.org/reference/ivarpro.html)
-calls don’t yet extend to right-censored outcomes. A per-rule local
+call doesn’t yet extend to right-censored outcomes. A per-rule local
 lasso for a censored response requires a local partial-likelihood or
 Nelson-Aalen estimator in place of the regression/classification local
 estimator; the design work for that is tracked but not yet landed.
@@ -680,22 +680,30 @@ plot(gg_isopro(iso_pbc))
 
 ![](varpro_files/figure-html/pbc-isopro-1.png)
 
-### Not available for survival: `gg_beta_varpro`, `gg_ivarpro`
+### Local importance: `gg_ivarpro()` on survival
+
+[`gg_ivarpro()`](https://ehrlinger.github.io/ggRandomForests/reference/gg_ivarpro.md)
+works on a survival fit as it does on a regression fit. The prediction
+it explains is the forest’s ensemble mortality, so a positive value
+means predicted mortality rises with that variable near that patient,
+and higher is worse. Mortality is a relative-risk score, not a
+probability, and the slopes are in its units.
+
+### Not available for survival: `gg_beta_varpro`
 
 [`varPro::beta.varpro()`](https://www.randomforestsrc.org/reference/utilities_internal.html)
 errors on survival fits in the current release (it only supports `regr`
-and `class`).
-[`gg_ivarpro()`](https://ehrlinger.github.io/ggRandomForests/reference/gg_ivarpro.md)
-also supports only regression and classification fits. Neither wrapper
-computes local or lasso-beta importance for a survival outcome, where
-the response records an event time and whether the event was observed.
+and `class`), so there is no lasso-beta importance for a survival
+outcome, where the response records an event time and whether the event
+was observed.
 
-If you call either wrapper on a survival fit, the error names the
+If you call the wrapper on a survival fit, the error names the
 unsupported family. The family-support matrix in the closing reference
 section records this. For survival fits, use the parts of the toolkit
 that do work:
 [`gg_varpro()`](https://ehrlinger.github.io/ggRandomForests/reference/gg_varpro.md),
 [`gg_partial_varpro()`](https://ehrlinger.github.io/ggRandomForests/reference/gg_partial_varpro.md),
+[`gg_ivarpro()`](https://ehrlinger.github.io/ggRandomForests/reference/gg_ivarpro.md),
 and
 [`gg_isopro()`](https://ehrlinger.github.io/ggRandomForests/reference/gg_isopro.md).
 
@@ -726,7 +734,7 @@ partialled one level at a time.
 | `gg_varpro` | ✓ | ✓ (`conditional = TRUE`) | ✓ | ✗ (errors) |
 | `gg_isopro` | ✓ (X) | ✓ (X) | ✓ (X) | ✓ (X) |
 | `gg_beta_varpro` | ✓ | ✓ | ✗ (upstream stop) | ✗ (not supported) |
-| `gg_ivarpro` | ✓ | ✓ | ✗ (not supported) | ✗ (not supported) |
+| `gg_ivarpro` | ✓ | ✓ | ✓ (mortality) | ✗ (not supported) |
 
 The lower-right cells mark combinations that the current wrappers do not
 support. Here, `regr+` is varPro’s label for multivariate regression.

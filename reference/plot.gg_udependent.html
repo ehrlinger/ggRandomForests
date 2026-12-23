@@ -118,7 +118,8 @@ rather than installed for you.  If it is missing, run
 <p>A signal variable (<code>selected = TRUE</code>) gets a blue node
 (<code>#4e8fcd</code>); the rest are gray (<code>#888888</code>).  Node size grows
 with degree.  Edge width and opacity both grow with the raw dependency
-weight <code>I[i,j]</code>.</p>
+weight <code>I[i,j]</code>.  Each label sits just above its node, on a white
+background, so the node's color and size stay visible.</p>
     </div>
     <div class="section level2">
     <h2 id="reading-the-network">Reading the network<a class="anchor" aria-label="anchor" href="#reading-the-network"></a></h2>
@@ -134,6 +135,12 @@ the signal set and connects to many others is a hub of the
 dependency structure. Edges with wider, more opaque strokes are
 stronger dependencies; thin, faint edges sit near the threshold and
 are the ones that would disappear first if you raised it.</p>
+<p>In a directed graph each edge ends in an arrowhead. The edge from
+\(i\) to \(j\) carries \(I[i, j]\): how much knowing \(j\)
+helps separate \(i\)'s regions from their release. The arrow does not
+mean that \(i\) causes \(j\). An edge with a head at both ends is
+two dependencies, one each way. With <code>directed = FALSE</code> there are
+no arrowheads.</p>
 <p>Gray, low-degree nodes are the ones UVarPro thinks are not
 contributing much to the structure. (Truly isolated nodes are
 dropped by <code><a href="gg_udependent.html">gg_udependent()</a></code> before the graph is drawn; what you

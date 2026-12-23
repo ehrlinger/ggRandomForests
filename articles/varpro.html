@@ -86,7 +86,7 @@
       <h1>Exploring variable importance with varPro</h1>
 
       <p class="author">John Ehrlinger</p>
-      <p class="date">2026-12-22</p>
+      <p class="date">2026-12-23</p>
 
       <small class="dont-index">Source: <a href="https://github.com/ehrlinger/ggRandomForests/blob/main/vignettes/varpro.qmd" class="external-link"><code>vignettes/varpro.qmd</code></a></small>
       <div class="d-none name"><code></code></div>
@@ -269,7 +269,7 @@
 </section><section class="level2"><h3 id="local-importance-with-gg_ivarpro">Local importance with <code>gg_ivarpro()</code>
 <a class="anchor" aria-label="anchor" href="#local-importance-with-gg_ivarpro"></a>
 </h3>
-<p>The wrappers so far aggregate across observations. <code><a href="../reference/gg_ivarpro.html">gg_ivarpro()</a></code> does the opposite: it returns one value per (observation, variable) pair, capturing how much variable <em>v</em> contributed to predicting observation <em>i</em>. The aggregate view is a distribution of those local importances per variable; the per-observation view is a horizontal bar of one row’s local importances across variables.</p>
+<p>The wrappers so far aggregate across observations. <code><a href="../reference/gg_ivarpro.html">gg_ivarpro()</a></code> does the opposite: it returns one value per (observation, variable) pair, the local slope of the forest’s prediction in variable <em>v</em> near observation <em>i</em>. The aggregate view is a distribution of those local importances per variable; the per-observation view is a horizontal bar of one row’s local importances across variables.</p>
 <p><code>ivarpro()</code> is the most expensive call in varPro, so the wrapper accepts a pre-computed <code>ivarpro_fit</code> for reuse across views.</p>
 <div class="cell">
 <div class="sourceCode cell-code" id="cb10"><pre class="downlit sourceCode r">
@@ -301,7 +301,7 @@
 </div>
 </div>
 <p>The distribution view tells you which variables drive predictions <em>across</em> observations. The per-observation view answers the same question for a specific case, useful for explaining one prediction back to whoever asked.</p>
-<p>The per-observation importance is computed by replaying the release-rule contrasts restricted to the rules that fire for that observation. It is not a Shapley value, but it shares the local-attribution spirit: each bar shows how much that variable’s release shifted the local estimator for this specific row, averaged over the rules that covered it. Cases that are well-represented in the training data (dense rule coverage) will have sharper attribution than cases in sparse regions of the predictor space.</p>
+<p>Each value is a slope. For every rule that holds the observation out-of-bag, <code>ivarpro()</code> drops the rule’s restriction on one variable, fits a straight line to the forest’s predictions near the rule’s center, and averages those slopes over the rules. A bar to the right says the predicted value rises with that variable around this row, a bar to the left says it falls. It is not a Shapley value, and the bars do not add up to the prediction. Cases that are well-represented in the training data (dense rule coverage) will have sharper attribution than cases in sparse regions of the predictor space.</p>
 </section></section><section class="section level2"><h2 id="classification-iris">Classification: iris<a class="anchor" aria-label="anchor" href="#classification-iris"></a>
 </h2>
 <p>Iris is a small data set (150 rows, four predictors, three response classes), and here that is an advantage: every figure renders in under a second, and the structure is well-understood enough that any strange behavior stands out. It is also a good stress-test for the conditional importance path: petal length and petal width separate <em>setosa</em> from everything else very cleanly, but the <em>versicolor</em>/<em>virginica</em> boundary is much softer. A method that only reports unconditional importance would lump both cases together; the conditional decomposition should show the asymmetry.</p>
@@ -410,7 +410,7 @@
 <p><code>which_class = "&lt;level&gt;"</code> collapses the faceted view to a single class when you want it.</p>
 </section></section><section class="section level2"><h2 id="survival-pbc">Survival: PBC<a class="anchor" aria-label="anchor" href="#survival-pbc"></a>
 </h2>
-<p>Survival is the family where the varPro toolchain shows its limits, and being explicit about those limits is more useful than pretending they don’t exist. The forest-fitting and the family-agnostic wrappers all work; the lasso-refined and individual-importance wrappers don’t, because the underlying <code><a href="https://www.randomforestsrc.org/reference/utilities_internal.html" class="external-link">varPro::beta.varpro()</a></code> and <code><a href="https://www.randomforestsrc.org/reference/ivarpro.html" class="external-link">varPro::ivarpro()</a></code> calls don’t yet extend to right-censored outcomes. A per-rule local lasso for a censored response requires a local partial-likelihood or Nelson-Aalen estimator in place of the regression/classification local estimator; the design work for that is tracked but not yet landed.</p>
+<p>Survival is the family where the varPro toolchain shows its limits, and being explicit about those limits is more useful than pretending they don’t exist. The forest-fitting and the family-agnostic wrappers all work, and so does individual importance (<code><a href="../reference/gg_ivarpro.html">gg_ivarpro()</a></code>); the lasso-refined wrapper doesn’t, because the underlying <code><a href="https://www.randomforestsrc.org/reference/utilities_internal.html" class="external-link">varPro::beta.varpro()</a></code> call doesn’t yet extend to right-censored outcomes. A per-rule local lasso for a censored response requires a local partial-likelihood or Nelson-Aalen estimator in place of the regression/classification local estimator; the design work for that is tracked but not yet landed.</p>
 <p>What does work is the core release-rule importance, partial dependence (survival probability <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>S</mi><mo stretchy="false" form="prefix">(</mo><mi>τ</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">S(\tau)</annotation></semantics></math> and RMST through the release-rule engine, plus cumulative hazard via the embedded <code>$rf</code> survival forest), and anomaly scoring on the predictor matrix. For many applied problems, those three views cover the questions you want to answer.</p>
 <p>The PBC (primary biliary cirrhosis) dataset from <code>randomForestSRC</code> has 418 patients, 17 predictors, and a Surv-encoded outcome of days to death (<code>status</code> is 1 for death and 0 for censored; the 25 transplants are coded as censored). We use a five-predictor subset (<code>age</code>, <code>albumin</code>, <code>bili</code>, <code>edema</code>, <code>platelet</code>) so the vignette fits quickly. For a full analysis including time-dependent covariates, <span class="citation" data-cites="Lee:2021">Lee et al. (<a href="#ref-Lee:2021" role="doc-biblioref">2021</a>)</span> demonstrates the boosted nonparametric hazard framework that varPro’s survival path draws on.</p>
 <div class="cell">
@@ -483,11 +483,14 @@
 </div>
 </div>
 </div>
-</section><section class="level2"><h3 id="not-available-for-survival-gg_beta_varpro-gg_ivarpro">Not available for survival: <code>gg_beta_varpro</code>, <code>gg_ivarpro</code>
-<a class="anchor" aria-label="anchor" href="#not-available-for-survival-gg_beta_varpro-gg_ivarpro"></a>
+</section><section class="level2"><h3 id="local-importance-gg_ivarpro-on-survival">Local importance: <code>gg_ivarpro()</code> on survival<a class="anchor" aria-label="anchor" href="#local-importance-gg_ivarpro-on-survival"></a>
 </h3>
-<p><code><a href="https://www.randomforestsrc.org/reference/utilities_internal.html" class="external-link">varPro::beta.varpro()</a></code> errors on survival fits in the current release (it only supports <code>regr</code> and <code>class</code>). <code><a href="../reference/gg_ivarpro.html">gg_ivarpro()</a></code> also supports only regression and classification fits. Neither wrapper computes local or lasso-beta importance for a survival outcome, where the response records an event time and whether the event was observed.</p>
-<p>If you call either wrapper on a survival fit, the error names the unsupported family. The family-support matrix in the closing reference section records this. For survival fits, use the parts of the toolkit that do work: <code><a href="../reference/gg_varpro.html">gg_varpro()</a></code>, <code><a href="../reference/gg_partial_varpro.html">gg_partial_varpro()</a></code>, and <code><a href="../reference/gg_isopro.html">gg_isopro()</a></code>.</p>
+<p><code><a href="../reference/gg_ivarpro.html">gg_ivarpro()</a></code> works on a survival fit as it does on a regression fit. The prediction it explains is the forest’s ensemble mortality, so a positive value means predicted mortality rises with that variable near that patient, and higher is worse. Mortality is a relative-risk score, not a probability, and the slopes are in its units.</p>
+</section><section class="level2"><h3 id="not-available-for-survival-gg_beta_varpro">Not available for survival: <code>gg_beta_varpro</code>
+<a class="anchor" aria-label="anchor" href="#not-available-for-survival-gg_beta_varpro"></a>
+</h3>
+<p><code><a href="https://www.randomforestsrc.org/reference/utilities_internal.html" class="external-link">varPro::beta.varpro()</a></code> errors on survival fits in the current release (it only supports <code>regr</code> and <code>class</code>), so there is no lasso-beta importance for a survival outcome, where the response records an event time and whether the event was observed.</p>
+<p>If you call the wrapper on a survival fit, the error names the unsupported family. The family-support matrix in the closing reference section records this. For survival fits, use the parts of the toolkit that do work: <code><a href="../reference/gg_varpro.html">gg_varpro()</a></code>, <code><a href="../reference/gg_partial_varpro.html">gg_partial_varpro()</a></code>, <code><a href="../reference/gg_ivarpro.html">gg_ivarpro()</a></code>, and <code><a href="../reference/gg_isopro.html">gg_isopro()</a></code>.</p>
 </section></section><section class="section level2"><h2 id="small-or-sparse-data">Small or sparse data<a class="anchor" aria-label="anchor" href="#small-or-sparse-data"></a>
 </h2>
 <p>varPro’s defaults suit a large data set, where every candidate variable gets many chances to be tested. On a small one, or one with many rare factor levels, some variables are barely tested and the output does not say which. The companion article on the package website, <a href="https://ehrlinger.github.io/ggRandomForests/articles/varpro-small-data.html"><em>varPro on small or sparse data</em></a>, works through the full PBC data with permuted noise columns added. It covers which variables varPro actually tested (<code><a href="../reference/varpro_coverage.html">varpro_coverage()</a></code>), what a z of zero means, how much the <code>trim</code> and the 0.79 cutoff change the answer, checking a screen against noise, and what partial dependence can and cannot say on small data: the bands are not confidence intervals, survival horizons snap to event times, and a factor is partialled one level at a time.</p>
@@ -543,7 +546,7 @@
 <td><code>gg_ivarpro</code></td>
 <td>✓</td>
 <td>✓</td>
-<td>✗ (not supported)</td>
+<td>✓ (mortality)</td>
 <td>✗ (not supported)</td>
 </tr>
 </tbody>

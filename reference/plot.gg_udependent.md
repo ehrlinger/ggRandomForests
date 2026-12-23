@@ -48,7 +48,9 @@ installed for you. If it is missing, run `install.packages("ggraph")`.
 
 A signal variable (`selected = TRUE`) gets a blue node (`#4e8fcd`); the
 rest are gray (`#888888`). Node size grows with degree. Edge width and
-opacity both grow with the raw dependency weight `I[i,j]`.
+opacity both grow with the raw dependency weight `I[i,j]`. Each label
+sits just above its node, on a white background, so the node's color and
+size stay visible.
 
 ## Reading the network
 
@@ -62,6 +64,12 @@ connects to many others is a hub of the dependency structure. Edges with
 wider, more opaque strokes are stronger dependencies; thin, faint edges
 sit near the threshold and are the ones that would disappear first if
 you raised it.
+
+In a directed graph each edge ends in an arrowhead. The edge from \\i\\
+to \\j\\ carries \\I\[i, j\]\\: how much knowing \\j\\ helps separate
+\\i\\'s regions from their release. The arrow does not mean that \\i\\
+causes \\j\\. An edge with a head at both ends is two dependencies, one
+each way. With `directed = FALSE` there are no arrowheads.
 
 Gray, low-degree nodes are the ones UVarPro thinks are not contributing
 much to the structure. (Truly isolated nodes are dropped by
