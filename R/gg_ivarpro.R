@@ -74,6 +74,13 @@
 #' tidy frame only carries the cells where local importance is
 #' defined.
 #'
+#' A factor predictor with more than two levels has one `variable` per level,
+#' named as `varpro()` encodes it: factor `g` with levels `a`, `b` and `c`
+#' appears as `ga`, `gb` and `gc`. The slope for `ga` is the difference in
+#' mean prediction between observations at level `a` and those at other
+#' levels. A two-level factor keeps its own name. To rename these rows in
+#' the plot, give [plot.gg_ivarpro()] labels for the encoded names.
+#'
 #' Provenance attribute carries `source`, `family`, `ntree`, `cutoff`
 #' (named numeric vector: length 1 named `"regr"` for regression or
 #' `"surv"` for survival, length K named with class levels for classification),
@@ -334,7 +341,7 @@ gg_ivarpro.varpro <- function(object, ..., which_obs = NULL,
 
 #' @noRd
 .validate_ivarpro_fit <- function(ivarpro_fit, object, fam) {
-  xvars <- object$xvar.org.names
+  xvars <- object$xvar.names
   n_train <- nrow(object$x)
 
   if (fam != "class") {
@@ -454,7 +461,9 @@ gg_ivarpro.varpro <- function(object, ..., which_obs = NULL,
 #' @noRd
 .gg_ivarpro_regr <- function(object, iv, cutoff, which_obs, ivarpro_fit,
                              use_loo, scale_arg) {
-  xvars <- object$xvar.org.names
+  # xvar.names, not xvar.org.names: ivarpro() scores the hot-encoded columns,
+  # so a factor `g` arrives as `ga`, `gb`, ... and has no column named `g`.
+  xvars <- object$xvar.names
   long  <- .ivarpro_long(iv, xvars)
 
   # Factor levels are REVERSED descending mean(|local_imp|) so the
@@ -497,7 +506,7 @@ gg_ivarpro.varpro <- function(object, ..., which_obs = NULL,
 .gg_ivarpro_class <- function(object, iv, cutoff, which_obs, which_class,
                               ivarpro_fit, use_loo, scale_arg) {
   cls   <- .ivarpro_class_levels(object)
-  xvars <- object$xvar.org.names
+  xvars <- object$xvar.names
   n_cls <- length(cls)
 
   # Per-class long-format frames

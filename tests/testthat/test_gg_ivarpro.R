@@ -346,6 +346,34 @@ test_that("gg_ivarpro names its supported families in unsupported-family errors"
   )
 })
 
+# ---- factor predictors ----------------------------------------------------
+
+test_that("gg_ivarpro keeps every encoded level of a factor predictor", {
+  skip_if_not_installed("varPro")
+  set.seed(20261223L)
+  n <- 300L
+  d <- data.frame(g = factor(sample(c("a", "b", "c"), n, TRUE)),
+                  s = factor(sample(c("F", "M"), n, TRUE)),
+                  x = runif(n))
+  d$y <- 3 * (d$g == "a") + 2 * (d$s == "M") + 2 * d$x + rnorm(n, sd = 0.3)
+  d$cls <- factor(ifelse(d$y > stats::median(d$y), "hi", "lo"))
+
+  # Every finite cell of ivarpro()'s matrix reaches the frame, so no encoded
+  # column can go missing. (g has three levels; s has two and is not split.)
+  v  <- varPro::varpro(y ~ ., d[, c("y", "g", "s", "x")], ntree = 50)
+  iv <- varPro::ivarpro(v)
+  gg <- gg_ivarpro(v, ivarpro_fit = iv)
+  expect_true(all(c("ga", "s") %in% levels(gg$variable)))
+  expect_equal(nrow(gg), sum(is.finite(as.matrix(iv))))
+  expect_gt(mean(gg$local_imp[gg$variable == "ga"]), 0)
+
+  vc  <- varPro::varpro(cls ~ ., d[, c("cls", "g", "s", "x")], ntree = 50)
+  ivc <- varPro::ivarpro(vc)
+  ggc <- gg_ivarpro(vc, ivarpro_fit = ivc)
+  expect_true("ga" %in% levels(ggc$variable))
+  expect_equal(nrow(ggc), sum(is.finite(as.matrix(ivc))))
+})
+
 # ---- survival -------------------------------------------------------------
 
 test_that("gg_ivarpro survival carries ivarpro's signed mortality slopes", {

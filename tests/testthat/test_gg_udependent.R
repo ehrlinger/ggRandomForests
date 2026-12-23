@@ -174,6 +174,15 @@ test_that("plot.gg_udependent draws arrowheads only on a directed graph", {
   expect_null(edge_arrow(plot(make_ggu(directed = FALSE))))
 })
 
+test_that("directed edges from above stop clear of the node's label", {
+  skip_if_not_installed("ggraph")
+  cap <- unclass(.udep_end_cap(above = c(TRUE, TRUE, FALSE),
+                               label = c("Sepal.Length", "rm", "rm")))
+  expect_identical(cap$geometry, c("rect", "rect", "circle"))
+  expect_gt(cap$width[1L], cap$width[2L])      # follows the label's width
+  expect_gt(cap$height[2L], cap$height[3L])
+})
+
 test_that("plot.gg_udependent labels have an opaque fill", {
   skip_on_cran()
   skip_if_not_installed("ggraph")

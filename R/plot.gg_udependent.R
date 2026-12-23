@@ -137,11 +137,9 @@ plot.gg_udependent <- function(x, layout = "fr", labels = NULL, ...) {
   edge_aes <- ggplot2::aes(width = .data[["weight"]],
                            alpha = .data[["weight"]])
   edges <- if (igraph::is_directed(x$graph)) {
-    ## Stop each edge short of its node so the arrowhead shows.  An edge coming
-    ## down steeply from above stops earlier, clear of the node's label.
-    cap <- ggplot2::aes(end_cap = ggraph::circle(
-      ifelse(.data[["y"]] - .data[["yend"]] >
-               abs(.data[["x"]] - .data[["xend"]]), 7, 3.5), "mm"))
+    cap <- ggplot2::aes(end_cap = .udep_end_cap(
+      above = .data[["y"]] > .data[["yend"]],
+      label = .data[["node2.node_label"]]))
     ggraph::geom_edge_link(
       utils::modifyList(edge_aes, cap),
       color = "#4e8fcd",
@@ -177,4 +175,17 @@ plot.gg_udependent <- function(x, layout = "fr", labels = NULL, ...) {
                        ". Layout: ", layout, ".")
     ) +
     ggplot2::theme_void()
+}
+
+## Where a directed edge stops, so that its arrowhead is not hidden.  The label
+## sits above its node, so an edge arriving from above stops at a box around
+## node and label; one from below stops at a circle around the node.
+#' @noRd
+.udep_end_cap <- function(above, label) {
+  text_cm <- unclass(ggraph::label_rect(label, fontsize = 3 * ggplot2::.pt))$width
+  ggraph::geometry(
+    type   = ifelse(above, "rect", "circle"),
+    width  = ifelse(above, text_cm + 0.3, 0.7),
+    height = ifelse(above, 1.7, 0.7)
+  )
 }

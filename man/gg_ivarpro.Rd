@@ -134,6 +134,13 @@ cells are filtered out; the source matrix is sparse, and the
 tidy frame only carries the cells where local importance is
 defined.
 
+A factor predictor with more than two levels has one \code{variable} per level,
+named as \code{varpro()} encodes it: factor \code{g} with levels \code{a}, \code{b} and \code{c}
+appears as \code{ga}, \code{gb} and \code{gc}. The slope for \code{ga} is the difference in
+mean prediction between observations at level \code{a} and those at other
+levels. A two-level factor keeps its own name. To rename these rows in
+the plot, give \code{\link[=plot.gg_ivarpro]{plot.gg_ivarpro()}} labels for the encoded names.
+
 Provenance attribute carries \code{source}, \code{family}, \code{ntree}, \code{cutoff}
 (named numeric vector: length 1 named \code{"regr"} for regression or
 \code{"surv"} for survival, length K named with class levels for classification),
