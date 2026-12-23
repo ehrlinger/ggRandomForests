@@ -191,6 +191,32 @@ test_that("directed edges from above stop clear of the node's label", {
   expect_gt(cap2$height, cap$height[1L])
 })
 
+test_that("plot.gg_udependent builds without opening a graphics device", {
+  skip_on_cran()
+  skip_if_not_installed("ggraph")
+  gg  <- make_ggu()
+  dir <- tempfile("udep-device")
+  dir.create(dir)
+  old <- setwd(dir)
+  on.exit(setwd(old), add = TRUE)
+  grDevices::graphics.off()
+
+  p <- plot(gg)
+  expect_null(grDevices::dev.list())
+  # Building must not leave the default device's Rplots.pdf behind either.
+  ggplot2::ggplot_build(p)
+  expect_null(grDevices::dev.list())
+  expect_length(list.files(dir), 0L)
+
+  # An open device stays open and current.
+  grDevices::pdf(NULL)
+  dev <- grDevices::dev.cur()
+  on.exit(grDevices::dev.off(dev), add = TRUE)
+  plot(gg)
+  expect_identical(grDevices::dev.cur(), dev)
+  expect_length(grDevices::dev.list(), 1L)
+})
+
 test_that("plot.gg_udependent leaves room for a long node label", {
   skip_on_cran()
   skip_if_not_installed("ggraph")
