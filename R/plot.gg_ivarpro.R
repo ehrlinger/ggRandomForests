@@ -10,7 +10,11 @@
 #'
 #' @section Reading the chart:
 #' Each point in the distribution view is one observation's local
-#' importance for that variable. Variables are sorted by descending
+#' importance for that variable: the slope of the forest's prediction in that
+#' variable near that observation. Points right of zero are observations whose
+#' prediction rises with the variable, points left of zero those whose
+#' prediction falls. For a survival fit the prediction is ensemble mortality,
+#' so right of zero means higher risk. Variables are sorted by descending
 #' `mean(|local_imp|)`. The cutoff line picks the variables whose local
 #' importance is, on average, large enough to flag. For a classification
 #' fit, every facet shares the same row order so you can read across.
@@ -23,8 +27,8 @@
 #' The per-observation view (`which_obs`) is a horizontal bar chart of
 #' one observation's local importances; bars below the cutoff are gray,
 #' above are blue. The visual resembles a SHAP waterfall, but the values
-#' are release-rule contributions: scaled per-rule contrasts on observed
-#' data, not Shapley values and not permutation-based.
+#' are local slopes fitted to observed data. They are not Shapley values, do
+#' not add up to the prediction, and involve no permutation.
 #'
 #' @param x A `gg_ivarpro` object from [gg_ivarpro()].
 #' @param labels Optional variable labels for the variable axis. One of: a

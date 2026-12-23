@@ -162,6 +162,46 @@ test_that("plot.gg_udependent default returns a ggplot", {
   expect_s3_class(p, "ggplot")
 })
 
+test_that("plot.gg_udependent draws arrowheads only on a directed graph", {
+  skip_on_cran()
+  skip_if_not_installed("ggraph")
+  edge_arrow <- function(p) {
+    is_edge <- vapply(p$layers, function(l) inherits(l$geom, "GeomEdgePath"),
+                      logical(1))
+    p$layers[[which(is_edge)]]$geom_params$arrow
+  }
+  expect_s3_class(edge_arrow(plot(make_ggu(directed = TRUE))), "arrow")
+  expect_null(edge_arrow(plot(make_ggu(directed = FALSE))))
+})
+
+test_that("directed edges from above stop clear of the node's label", {
+  skip_on_cran()
+  skip_if_not_installed("ggraph")
+  cap <- unclass(.udep_end_cap(above = c(TRUE, TRUE, FALSE),
+                               label = c("Sepal.Length", "rm", "rm")))
+  expect_identical(cap$geometry, c("rect", "rect", "circle"))
+  expect_gt(cap$width[1L], cap$width[2L])      # follows the label's width
+  expect_gt(cap$height[2L], cap$height[3L])
+})
+
+test_that("plot.gg_udependent leaves room for a long node label", {
+  skip_on_cran()
+  skip_if_not_installed("ggraph")
+  gg   <- make_ggu()
+  long <- stats::setNames(strrep("W", 30L), igraph::V(gg$graph)$name[1L])
+  room <- function(p) as.numeric(p$theme$legend.box.spacing)
+  expect_gt(room(plot(gg, labels = long)), room(plot(gg)))
+})
+
+test_that("plot.gg_udependent labels have an opaque fill", {
+  skip_on_cran()
+  skip_if_not_installed("ggraph")
+  d <- ggplot2::ggplot_build(plot(make_ggu()))$data
+  lab <- Filter(function(x) all(c("label", "fill") %in% names(x)), d)
+  expect_length(lab, 1L)
+  expect_true(all(lab[[1L]]$fill == "white"))
+})
+
 test_that("plot.gg_udependent layout='kk' returns a ggplot", {
   skip_on_cran()
   skip_if_not_installed("ggraph")

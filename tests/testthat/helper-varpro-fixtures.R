@@ -96,6 +96,28 @@
   .varpro_cache$v_boston
 }
 
+.varpro_pbc <- function() {
+  if (is.null(.varpro_cache$v_pbc)) {
+    if (!requireNamespace("varPro", quietly = TRUE)) testthat::skip("varPro not installed")
+    data(pbc, package = "randomForestSRC", envir = environment())
+    d <- stats::na.omit(
+      pbc[, c("days", "status", "age", "albumin", "bili", "copper")])
+    set.seed(20260526L)
+    .varpro_cache$v_pbc <- varPro::varpro(
+      Surv(days, status) ~ ., data = d, ntree = 50)
+  }
+  .varpro_cache$v_pbc
+}
+
+.ivarpro_pbc <- function() {
+  if (is.null(.varpro_cache$iv_pbc)) {
+    v <- .varpro_pbc()
+    set.seed(20260526L)
+    .varpro_cache$iv_pbc <- varPro::ivarpro(v)
+  }
+  .varpro_cache$iv_pbc
+}
+
 .ivarpro_iris_binary <- function() {
   if (is.null(.varpro_cache$iv_iris_binary)) {
     if (!requireNamespace("varPro", quietly = TRUE)) testthat::skip("varPro not installed")

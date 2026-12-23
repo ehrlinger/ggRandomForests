@@ -18,6 +18,13 @@
 #' stronger dependencies; thin, faint edges sit near the threshold and
 #' are the ones that would disappear first if you raised it.
 #'
+#' In a directed graph each edge ends in an arrowhead. The edge from
+#' \eqn{i} to \eqn{j} carries \eqn{I[i, j]}: how much knowing \eqn{j}
+#' helps separate \eqn{i}'s regions from their release. The arrow does not
+#' mean that \eqn{i} causes \eqn{j}. An edge with a head at both ends is
+#' two dependencies, one each way. With \code{directed = FALSE} there are
+#' no arrowheads.
+#'
 #' Gray, low-degree nodes are the ones UVarPro thinks are not
 #' contributing much to the structure. (Truly isolated nodes are
 #' dropped by `gg_udependent()` before the graph is drawn; what you
@@ -54,7 +61,8 @@
 #' A signal variable (\code{selected = TRUE}) gets a blue node
 #' (\code{#4e8fcd}); the rest are gray (\code{#888888}).  Node size grows
 #' with degree.  Edge width and opacity both grow with the raw dependency
-#' weight \code{I[i,j]}.
+#' weight \code{I[i,j]}.  Each label sits just above its node, on a white
+#' background, so the node's color and size stay visible.
 #'
 #' @return A \code{ggplot} object (built via ggraph).
 #'
@@ -126,20 +134,42 @@ plot.gg_udependent <- function(x, layout = "fr", labels = NULL, ...) {
   igraph::V(x$graph)$node_label <-
     .apply_forest_labels(igraph::V(x$graph)$name, lab_lookup)
 
-  ggraph::ggraph(x$graph, layout = layout) +
+  ## Half the widest label, in cm: the most a label can overhang its node.
+  overhang <- max(.udep_text_cm(igraph::V(x$graph)$node_label)) / 2
+
+  edge_aes <- ggplot2::aes(width = .data[["weight"]],
+                           alpha = .data[["weight"]])
+  edges <- if (igraph::is_directed(x$graph)) {
+    cap <- ggplot2::aes(end_cap = .udep_end_cap(
+      above = .data[["y"]] > .data[["yend"]],
+      label = .data[["node2.node_label"]]))
     ggraph::geom_edge_link(
-      ggplot2::aes(width = .data[["weight"]],
-                   alpha = .data[["weight"]]),
-      color = "#4e8fcd"
-    ) +
+      utils::modifyList(edge_aes, cap),
+      color = "#4e8fcd",
+      arrow = ggplot2::arrow(length = ggplot2::unit(2.5, "mm"),
+                             type = "closed")
+    )
+  } else {
+    ggraph::geom_edge_link(edge_aes, color = "#4e8fcd")
+  }
+
+  ggraph::ggraph(x$graph, layout = layout) +
+    edges +
     ggraph::geom_node_point(
       ggplot2::aes(color = factor(.data[["selected"]]),
                    size  = .data[["degree"]])
     ) +
     ggraph::geom_node_label(
       ggplot2::aes(label = .data[["node_label"]]),
-      size = 3, show.legend = FALSE
+      ## theme_void()'s paper is transparent from ggplot2 4.0, and geom_label
+      ## takes its default fill from it, so set the fill here.
+      fill = "white", size = 3, vjust = -0.6, show.legend = FALSE
     ) +
+    ## Room for the labels: above the top node, and beyond the outermost nodes
+    ## on either side (the legend is on the right).
+    ggplot2::scale_y_continuous(
+      expand = ggplot2::expansion(mult = c(0.05, 0.15))) +
+    ggplot2::coord_cartesian(clip = "off") +
     ggplot2::scale_color_manual(
       values = c("TRUE" = "#4e8fcd", "FALSE" = "#888888"),
       guide  = "none"
@@ -151,5 +181,27 @@ plot.gg_udependent <- function(x, layout = "fr", labels = NULL, ...) {
       caption = paste0("Dependency threshold: ", prov$threshold,
                        ". Layout: ", layout, ".")
     ) +
-    ggplot2::theme_void()
+    ggplot2::theme_void() +
+    ggplot2::theme(
+      plot.margin        = ggplot2::margin(l = overhang, r = 0.1, unit = "cm"),
+      legend.box.spacing = ggplot2::unit(overhang, "cm")
+    )
+}
+
+## Width in cm of node labels, at the size geom_node_label() draws them.
+#' @noRd
+.udep_text_cm <- function(label) {
+  unclass(ggraph::label_rect(label, fontsize = 3 * ggplot2::.pt))$width
+}
+
+## Where a directed edge stops, so that its arrowhead is not hidden.  The label
+## sits above its node, so an edge arriving from above stops at a box around
+## node and label; one from below stops at a circle around the node.
+#' @noRd
+.udep_end_cap <- function(above, label) {
+  ggraph::geometry(
+    type   = ifelse(above, "rect", "circle"),
+    width  = ifelse(above, .udep_text_cm(label) + 0.3, 0.7),
+    height = ifelse(above, 1.7, 0.7)
+  )
 }

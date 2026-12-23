@@ -338,17 +338,95 @@ test_that("gg_ivarpro warns when ... is supplied alongside ivarpro_fit", {
 # ---- family guard ---------------------------------------------------------
 
 test_that("gg_ivarpro names its supported families in unsupported-family errors", {
-  surv <- structure(list(family = "surv"), class = "varpro")
   regr_plus <- structure(list(family = "regr+"), class = "varpro")
 
   expect_error(
-    gg_ivarpro(surv),
-    "^gg_ivarpro supports varPro regression and classification fits only; got family = 'surv'\\.$"
-  )
-  expect_error(
     gg_ivarpro(regr_plus),
-    "^gg_ivarpro supports varPro regression and classification fits only; got family = 'regr\\+'\\.$"
+    "^gg_ivarpro supports varPro regression, classification and survival fits only; got family = 'regr\\+'\\.$"
   )
+})
+
+# ---- factor predictors ----------------------------------------------------
+
+test_that("gg_ivarpro keeps every encoded level of a factor predictor", {
+  skip_on_cran()
+  skip_if_not_installed("varPro")
+  set.seed(20261223L)
+  n <- 300L
+  d <- data.frame(g = factor(sample(c("a", "b", "c"), n, TRUE)),
+                  s = factor(sample(c("F", "M"), n, TRUE)),
+                  x = runif(n))
+  d$y <- 3 * (d$g == "a") + 2 * (d$s == "M") + 2 * d$x + rnorm(n, sd = 0.3)
+  d$cls <- factor(ifelse(d$y > stats::median(d$y), "hi", "lo"))
+
+  # Every finite cell of ivarpro()'s matrix reaches the frame, so no encoded
+  # column can go missing. (g has three levels; s has two and is not split.)
+  v  <- varPro::varpro(y ~ ., d[, c("y", "g", "s", "x")], ntree = 50)
+  iv <- varPro::ivarpro(v)
+  gg <- gg_ivarpro(v, ivarpro_fit = iv)
+  expect_true(all(c("ga", "s") %in% levels(gg$variable)))
+  expect_equal(nrow(gg), sum(is.finite(as.matrix(iv))))
+  expect_gt(mean(gg$local_imp[gg$variable == "ga"]), 0)
+
+  vc  <- varPro::varpro(cls ~ ., d[, c("cls", "g", "s", "x")], ntree = 50)
+  ivc <- varPro::ivarpro(vc)
+  ggc <- gg_ivarpro(vc, ivarpro_fit = ivc)
+  expect_true("ga" %in% levels(ggc$variable))
+  expect_equal(nrow(ggc), sum(is.finite(as.matrix(ivc))))
+})
+
+# ---- survival -------------------------------------------------------------
+
+test_that("gg_ivarpro survival carries ivarpro's signed mortality slopes", {
+  skip_on_cran()
+  v  <- .varpro_pbc()
+  iv <- .ivarpro_pbc()
+  gg <- gg_ivarpro(v, ivarpro_fit = iv)
+
+  expect_s3_class(gg, "gg_ivarpro")
+  expect_named(gg, c("obs", "variable", "local_imp", "selected"))
+  prov <- attr(gg, "provenance")
+  expect_identical(prov$family, "surv")
+  expect_named(prov$cutoff, "surv")
+  expect_true(prov$precomputed)
+
+  # Every finite cell survives, unchanged and in place.
+  expect_equal(nrow(gg), sum(is.finite(as.matrix(iv))))
+  src <- mapply(function(i, j) iv[[j]][i], gg$obs, as.character(gg$variable))
+  expect_equal(gg$local_imp, unname(src))
+
+  # The prediction explained is OOB mortality, which rises with bilirubin.
+  expect_equal(attr(iv, "data")$y, as.numeric(v$rf$predicted.oob))
+  expect_gt(mean(gg$local_imp[gg$variable == "bili"]), 0)
+})
+
+test_that("gg_ivarpro survival runs ivarpro() itself and filters to one obs", {
+  skip_on_cran()
+  v   <- .varpro_pbc()
+  set.seed(20260526L)
+  gg  <- gg_ivarpro(v)
+  expect_false(attr(gg, "provenance")$precomputed)
+  set.seed(20260526L)
+  one <- gg_ivarpro(v, which_obs = gg$obs[1L])
+  expect_gt(nrow(one), 0L)
+  expect_true(all(one$obs == gg$obs[1L]))
+})
+
+test_that("gg_ivarpro survival warns on which_class and rejects a list fit", {
+  skip_on_cran()
+  v  <- .varpro_pbc()
+  iv <- .ivarpro_pbc()
+  expect_warning(gg_ivarpro(v, ivarpro_fit = iv, which_class = "a"),
+                 "ignored for survival family")
+  expect_error(gg_ivarpro(v, ivarpro_fit = list(iv)), "regression or survival")
+})
+
+test_that("gg_ivarpro survival plots, prints and summarizes", {
+  skip_on_cran()
+  gg <- gg_ivarpro(.varpro_pbc(), ivarpro_fit = .ivarpro_pbc())
+  expect_s3_class(ggplot2::ggplot_build(plot(gg)), "ggplot_built")
+  expect_output(print(gg), "surv")
+  expect_s3_class(summary(gg), "summary.gg_ivarpro")
 })
 
 # ---- plot dispatch matrix --------------------------------------------------

@@ -14,8 +14,8 @@ gg_ivarpro(
 )
 }
 \arguments{
-\item{object}{A \code{varpro} fit from \code{\link[varPro:varpro]{varPro::varpro()}} (regression or
-classification family).}
+\item{object}{A \code{varpro} fit from \code{\link[varPro:varpro]{varPro::varpro()}} (regression,
+classification or survival family).}
 
 \item{...}{Forwarded to \code{\link[varPro:ivarpro]{varPro::ivarpro()}} when \code{ivarpro_fit = NULL};
 ignored otherwise (with a warning). Documented forwardables:
@@ -29,11 +29,11 @@ training data. \code{NULL} (default) returns the aggregate view.}
 binary classification fit resolves to the last factor level
 (positive-class convention), or to the one level that has a profile
 when the fit was not mirrored. Ignored with a warning on regression
-fits.}
+and survival fits.}
 
 \item{cutoff}{Selection threshold on \verb{|local_imp|}. \code{NULL} (default)
 resolves to the per-class \verb{mean(|local_imp|)} (or per-frame mean
-for regression). A numeric scalar broadcasts. A named numeric
+for regression and survival). A numeric scalar broadcasts. A named numeric
 vector (names a subset of class levels) overrides per class with
 fallback to the per-class mean for missing names.}
 
@@ -42,72 +42,91 @@ for the same \code{object}. Shape-validated.}
 }
 \value{
 A \code{data.frame} of class \code{c("gg_ivarpro", "data.frame")}.
-Regression: columns \code{obs / variable / local_imp / selected}.
+Regression and survival: columns
+\code{obs / variable / local_imp / selected}.
 Classification: long-format with an extra \code{class} column.
 \code{variable} is a factor whose levels run in ascending
 \verb{mean(|local_imp|)} across all rows, most important last (the unified
 ranking axis shared across facets / panels).
 }
 \description{
-Tidy wrapper around \code{\link[varPro:ivarpro]{varPro::ivarpro()}} for the regression or
-classification family. Returns one row per (observation, variable)
-pair where the local-importance cell is non-NA; classification adds
-a \code{class} column. \code{which_obs} collapses to a per-observation
+Tidy wrapper around \code{\link[varPro:ivarpro]{varPro::ivarpro()}} for regression, classification
+and survival fits. Each value is a local slope: how the forest's
+prediction for one observation changes as one variable changes. Returns
+one row per (observation, variable) pair where the local-importance cell
+is non-NA; classification adds a \code{class} column. \code{which_obs} collapses to a per-observation
 profile; \code{which_class} collapses to a single class. Optional
 \code{ivarpro_fit} argument lets callers cache the expensive
 \code{ivarpro()} call.
 }
 \note{
-Multivariate regression (\verb{regr+}) and survival fits are not
-supported. The unsupported-family path reports the family it received.
+Multivariate regression (\verb{regr+}) fits are not supported. The
+unsupported-family path reports the family it received.
 }
 \section{What this is doing}{
 
-The varPro framework builds importance from release rules: for a given
-rule region, it compares a local estimator inside that region to what
-the estimator becomes after the constraint on the tested variable is
-removed ("released"). That contrast is summed over many rules and trees
-to get a global z-score: the quantity \code{\link[=gg_varpro]{gg_varpro()}} shows. What
-\code{ivarpro()} adds is a per-observation view of the same mechanism.
+\code{ivarpro()} explains the forest's own out-of-bag predictions, one
+observation at a time. Its scores are local slopes (Lu and Ishwaran call
+them gradients): how the prediction changes as one predictor changes, near
+that observation. They are not the release-rule contrasts that
+\code{\link[=gg_varpro]{gg_varpro()}} summarizes, although they are computed on the same rules.
 
-Concretely: \code{ivarpro()} walks the forest's rules and, for each
-(observation, variable) pair, computes a scaled per-rule contribution
-to predicting that observation. Per-rule LOO removes the observation
-from its own rule before scoring, so the contribution is not inflated
-by the observation having helped define the region. Per-region scaling
-(\code{scale = "local"}, default) standardizes the contribution by the
-rule's local response standard deviation so values are comparable
-across rules of different size. Aggregating those per-rule scores into
-one number per (obs, variable) pair gives the \code{local_imp} cell.
+Each forest rule marks out a region. To study one predictor, \code{ivarpro()}
+drops the rule's restrictions on that predictor and keeps the others, which
+adds observations to the comparison group. For a continuous predictor it
+then fits a straight line to the predictions of the observations near the
+rule's center and keeps the slope. For a 0/1 predictor the slope is the
+difference in mean prediction between the two levels. With
+\code{use.loo = TRUE} (the default), leave-one-out prediction error chooses how
+wide that neighborhood is. Each rule's slope goes to the rule's
+out-of-bag members, and an observation's score is the average over the
+rules that apply to it.
 
-No permutation, no synthetic data: the contrast is always between real
-subsets of the observed data, defined by the forest's own rules. This
-is the same no-synthetic-features property that distinguishes
-\code{\link[=gg_varpro]{gg_varpro()}} from the permutation (or anti-split) importance that
-\code{\link[=gg_vimp]{gg_vimp()}} reports.
+No permutation and no synthetic data: every slope is fitted to observed
+rows. This is the property that separates the varPro family from the
+permutation (or anti-split) importance that \code{\link[=gg_vimp]{gg_vimp()}} reports.
 }
 
 \section{What \code{local_imp} actually is (pedantic)}{
 
-\code{local_imp[i, v]} is the \strong{scaled aggregated rule contribution} of
-variable \code{v} to predicting observation \code{i}, NOT a permutation
-importance and NOT a SHAP value. \strong{Sign carries direction} of the
-local response shift inside the rule's region. \strong{Magnitude is on
-the response scale} when \code{scale = "global"}, or unit-free when
-\code{scale = "local"} (the default). The matrix is \strong{heavily sparse}:
-an observation contributes only to rules that retain it as OOB; on
-real data, per-variable NA fractions of 50-95\% are common.
+\code{local_imp[i, v]} is the \strong{average local slope} of the prediction in
+variable \code{v} for observation \code{i}, NOT a permutation importance and NOT a
+SHAP value: a row's scores do not add up to its prediction. \strong{Sign carries
+direction}: positive means the prediction rises with \code{v} near observation
+\code{i}, negative means it falls. \strong{Magnitude depends on \code{scale}}.
+\code{scale = "local"} (the default) multiplies the slope by the predictor's
+spread in the neighborhood, and \code{scale = "global"} by its standard
+deviation over the training data; both are in the units of the prediction.
+\code{scale = "none"} leaves the slope per unit of the predictor, so variables
+in different units cannot be ranked against each other. \code{use.abs = TRUE}
+averages absolute slopes and discards the direction.
+
+The matrix is \strong{heavily sparse}: an observation is scored only by rules
+that hold it out-of-bag, and only where there are enough observations to
+fit a slope. On real data, per-variable NA fractions of 50-95\% are common.
 Comparison with \code{gg_varpro()} (aggregate split-strength) and
 \code{gg_beta_varpro()} (per-rule lasso beta) is diagnostic: a variable
-that's important globally but has low per-observation contribution
-for a specific case is interesting; the inverse (high local but
-low global) flags a regime-specific signal.
+that's important globally but has a flat slope for a specific case is
+interesting; the inverse (steep locally but unimportant globally) flags a
+regime-specific signal.
+}
+
+\section{Survival}{
+
+For a survival fit the prediction is the forest's ensemble mortality, a
+relative-risk score and not a probability. A positive \code{local_imp} means
+predicted mortality rises with the variable near that observation, so
+higher is worse. The output has the same columns as a regression fit.
+This holds for a \code{varpro()} fit with a single \code{rmst} horizon too: it is
+still a survival fit, and the scores explain mortality, not RMST.
+A \code{varpro()} fit to several RMST horizons is multivariate regression
+(\verb{regr+}), which this wrapper does not support.
 }
 
 \section{What's in the output}{
 
-Long-format tidy frame. Regression has columns \code{obs}, \code{variable},
-\code{local_imp}, \code{selected}. Classification adds a \code{class} column
+Long-format tidy frame. Regression and survival have columns \code{obs},
+\code{variable}, \code{local_imp}, \code{selected}. Classification adds a \code{class} column
 (factor in response-level order). \code{variable} is a factor whose
 levels run in ascending \verb{mean(|local_imp|)} across all rows, so the
 most important variable is the last level and plots at the top;
@@ -117,9 +136,16 @@ cells are filtered out; the source matrix is sparse, and the
 tidy frame only carries the cells where local importance is
 defined.
 
+A factor predictor with more than two levels has one \code{variable} per level,
+named as \code{varpro()} encodes it: factor \code{g} with levels \code{a}, \code{b} and \code{c}
+appears as \code{ga}, \code{gb} and \code{gc}. The slope for \code{ga} is the difference in
+mean prediction between observations at level \code{a} and those at other
+levels. A two-level factor keeps its own name. To rename these rows in
+the plot, give \code{\link[=plot.gg_ivarpro]{plot.gg_ivarpro()}} labels for the encoded names.
+
 Provenance attribute carries \code{source}, \code{family}, \code{ntree}, \code{cutoff}
-(named numeric vector: length 1 named \code{"regr"} for regression,
-length K named with class levels for classification),
+(named numeric vector: length 1 named \code{"regr"} for regression or
+\code{"surv"} for survival, length K named with class levels for classification),
 \code{cutoff_default}, \code{use.loo}, \code{scale}, \code{n_train}, \code{n_obs}, \code{n_var},
 \code{precomputed}, \code{xvar.names}, \code{class_levels} (classification only),
 \code{which_obs}, \code{which_class}.
@@ -136,8 +162,8 @@ locally but not globally (or vice versa).
 
 \section{Caching}{
 
-\code{ivarpro()} is \strong{the most expensive call in varPro} (per-rule
-leave-one-out + per-region scaling, often minutes on real data).
+\code{ivarpro()} is \strong{the most expensive call in varPro} (a neighborhood
+search for every rule, often minutes on real data).
 Compute it once and reuse:
 
 \if{html}{\out{<div class="sourceCode r">}}\preformatted{v   <- varPro::varpro(medv ~ ., data = Boston, ntree = 200)
@@ -192,6 +218,11 @@ if (requireNamespace("varPro", quietly = TRUE) &&
 }
 }
 
+}
+\references{
+Lu, M. and Ishwaran, H. (2025). Individual variable priority: a
+model-independent local gradient method for variable importance.
+\emph{Artificial Intelligence Review}, 58:407.
 }
 \seealso{
 \code{\link[=gg_varpro]{gg_varpro()}}, \code{\link[=gg_vimp]{gg_vimp()}}, \code{\link[=gg_beta_varpro]{gg_beta_varpro()}}, \code{\link[varPro:ivarpro]{varPro::ivarpro()}}.
