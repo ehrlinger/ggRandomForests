@@ -217,6 +217,20 @@ test_that("plot.gg_udependent builds without opening a graphics device", {
   expect_length(grDevices::dev.list(), 1L)
 })
 
+test_that("printing plot.gg_udependent to an open device writes one page", {
+  skip_on_cran()
+  skip_if_not_installed("ggraph")
+  gg  <- make_ggu()
+  dir <- tempfile("udep-pages")
+  dir.create(dir)
+  # onefile = FALSE writes one file per page, so a blank first page shows up.
+  grDevices::pdf(file.path(dir, "p%d.pdf"), onefile = FALSE)
+  dev <- grDevices::dev.cur()
+  print(plot(gg))
+  grDevices::dev.off(dev)
+  expect_length(list.files(dir), 1L)
+})
+
 test_that("plot.gg_udependent leaves room for a long node label", {
   skip_on_cran()
   skip_if_not_installed("ggraph")
