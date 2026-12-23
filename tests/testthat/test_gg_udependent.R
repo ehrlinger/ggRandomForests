@@ -182,6 +182,13 @@ test_that("directed edges from above stop clear of the node's label", {
   expect_identical(cap$geometry, c("rect", "rect", "circle"))
   expect_gt(cap$width[1L], cap$width[2L])      # follows the label's width
   expect_gt(cap$height[2L], cap$height[3L])
+
+  # A label with a line break is taller, and the box has to cover all of it.
+  tall <- "Sepal\nLength"
+  cap2 <- unclass(.udep_end_cap(above = TRUE, label = tall))
+  expect_gt(cap2$height / 2,
+            .udep_label_gap + .udep_label_cm(tall)$height)
+  expect_gt(cap2$height, cap$height[1L])
 })
 
 test_that("plot.gg_udependent leaves room for a long node label", {

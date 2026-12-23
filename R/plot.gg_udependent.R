@@ -135,7 +135,14 @@ plot.gg_udependent <- function(x, layout = "fr", labels = NULL, ...) {
     .apply_forest_labels(igraph::V(x$graph)$name, lab_lookup)
 
   ## Half the widest label, in cm: the most a label can overhang its node.
-  overhang <- max(.udep_text_cm(igraph::V(x$graph)$node_label)) / 2
+  node_label <- igraph::V(x$graph)$node_label
+  label_cm   <- .udep_label_cm(node_label)
+  overhang   <- max(label_cm$width) / 2
+  ## vjust counts label heights; this puts every label the same distance above
+  ## its node, however many lines it has.
+  igraph::V(x$graph)$label_vjust <- -.udep_label_gap / label_cm$height
+  ## A label with line breaks stands taller, so it needs more room at the top.
+  n_lines    <- max(lengths(strsplit(node_label, "\n", fixed = TRUE)), 1L)
 
   edge_aes <- ggplot2::aes(width = .data[["weight"]],
                            alpha = .data[["weight"]])
@@ -160,15 +167,16 @@ plot.gg_udependent <- function(x, layout = "fr", labels = NULL, ...) {
                    size  = .data[["degree"]])
     ) +
     ggraph::geom_node_label(
-      ggplot2::aes(label = .data[["node_label"]]),
+      ggplot2::aes(label = .data[["node_label"]],
+                   vjust = .data[["label_vjust"]]),
       ## theme_void()'s paper is transparent from ggplot2 4.0, and geom_label
       ## takes its default fill from it, so set the fill here.
-      fill = "white", size = 3, vjust = -0.6, show.legend = FALSE
+      fill = "white", size = 3, show.legend = FALSE
     ) +
     ## Room for the labels: above the top node, and beyond the outermost nodes
     ## on either side (the legend is on the right).
     ggplot2::scale_y_continuous(
-      expand = ggplot2::expansion(mult = c(0.05, 0.15))) +
+      expand = ggplot2::expansion(mult = c(0.05, 0.15 + 0.12 * (n_lines - 1)))) +
     ggplot2::coord_cartesian(clip = "off") +
     ggplot2::scale_color_manual(
       values = c("TRUE" = "#4e8fcd", "FALSE" = "#888888"),
@@ -188,10 +196,15 @@ plot.gg_udependent <- function(x, layout = "fr", labels = NULL, ...) {
     )
 }
 
-## Width in cm of node labels, at the size geom_node_label() draws them.
+## Distance in cm from a node's center to the bottom of its label.
+.udep_label_gap <- 0.29
+
+## Width and height in cm of node labels, at the size geom_node_label() draws
+## them.
 #' @noRd
-.udep_text_cm <- function(label) {
-  unclass(ggraph::label_rect(label, fontsize = 3 * ggplot2::.pt))$width
+.udep_label_cm <- function(label) {
+  unclass(ggraph::label_rect(label, fontsize = 3 * ggplot2::.pt))[
+    c("width", "height")]
 }
 
 ## Where a directed edge stops, so that its arrowhead is not hidden.  The label
@@ -199,9 +212,12 @@ plot.gg_udependent <- function(x, layout = "fr", labels = NULL, ...) {
 ## node and label; one from below stops at a circle around the node.
 #' @noRd
 .udep_end_cap <- function(above, label) {
+  size <- .udep_label_cm(label)
+  ## The box is centered on the node, so it is twice the distance from there to
+  ## the label's top edge, plus a small margin.
   ggraph::geometry(
     type   = ifelse(above, "rect", "circle"),
-    width  = ifelse(above, .udep_text_cm(label) + 0.3, 0.7),
-    height = ifelse(above, 1.7, 0.7)
+    width  = ifelse(above, size$width + 0.3, 0.7),
+    height = ifelse(above, 2 * (.udep_label_gap + size$height) + 0.17, 0.7)
   )
 }
